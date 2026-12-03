@@ -12,7 +12,7 @@ import { canBuild } from '../combat/build.js';
 import { towerSpecializable, towerUpgradeBlock, towerUpgradeCost, towerAvailable } from './tower-rules.js';
 import { G } from '../core/state.js';
 import { scene } from '../render/scene.js';
-import { glow, mk, toon, disposeOwned } from '../render/toon.js';
+import { glow, mk, toon, disposeOwned, shareGeo, shareMat } from '../render/toon.js';
 import { P, PB, debris, dmgText, emit, popCoins, ringFx } from '../render/vfx.js';
 import { core, refreshTile } from './terrain.js';
 import { computeDist, dAt } from './pathfinding.js';
@@ -29,6 +29,19 @@ import { decorate, recalc, updDeco, updGrowFx } from './growth.js';
 import { Q } from '../render/quality.js';
 import { towerCdStep } from '../combat/towerstatus.js';
 
+let riftGeo,riftMat,riftBand;
+function battleTowerModel(type,level){
+ const model=towerModel(type,level);
+ if(!G.hellSkin)return model;
+ riftGeo??=shareGeo(new THREE.OctahedronGeometry(.18));
+ riftMat??=shareMat(new THREE.MeshStandardMaterial({color:0xc47dff,emissive:0x8444af,emissiveIntensity:.8,roughness:.3}));
+ riftBand??=shareGeo(new THREE.TorusGeometry(.66,.035,5,12).rotateX(-Math.PI/2));
+ const band=new THREE.Mesh(riftBand,riftMat);band.position.y=.3;model.g.add(band);
+ for(const a of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+  const gem=new THREE.Mesh(riftGeo,riftMat);gem.position.set(Math.cos(a)*.69,.48,Math.sin(a)*.69);gem.scale.y=1.5;model.g.add(gem);
+ }
+ return model;
+}
 function placeTower(t, type) {
   if(!towerAvailable(type,G))return null;
   if (G.practiceSandbox && (!t || !canBuild(t.c, t.r, type))) return null;
@@ -36,12 +49,12 @@ function placeTower(t, type) {
   tw.max = tw.hp = D.hp[0]; tw.hitT = 0; tw.fxT = 0; tw.anchor = new THREE.Object3D(); tw.anchor.position.set(tileX(t.c), 0, tileZ(t.r)); scene.add(tw.anchor);
   tw.hb = hpBar(tw.anchor, 3.6, 1.6, 0x55ff77, { auto: true, h: .17 });
   tw.xp = 0; tw.stars = 1; tw.branchPending = false; tw.branch = null; tw.shots = 0; tw.mods = endgameTowerMods(G.research, type, G.adv ? advTowerMods(G.adv, type) : undefined, G.beamAttackResearch); recalc(tw);
-  tw.rebuild = () => { const m = towerModel(tw.type, tw.lvl); m.g.position.set(tileX(tw.c), 0, tileZ(tw.r)); return m; };
-  tw.m = towerModel(type, 1); tw.m.g.position.set(tileX(t.c), 0, tileZ(t.r)); decorate(tw); Snd.play('build', { pos: tw.m.g.position }); Snd.play('place', { delay: .12 }); scene.add(tw.m.g); t.tower = tw; G.towers.push(tw); refreshTile(t); return tw;
+  tw.rebuild = () => { const m = battleTowerModel(tw.type, tw.lvl); m.g.position.set(tileX(tw.c), 0, tileZ(tw.r)); return m; };
+  tw.m = battleTowerModel(type, 1); tw.m.g.position.set(tileX(t.c), 0, tileZ(t.r)); decorate(tw); Snd.play('build', { pos: tw.m.g.position }); Snd.play('place', { delay: .12 }); scene.add(tw.m.g); t.tower = tw; G.towers.push(tw); refreshTile(t); return tw;
 }
 function upgradeTower(tw) {
   const why = towerUpgradeBlock(tw, G.gold, G.practiceSandbox); if (why) { Snd.play('error'); return false; } const c = towerUpgradeCost(tw, G.practiceSandbox); G.gold -= c; tw.invest += c; tw.lvl++; { const nm = TOWERS[tw.type].hp[tw.lvl - 1]; tw.hp += nm - tw.max; tw.max = nm; tw.hb.set(tw.hp / tw.max); } Snd.play('upgrade', { pos: { x: tileX(tw.c), z: tileZ(tw.r) } }); Snd.play('levelUp', { vol: .7 });
-  const ry = tw.m.head.rotation.y; scene.remove(tw.m.g); disposeOwned(tw.m.g); tw.m = towerModel(tw.type, tw.lvl); tw.m.head.rotation.y = ry; tw.m.g.position.set(tileX(tw.c), 0, tileZ(tw.r)); scene.add(tw.m.g); tw.pop = 0; recalc(tw); decorate(tw);
+  const ry = tw.m.head.rotation.y; scene.remove(tw.m.g); disposeOwned(tw.m.g); tw.m = battleTowerModel(tw.type, tw.lvl); tw.m.head.rotation.y = ry; tw.m.g.position.set(tileX(tw.c), 0, tileZ(tw.r)); scene.add(tw.m.g); tw.pop = 0; recalc(tw); decorate(tw);
   const p = tw.m.g.position; emit(P, p.x, 1, p.z, 50, 0xffe066, 6, .9, -4, 2); emit(PB, p.x, 2, p.z, 10, 0xffd23a, 3, .8, 2, 1); ringFx(p, 2.5, 0xffd23a, .6); banner(`${TOWERS[tw.type].n} Lv.${tw.lvl}!`, '#ffe066', 900); tw.branchPending = towerSpecializable(tw, G.practiceSandbox); refreshHud(); return true;
 }
 function sellTower(tw) {

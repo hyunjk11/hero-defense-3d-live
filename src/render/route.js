@@ -1,10 +1,14 @@
 import * as THREE from 'three';
-import { CORE, DIRS, GH, GW, NT, S, SPAWNS, T, inGrid, isBlock, tileX, tileZ } from '../core/grid.js';
+import { CORE, DIRS, GH, GW, NT, S, SPAWNS, STAGE, T, inGrid, isBlock, tileX, tileZ } from '../core/grid.js';
 import { G } from '../core/state.js';
 import { scene } from './scene.js';
 import { IM, dummy, hideI, setI } from './toon.js';
 import { tileAt } from '../world/terrain.js';
 import { nextStep } from '../world/pathfinding.js';
+
+import { hellPressure } from "../world/hell-front.js";
+import { HELL_COLORS as hellColors } from "../data/hell.js";
+const hellFlow=hellColors.map(c=>new THREE.Color(c).multiplyScalar(1.45));
 
 // ---- 몬스터 길 시각화: 참호 가장자리 빛 + 예상 경로(점선) + 코어로 흐르는 화살표 ----
 const pathT = t => t.t === T.CARVED || t.t === T.SPAWN || t.t === T.CORE;
@@ -57,7 +61,7 @@ function drawRoute() {
   routes.forEach((R, si) => { const pts = [], dig = [], tiles = []; let cur = SPAWNS[si].slice(), k = 0;
     while (cur && k++ < 199) { const t = tileAt(cur[0], cur[1]), key = cur[0] * GH + cur[1]; tiles.push(cur);
       pts.push(new THREE.Vector3(tileX(cur[0]), tileY(t), tileZ(cur[1]))); dig.push(isBlock(t.t) || !!t.bar);
-      if ((cur[0] === CORE[0] && cur[1] === CORE[1]) || (si > 0 && tiles.length >= 4 && seen.has(key))) break; cur = nextStep(cur[0], cur[1]); }
+      if ((cur[0] === CORE[0] && cur[1] === CORE[1]) || (!STAGE?.hell && si > 0 && tiles.length >= 4 && seen.has(key))) break; cur = nextStep(cur[0], cur[1]); }
     for (const [c, r] of tiles) seen.add(c * GH + r);
     R.tiles = tiles; R.dig = dig; G.routes.push(tiles); R.ribbon.geometry.dispose(); R.ribbonOL.geometry.dispose();
     if (pts.length < 2) { R.curve = null; R.len = 0; R.ribbon.geometry = new THREE.BufferGeometry(); R.ribbonOL.geometry = new THREE.BufferGeometry(); return; }
@@ -70,14 +74,15 @@ const digAt = (R, u) => R.dig[Math.min(R.dig.length - 1, Math.round(u * (R.dig.l
 function updRoute() {
   const live = !G.dungeon && (G.phase === 'build' || G.phase === 'wave'), build = G.phase === 'build'; // 던전 원정: 몬스터가 영웅을 쫓으므로 코어 경로 표시 없음
   let n = 0, m = 0; edgeMat.opacity = .75 + Math.sin(G.t * 3) * .15; floorMat.opacity = .2 + G.night * .22 + Math.sin(G.t * 2.2) * .05;
-  for (const R of routes) { const show = live && R.curve; R.ribbon.visible = R.ribbonOL.visible = !!show; R.nDash = R.nChev = 0; if (!show) continue; const L = R.len, n0 = n, m0 = m;
+  const pressure=STAGE?.hell?hellPressure():null;
+  for (const [i,R] of routes.entries()) { const show = live && R.curve && (!pressure || pressure.count[i]>pressure.air[i]); R.ribbon.visible = R.ribbonOL.visible = !!show; R.nDash = R.nChev = 0; if (!show) continue; const L = R.len, n0 = n, m0 = m;
     // 점선: 건설 단계에선 선명하게, 전투 중엔 은은하게. 천천히 코어 쪽으로 흐름
     { const gap = .85, off = (G.t * 1.2) % gap;
-      for (let s = off; s < L && n < NDASH; s += gap) { const u = s / L; R.curve.getPointAt(u, rv); R.curve.getTangentAt(u, rt); rv.y += .05; dashIM.setColorAt(n, digAt(R, u) ? C_DASHD : C_DASHO);
+      for (let s = off; s < L && n < NDASH; s += gap) { const u = s / L; R.curve.getPointAt(u, rv); R.curve.getTangentAt(u, rt); rv.y += .05; dashIM.setColorAt(n, pressure ? hellFlow[i] : digAt(R, u) ? C_DASHD : C_DASHO);
         dummy.position.copy(rv); dummy.rotation.set(0, Math.atan2(-rt.z, rt.x), Math.asin(Math.max(-1, Math.min(1, rt.y)))); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); dashIM.setMatrixAt(n, dummy.matrix); olWrite(dashOL, n, 1.45); n++; } }
     { const gap = 2.6, off = (G.t * 3.4) % gap;
       for (let s = off; s < L && m < NCH; s += gap) { const u = s / L; R.curve.getPointAt(u, rv); R.curve.getTangentAt(u, rt); const fade = Math.min(1, s / 2, (L - s) / 2);
-        dummy.position.set(rv.x, rv.y + .1 + Math.sin(G.t * 5 + s) * .04, rv.z); dummy.rotation.set(0, Math.atan2(-rt.z, rt.x), 0); const sc = (build ? 1.6 : 1.25) * Math.max(.05, fade); dummy.scale.set(sc, 1, sc); dummy.updateMatrix(); chevIM.setMatrixAt(m, dummy.matrix); olWrite(chevOL, m, 1.4); chevIM.setColorAt(m++, digAt(R, u) ? C_FLOWD : C_FLOW); } }
+        dummy.position.set(rv.x, rv.y + .1 + Math.sin(G.t * 5 + s) * .04, rv.z); dummy.rotation.set(0, Math.atan2(-rt.z, rt.x), 0); const sc = (build ? 1.6 : 1.25) * Math.max(.05, fade); dummy.scale.set(sc, 1, sc); dummy.updateMatrix(); chevIM.setMatrixAt(m, dummy.matrix); olWrite(chevOL, m, 1.4); chevIM.setColorAt(m++, pressure ? hellFlow[i] : digAt(R, u) ? C_FLOWD : C_FLOW); } }
     R.nDash = n - n0; R.nChev = m - m0; }
   for (let i = n; i < NDASH; i++) { dummy.scale.set(0, 0, 0); dummy.updateMatrix(); dashIM.setMatrixAt(i, dummy.matrix); dashOL.setMatrixAt(i, dummy.matrix); } dashOL.instanceMatrix.needsUpdate = true;
   dashMat.opacity = build ? 1 : .85; ribbonMat.opacity = (build ? .8 : .6) + Math.sin(G.t * 3) * .08; ribbonOLMat.opacity = build ? .5 : .35; dashIM.instanceMatrix.needsUpdate = true; if (dashIM.instanceColor) dashIM.instanceColor.needsUpdate = true;

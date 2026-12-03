@@ -35,6 +35,8 @@ import * as SG from '../account/storage.js';
 import { initGear, openInv, closeInv, openSmith, closeSmith, refreshGear, reveal, revealing, openChestUI, chestCount, lastChestBatch, doEnhance, lastEnh, bonusHtml, heroDots, codexClaimable } from './gear.js';
 import { banner } from './hud.js';
 import { smith, SMITH } from '../world/town.js';
+import { initHellFront } from '../world/hell-front.js';
+import { pauseOnHide } from './mobile-mode.js';
 import { initStageSel, openStageSel, closeStageSel, rememberStage } from './stagesel.js';
 import * as ST from '../data/stages.js';
 import { STAGE, DUNGEON } from '../core/grid.js';
@@ -101,6 +103,7 @@ function startStageRun() { // 저장된 영웅이 유료 영웅이면 서버 소
 }
 async function startStageRun2(logged) {
   if (!logged) await Acc.autoLogin().catch(() => {}); if (!Acc.A.user && Acc.A.mode !== 'guest') { show('login'); refreshLogin(); return; }
+  if (STAGE.hell && (pauseOnHide||QS.has('repeatRun'))) {go({town:1},0);return;}
   if (STAGE.hard) await Sh.verifyOwned();
   let repeat=false;
   if (QS.has('repeatRun')) {
@@ -109,7 +112,7 @@ async function startStageRun2(logged) {
     repeat=receiveStageRepeat(STAGE.id);
     if(!repeat||epoch!==Acc.sessionId()){go({town:1},0);return;}
   }
-  const s = Acc.load(); s.hero = Sh.usableHero(s.hero); if (!await prepareGrowth(STAGE.id, s.hero)) { enterTown(); if (HG.pendingSortieSettings()) banner(Acc.SAVE_WAIT_MESSAGE); return; } if(repeat&&!G.xpRun?.repeat){go({town:1},0);return;} if(STAGE.hard&&!G.xpRun){enterTown();banner('하드 출정 확인 실패 · 연결과 해금 확인');return;} showSelect(); $('select').classList.add('hidden'); hideAll(); s.hero = Sh.usableHero(s.hero); // 잠긴 유료 영웅이면 기본 영웅
+  const s = Acc.load(); s.hero = Sh.usableHero(s.hero); if (!await prepareGrowth(STAGE.id, s.hero)) { enterTown(); if (HG.pendingSortieSettings()) banner(Acc.SAVE_WAIT_MESSAGE); return; } if(repeat&&!G.xpRun?.repeat){go({town:1},0);return;} if(STAGE.hard&&!G.xpRun){enterTown();banner(STAGE.hell?'헬 출정 확인 실패':'하드 출정 확인 실패 · 연결과 해금 확인');return;} showSelect(); $('select').classList.add('hidden'); hideAll(); s.hero = Sh.usableHero(s.hero); // 잠긴 유료 영웅이면 기본 영웅
   G.perm = s.heroLv[s.hero]; G.equip = E.bonus(s, s.hero); G.legend = E.legendOf(s, s.hero); G.adv = AD.advOf(s.hero, s.adv[s.hero]); G.advBar = AD.advBarMul(G.adv); G.barRes = SX.barMul(SX.barLv(s)); G.dropCh = STAGE ? STAGE.ch : P.openChapters(s); G.runBossKills = []; G.grow = true; G.research = s.research; G.runDrops = []; G.runStart = performance.now(); G.stage = STAGE; G.gold += STAGE.startGold || 0; applyEndgameResearch(); G.phase = 'select';
   if (STAGE.hard && G.xpRun?.party) {
     const run = G.xpRun, current = () => G.xpRun === run && Acc.A.user?.id === run.owner && Acc.sessionId() === run.session;
@@ -118,9 +121,10 @@ async function startStageRun2(logged) {
     catch (error) { if(current()){enterTown(); banner('영웅 모델을 불러오지 못했습니다. 다시 출정해 주세요.');} return; }
     finally { if(current())$('loading').classList.add('hidden'); }
   } else choose(s.hero);
+  if(STAGE.hell){initHellFront();G.hellSkin=HG.viewSave().growth?.hell?.st?.['hell-1-1']>0&&localStorage.getItem('hd3d_hell_skin')!=='off';}
   if(repeat) activateStageRepeat(STAGE.id);
   $('retreat').classList.remove('hidden');
-  const C = (STAGE.hard ? ST.HARD_CHAPTERS : ST.CHAPTERS).find(c => c.id === STAGE.ch); setTimeout(() => banner(`${STAGE.no} ${STAGE.n} · 웨이브 ${STAGE.waves} · ${C.propN}`, C.color, 3200), 500);
+  const C = STAGE.hell?ST.HELL_CHAPTER:(STAGE.hard ? ST.HARD_CHAPTERS : ST.CHAPTERS).find(c => c.id === STAGE.ch); setTimeout(() => banner(`${STAGE.no} ${STAGE.n} · 웨이브 ${STAGE.waves} · ${STAGE.hell?C.short:C.propN}`, C.color, 3200), 500);
   const bt = equipLine(G.equip); if (bt) setTimeout(() => banner(bt, '#ffe08a', 2200), 3900);
 }
 initResult({ departStage: (id) => departStage(id) }); initAuth({ show: id => show(id) });

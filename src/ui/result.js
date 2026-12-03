@@ -37,12 +37,12 @@ function normalClearActions(pending){
   town.disabled=retry.disabled=next.disabled=!!pending;
   town.textContent='🏡 마을로 귀환';town.onclick=()=>{Snd.play('confirm');goTown();};
   retry.onclick=()=>H.departStage(STAGE.id);
-  next.hidden=!nx;next.title=nx?`${ST.stageNo(nx)} ${(ST.STAGES[nx]||ST.HARD_STAGES?.[nx])?.n||''}`:'';
+  next.hidden=!nx;next.title=nx?`${ST.stageNo(nx)} ${ST.getStage(nx)?.n||''}`:'';
   next.onclick=()=>{if(nx)H.departStage(nx);};
 }
 function renderNormalClear({got=0,loot=[],info={souls:0,unlocked:[]},stars,pending=false,hard=false}){
   Snd.setMusic('none'); Snd.play('victory', { force: true, exact: true });
-  const el = $('stageClear'); el.innerHTML = `<div class="scBox"><div class="scT">${hard?'하드 클리어!':'스테이지 클리어!'}</div><div class="scS">${STAGE.no} · ${STAGE.n}</div><div class="scStars">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}" style="animation-delay:${(350 + i * 350) / 1000}s">★</i>`).join('')}</div>
+  const el = $('stageClear'); el.innerHTML = `<div class="scBox"><div class="scT">${hard?(STAGE.hell?'헬 클리어!':'하드 클리어!'):'스테이지 클리어!'}</div><div class="scS">${STAGE.no} · ${STAGE.n}</div><div class="scStars">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}" style="animation-delay:${(350 + i * 350) / 1000}s">★</i>`).join('')}</div>
     <div class="scConds">${ST.STAR_D.map((d, i) => `<div class="${i < stars ? 'got' : ''}">${i < stars ? '✓' : '·'} ${d}</div>`).join('')}</div>
     <div class="scRw" id="directReward" role="status" aria-live="polite">${hard?'<span id="runXP">보상 저장 중…</span>':pending?'저장 중…':normalClearReward({got,loot,info})}</div><div class="scBtns"><button class="gbtn" id="scRetry" title="같은 스테이지 다시">↻ 재도전</button><button class="gbtn" id="scNext">▶ 다음 스테이지</button><button class="gbtn main" id="scTown">🏡 마을로 귀환</button></div></div>`;
   el.classList.remove('hidden');normalClearActions(pending);
@@ -128,7 +128,7 @@ function refreshRunXP() {
   // Hard target is the first reward box. Display its acknowledged storage outcome,
   // never the selection alone; partial/failed runs do not apply the target.
   const target=reward&&STAGE?.hard&&G.completedWaves>=STAGE.waves?repeatRewardText(G.xpRun,{chest:reward.chests>0,auto:!!(reward.steel||reward.crystal)}):'';
-  el.textContent=`공용 XP +${xp}${reward?`\n영혼석 +${reward.souls} · 상자 ${reward.chests}개${target}${reward.steel||reward.crystal?"\n보관함 초과분 재료 전환":""}`:''}`;
+  el.textContent=`공용 XP +${xp}${reward?`\n영혼석 +${reward.souls} · 상자 ${reward.chests}개${target}${reward.skin?' · 균열 포탑 외형 획득':''}${reward.steel||reward.crystal?"\n보관함 초과분 재료 전환":""}`:''}`;
   if(STAGE?.hard&&G.completedWaves>=STAGE.waves&&$('scNext'))normalClearActions(false);
 }
 HG.onGrowth(refreshRunXP);

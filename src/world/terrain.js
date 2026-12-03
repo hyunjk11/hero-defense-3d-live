@@ -1,3 +1,4 @@
+import { hellTerrain } from '../data/hell.js';
 import { ENDGAME, refreshEndgameTile, endgamePylon, endgameDeco } from '../render/endgame-environment.js';
 import { MACHINE, refreshMachineTile, machinePylon, machineDeco } from '../render/machine-environment.js';
 import { STORM, refreshStormTile, stormPylon, stormDeco } from '../render/storm-environment.js';
@@ -57,6 +58,10 @@ function genMap() {
     const hp = BLK[t] ? BLK[t].hp : 0;
     G.tiles[c][r] = { c, r, t, hp, max: hp, tower: null, bar: null, s: R(), s2: R(), s3: R(), shk: 0, ck: (c + r) % 2 ? .03 : 0 };
   } }
+  if(STAGE?.hell)for(const [key,kind] of hellTerrain(STAGE)){
+    const [c,r]=key.split(',').map(Number),t=G.tiles[c][r];
+    t.t=kind==='route'?T.CARVED:T.GRASS;t.hp=t.max=0;t.hellSeal=kind==='seal';
+  }
   for (const k of LAVA) { const [c, r] = k.split(',').map(Number), t = G.tiles[c][r]; t.t = T.BEDROCK; t.hp = t.max = 0; t.lava = true; }
   for (const k of WALLS) { const [c, r] = k.split(',').map(Number), t = G.tiles[c][r]; t.t = T.ROCK; t.hp = t.max = Math.round(BLK[T.ROCK].hp * WALL_HP); t.wall = true; }
   for (const s of SPAWNS) G.tiles[s[0]][s[1]].t = T.SPAWN; G.tiles[CORE[0]][CORE[1]].t = T.CORE;

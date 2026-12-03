@@ -1,3 +1,4 @@
+import { HELL_VERSION } from '../data/hell.js';
 import { CASTLE_RESEARCH_MAX } from '../data/endgame-research.js';
 import { HARD_PARTY_VERSION } from '../data/hard-party.js';
 import { readTarget } from './repeat-target.js';
@@ -117,7 +118,7 @@ export async function retry() {
     if (Object.keys(out.failed || {}).length) HG.message = '출정 만료 또는 종료로 미확정 XP가 남았습니다. 이미 지급된 XP는 유지됩니다. (기기 기록 보관)';
     for (const [token, a] of Object.entries(out.rewards)) {
       if (!valid(s)) return false;
-      const hardFinish=u!=='guest'&&a.p_finish&&String(a.p_stage||'').startsWith('hard-');
+      const hardFinish=u!=='guest'&&a.p_finish&&/^(hard|hell)-/.test(a.p_stage||'');
       let lease=null,r;
       try{
         if(hardFinish){lease=Acc.beginServerSave(token);if(!await Acc.flush()||!valid(s)||!Acc.markServerSave(lease))return false;}
@@ -225,17 +226,18 @@ export async function startRun(stage, hero) {
   const requestedBy = stamp();
   if (pendingSortieSettings()) await refresh();
   if (!valid(requestedBy) || !Acc.saveAllowed() || pendingSortieSettings()) return null;
-  const hard = String(stage).startsWith('hard-');
+  const hell = String(stage).startsWith('hell-'), hard = hell||String(stage).startsWith('hard-');
   if (hard && !await Acc.flush()) return null;
   if (!valid(requestedBy)) return null;
   await refresh(); if (!valid(requestedBy) || !Acc.saveAllowed() || pendingSortieSettings()) return null; if (!enabled() || String(stage).startsWith('hard-') && HG.features.hard!==1) return null;
+  if(hell&&(!Acc.A.user||HG.features.hell!==HELL_VERSION))return null;
   if (hard && HG.features.hardParty !== HARD_PARTY_VERSION) { HG.message = '2인 출정 서버 연결을 확인해 주세요.'; return null; }
   const u = owner(), s = stamp();
   const partnerModule = hard ? await import('./hard-party.js') : null;
   if (!valid(s)) return null;
-  const hardFirstBonus = hard && u !== 'guest' && HG.features.hardFirstBonus === 1;
+  const hardFirstBonus = hard && !hell && u !== 'guest' && HG.features.hardFirstBonus === 1;
   let a;
-  const startArgs = (partner) => ({ ...(hard?{p_partyVersion:HARD_PARTY_VERSION,p_partner:partner}:{}), ...(hardFirstBonus?{p_hardFirstBonus:1}:{}), ...(HG.features.repeatTarget===1?{p_target:readTarget(stage)}:{}), ...(awakeningEnabled()?{p_awakeningVersion:AWAKENING_VERSION}:{}), ...(awakeningSkillServer()?{p_awakeningSkillVersion:AWAKENING_SKILL_VERSION}:{}), p_id: crypto.randomUUID(), p_mode: stage ? 'campaign' : 'challenge', p_stage: stage || null, p_hero: hero });
+  const startArgs = (partner) => ({ ...(hell?{p_hellVersion:HELL_VERSION}:{}), ...(hard?{p_partyVersion:HARD_PARTY_VERSION,p_partner:partner}:{}), ...(hardFirstBonus?{p_hardFirstBonus:1}:{}), ...(!hell&&HG.features.repeatTarget===1?{p_target:readTarget(stage)}:{}), ...(awakeningEnabled()?{p_awakeningVersion:AWAKENING_VERSION}:{}), ...(awakeningSkillServer()?{p_awakeningSkillVersion:AWAKENING_SKILL_VERSION}:{}), p_id: crypto.randomUUID(), p_mode: stage ? 'campaign' : 'challenge', p_stage: stage || null, p_hero: hero });
   try {
     // Retry the same start ID after a lost response; no progress exists until it is acknowledged.
     const r = await locked(u, async () => {
@@ -253,13 +255,13 @@ export async function checkpoint(run, completed, win = false, finish = false, st
   if (!run) return true;
   if (owner() !== run.owner || Acc.sessionId() !== run.session) return false;
   const u = run.owner, s = stamp();
-  const firstBosses = run.hardFirstBonus===1 && win && finish && Array.isArray(bossKills)
+  const firstBosses = (run.hardFirstBonus===1||String(run.stage).startsWith("hell-")) && win && finish && Array.isArray(bossKills)
     ? bossKills.filter(n=>Number.isSafeInteger(n)&&n>=1&&n<=completed) : null;
   try {
     await locked(u, () => {
       if (!valid(s)) return; const out = readOut(u), old = out.rewards[run.token];
       out.rewards[run.token] = { p_token: run.token, p_stage:run.stage, p_completed: Math.max(old?.p_completed || 0, completed), p_win: !!win || !!old?.p_win, p_finish: !!finish || !!old?.p_finish, p_stars:Math.max(old?.p_stars||1,Math.min(3,stars|0)) };
-      if(String(run.stage||'').startsWith('hard-'))out.rewards[run.token].p_kills=Math.max(old?.p_kills||0,Number.isSafeInteger(kills)&&kills>=0?Math.min(kills,1000000):0);
+      if(/^(hard|hell)-/.test(run.stage||''))out.rewards[run.token].p_kills=Math.max(old?.p_kills||0,Number.isSafeInteger(kills)&&kills>=0?Math.min(kills,1000000):0);
       if(firstBosses || old?.p_bossKills)out.rewards[run.token].p_bossKills=[...new Set([...(old?.p_bossKills||[]),...(firstBosses||[])])].sort((a,b)=>a-b);
       write(outKey(u), out); HG.pending = pendingCount(out);
     }); emit(); void retry(); return true;

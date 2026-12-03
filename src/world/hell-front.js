@@ -1,0 +1,61 @@
+import * as THREE from 'three';
+import { G } from '../core/state.js';
+import { STAGE, CORE, tileX, tileZ } from '../core/grid.js';
+import { scene } from '../render/scene.js';
+import { chooseHellSeal, hellWave, HELL_COLORS as hellColors } from '../data/hell.js';
+import { ETYPES } from "../data/monsters.js";
+import { Snd } from '../audio/audio.js';
+import { ringFx } from '../render/vfx.js';
+
+const stones=[],airPaths=[];
+let previewKey="",preview=null;
+export function hellCounts(q){const count=[0,0],air=[0,0];for(const e of q){count[e.lane]++;if(ETYPES[e.type].fly)air[e.lane]++;}return {count,air};}
+export function initHellFront(){
+ if(!STAGE?.hell||G.hellFront)return;
+ G.hellFront={seal:-1,hold:0,lanes:null,index:-1,entered:true};
+ for(const [[c,r],i] of STAGE.seals.map((p,i)=>[p,i])){
+  const g=new THREE.Group(),color=hellColors[i];
+  g.name='hell-seal-'+i;g.position.set(tileX(c),0,tileZ(r));
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.7,.86,.24,6),new THREE.MeshStandardMaterial({color:0x372943,roughness:.67}));
+  const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.44),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.6,roughness:.2}));gem.position.y=.85;gem.scale.y=1.45;
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.66,.76,48),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.48,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.16;
+  const fill=new THREE.Mesh(new THREE.RingGeometry(.66,.78,48,1,0,Math.PI*2),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,depthWrite:false}));fill.rotation.x=-Math.PI/2;fill.position.y=.18;fill.visible=false;
+  g.add(base,gem,ring,fill);scene.add(g);stones.push({g,gem,ring,fill,shown:-1});
+  const [sc,sr]=STAGE.spawns[i],ox=tileX(sc),oz=tileZ(sr),dx=tileX(CORE[0])-ox,dz=tileZ(CORE[1])-oz;
+  const flight=new THREE.Group();flight.name='hell-air-'+i; flight.visible=false;
+  const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(.29,.03,-.25),new THREE.Vector3(0,.03,.23),new THREE.Vector3(-.29,.03,-.25)]);
+  const mat=new THREE.LineBasicMaterial({color,transparent:true,opacity:.65,depthWrite:false,depthTest:false,toneMapped:false});
+  for(let j=1;j<11;j++){const f=j/11,wing=new THREE.Line(geo,mat);wing.position.set(ox+dx*f,.25,oz+dz*f);wing.rotation.y=Math.atan2(dx,dz);wing.renderOrder=10;flight.add(wing);}
+  airPaths.push(flight);scene.add(flight);
+ }
+}
+export function hellPressure(){
+ if(!STAGE?.hell||!G.hellFront)return null;
+ if(G.phase==='wave')return G.hellFront.lanes;
+ const key=G.wave+":"+G.hellFront.seal;
+ if(key!==previewKey){previewKey=key;preview=hellCounts(hellWave(STAGE,G.wave+1,G.hellFront.seal));}
+ return preview;
+}
+export function tickHellFront(dt){
+ const H=G.hellFront;if(!H)return;
+ const ready=G.phase==='build'&&G.wave===STAGE.sealWave-1&&H.seal===-1;
+ const pos=G.hero?.dead<=0?G.hero.g.position:null;
+ const candidate=ready&&pos?stones.findIndex(({g})=>Math.hypot(g.position.x-pos.x,g.position.z-pos.z)<.88):-1;
+ // Hero must actually walk onto the active stone; standing there before it
+ // opens, swapping to a parked support, or moving through it isn't a choice.
+ const heroChanged=H.hero!==G.hero;
+ if(!ready||H.index!==candidate||heroChanged){H.index=candidate;H.hold=0;H.hero=G.hero;if(!ready||heroChanged)H.entered=candidate===-1;}
+ if(candidate===-1)H.entered=true;
+ if(candidate>=0&&H.entered){H.hold+=dt;if(H.hold>=.7&&chooseHellSeal(H,STAGE,G.wave,candidate)){
+  Snd.play('confirm');ringFx(stones[candidate].g.position,1.8,hellColors[candidate],.7);
+ }}
+ const show=G.phase==="build"||G.phase==="wave",pressure=hellPressure();
+ airPaths.forEach((path,i)=>{path.visible=!!show&&pressure?.air[i]>0;});
+ for(const [i,{gem,ring,fill}] of stones.entries()){
+  gem.rotation.y=G.t*1.2+i;gem.position.y=.75+.12*Math.sin(G.t*3+i);
+  gem.material.emissiveIntensity=H.seal===i?.05:ready?1.4:.28;
+  ring.material.opacity=ready?.8+.14*Math.sin(G.t*5):H.seal===i?.16:.32;
+  const p=ready&&i===candidate?Math.min(12,Math.floor(H.hold/.7*12)):0,stone=stones[i];fill.visible=p>0;
+  if(p>0&&p!==stone.shown){fill.geometry.dispose();fill.geometry=new THREE.RingGeometry(.66,.78,48,1,0,(Math.PI*2)*p/12);stone.shown=p;}
+ }
+}

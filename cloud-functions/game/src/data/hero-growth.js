@@ -4,6 +4,7 @@ import { cleanAwakening, cleanAwakeningSkills } from './awakening.js';
 import { cleanSortieSettings } from './sortie-settings.js';
 import { cleanTrees } from './skill-tree.js';
 import { cleanHard, hardXP, HARD_STAGES } from './hard.js';
+import { cleanHell, hellXP, HELL_STAGES } from './hell.js';
 import { STAGES, getStage } from './stages.js';
 export const VERSION = 1, MAX_LEVEL = 50, ADV_LEVEL = 10, MAX_XP = 1e9;
 export const whole = (x, max = MAX_XP) => Number.isSafeInteger(x) && x >= 0 ? Math.min(max, x) : 0;
@@ -22,6 +23,7 @@ export function buyFocus(state) {
 export function campaignXP(stage, completed, win = false, first = false) {
   const s = typeof stage === 'string' ? getStage(stage) : stage;
   if (!s) return whole(completed, 9999) * 12;
+  if(s.hell)return hellXP(s,completed,win,first);
   if(s.hard)return hardXP(s,completed,win,first);
   if (!(s.ch >= 1 && s.ch <= 10)) return 0;
   const n = whole(completed, s.waves), wave = 10 + 2 * (s.ch - 1), clear = win === true && n === s.waves;
@@ -39,9 +41,10 @@ export function cleanGrowth(v) {
   if (!v || v.version !== VERSION) return null;
   const g = initialGrowth(); for (const k of ['rev', 'earned', 'granted', 'spent', 'balance']) g[k] = whole(v[k]);
   for (const h of SAVE_HERO_KEYS) g.xp[h] = Math.min(totalXP(50), whole(v.xp?.[h]));
-  g.first = [...new Set((Array.isArray(v.first) ? v.first : []).filter(k => (STAGES[k]?.ch <= 10 || HARD_STAGES[k])))];
+  g.first = [...new Set((Array.isArray(v.first) ? v.first : []).filter(k => (STAGES[k]?.ch <= 10 || HARD_STAGES[k] || Object.hasOwn(HELL_STAGES,k))))];
   g.legacyAdv = (Array.isArray(v.legacyAdv) ? v.legacyAdv : []).filter(h => SAVE_HERO_KEYS.includes(h));
   if(v.trees)g.trees=cleanTrees(v.trees); if(v.hard)g.hard=cleanHard(v.hard);
+  if(v.hell)g.hell=cleanHell(v.hell);
   if(v.awakening){const awakening=cleanAwakening(v.awakening);if(Object.keys(awakening).length)g.awakening=awakening;}
   if(v.awakeningSkill){const awakeningSkill=cleanAwakeningSkills(v.awakeningSkill);if(Object.keys(awakeningSkill).length)g.awakeningSkill=awakeningSkill;}
   if(v.sortieSettings){const settings=cleanSortieSettings(v.sortieSettings);if(Object.keys(settings).length)g.sortieSettings=settings;}

@@ -16,6 +16,7 @@ export function updAutoWave(clearBonus) {
     G.autoWaveAt = 0; show(''); return;
   }
   if (G.paused || G.navigating) return;
+  if(STAGE?.hell&&G.wave===STAGE.sealWave-1){G.autoWaveAt=0;show("");return;}
   if (instant) { G.autoWaveAt=0; show(''); startWave(clearBonus); return; }
   if (!G.autoWaveAt) G.autoWaveAt = G.t + AUTO_WAVE_S;
   const left = G.autoWaveAt - G.t; if (left <= 0) { G.autoWaveAt = 0; show(''); startWave(); return; }

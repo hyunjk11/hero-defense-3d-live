@@ -20,6 +20,7 @@ export const TOOLN = { barricade: '바리케이드', clear: '개간' };
 export function buildReason(c, r) {
   if (!inGrid(c, r)) return '맵 밖'; const t = tileAt(c, r), tool = G.tool, cost = toolCost(t);
   if (TOWERS[tool] || tool === 'barricade') {
+    if (t.hellSeal) return '봉인석';
     if (t.tower) return '이미 타워가 있음'; if (t.bar) return '이미 바리케이드가 있음';
     if (TOWERS[tool] && t.t !== T.GRASS) return isBlock(t.t) ? '지형 블록 (먼저 개간)' : t.t === T.CARVED ? '파인 길 (바리케이드만 가능)' : '건설 불가 지형';
     if (tool === 'barricade' && t.t !== T.CARVED && t.t !== T.GRASS) return isBlock(t.t) ? '지형 블록' : '설치 불가 지형';
@@ -30,6 +31,7 @@ export function buildReason(c, r) {
 }
 export function canBuild(c, r, tool = G.tool) {
   if (!towerAvailable(tool,G)||!inGrid(c, r)) return false; const t = tileAt(c, r);
+  if (t.hellSeal) return false;
   if (TOWERS[tool]) {
     if (t.t !== T.GRASS || t.tower || t.bar || (!G.practiceSandbox && G.gold < TOWERS[tool].cost) || occupied(c, r)) return false;
     const D = dijkstra(t), reaches = ([x, z]) => Number.isFinite(D[x * GH + z]);

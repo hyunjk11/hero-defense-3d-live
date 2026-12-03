@@ -1,3 +1,5 @@
+import { hellCounts } from "../world/hell-front.js";
+import { hellWave, hellHp } from '../data/hell.js';
 import { castleWaveRepair } from '../data/castle-defense.js';
 import { eliteQueue } from '../data/hard.js';
 import { Snd } from '../audio/audio.js';
@@ -25,6 +27,13 @@ function gameOver() { if (G.practice) { G.endPractice?.(); return; } if (G.phase
 function startWave(clearBonus) {
   if (G.practice) return;
   if (G.phase !== 'build') return; G.wave++; G.phase = 'wave'; G.nightTarget = 1; select(null); waveStart(G.waveLog, G.wave, G.t); // 웨이브 시간 기록 (결과 통계)
+  if(STAGE?.hell){
+    const n=G.wave, roster=hellWave(STAGE,n,G.hellFront?.seal);
+    G.spawnQ=roster.map(e=>e.type);G.spawnLane=roster.map(e=>e.lane);
+    G.spawnE=null;G.spawnT=1;G.hpMul=hellHp(STAGE,n)*rules.enemyHp;
+    if(G.hellFront)G.hellFront.lanes=hellCounts(roster);
+    Snd.horn();Snd.duck(.4,2.2);banner(`웨이브 ${n}/${STAGE.waves}`,n===STAGE.waves?'#ff5a6a':'#d38cff');setPhaseUI();return;
+  }
   const n = G.wave, boss = n % 5 === 0, hpMul = Math.pow(1.16, n - 1), q = [], count = 8 + n * 3;
   for (let i = 0; i < count; i++) { let t = 'grunt'; const r = rand(); if (r < .32) t = 'imp'; else if (n >= 3 && r > .86) t = 'golem'; else if (n >= 4 && r > .73 && r <= .86) t = 'bat'; q.push(t); }
   let intro = G.classic ? [] : mixNewTypes(q, n);

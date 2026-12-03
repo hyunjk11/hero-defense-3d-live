@@ -41,10 +41,10 @@ function eliteMark(e) { _eRingG ||= shareGeo(new THREE.RingGeometry(.66, 1, 40))
 
 // ================= 적 =================
 // at = { x, z, tile } 이면 포털 대신 그 자리에서 (분열한 슬라임 등) — 포털 순번·출현 연출 없음
-function spawnEnemy(type, hpMul, at, elite = false) {
+function spawnEnemy(type, hpMul, at, elite = false, lane = undefined) {
   const E = G.spireE ? G.spireE(type, !!elite) : hardDefinition(ETYPES[type],elite,at), /* 🗼 무한의 탑만 G.spireE (dungeon/spire.js) */ m = makeEnemyModel(type), hp = E.hp * hpMul; scene.add(m.g);
   if (E.elite) m.g.scale.setScalar(SPIRE_ELITE.scale);
-  const sp = at ? at.tile : SPAWNS.length > 1 ? SPAWNS[(G.spawnIdx = ((G.spawnIdx || 0) + 1)) % SPAWNS.length] : SPAWN, side = sp[0] <= 0 || sp[0] >= GW - 1; // 여러 포털이면 번갈아
+  const sp = at ? at.tile : Number.isInteger(lane)&&SPAWNS[lane] ? SPAWNS[lane] : SPAWNS.length > 1 ? SPAWNS[(G.spawnIdx = ((G.spawnIdx || 0) + 1)) % SPAWNS.length] : SPAWN, side = sp[0] <= 0 || sp[0] >= GW - 1; // 여러 포털이면 번갈아
   if (at) m.g.position.set(at.x, 0, at.z); else { m.g.position.set(tileX(sp[0]) + (side ? (sp[0] <= 0 ? .4 : -.4) : rnd(-.5, .5)), 0, tileZ(sp[1]) + (side ? rnd(-.5, .5) : sp[1] <= 0 ? .4 : -.4)); m.g.rotation.y = side ? (sp[0] <= 0 ? Math.PI / 2 : -Math.PI / 2) : (sp[1] <= 0 ? 0 : Math.PI); }
   const e = { type, E, m, g: m.g, hp, max: hp, ai: E.ai || 'basic', profile: E.profile || 'default', tile: sp.slice(), next: null, off: [rnd(-.45, .45), rnd(-.45, .45)], slowT: 0, slowAmt: 0, flash: 0, atkCd: rnd(0, .5), hitT: rnd(0, .3), state: 'walk', spawnT: 0, dead: false, bob: rand() * 6 };
   if (E.ab || E.swamp || E.desert || E.storm || E.machine || E.endgame) initAbilities(e); if (E.elite) { e.elite = true; eliteMark(e); }
@@ -97,12 +97,13 @@ function killEnemy(e) {
   if (!e.E.fly) play(e.m, 'Death_A', { once: true, fade: .1 });
 }
 function reachCore(e) {
-  if (!G.practiceSandbox) G.coreHp -= e.E.core;
+  const hit=G.stage?.hell&&e.type==="hell_gatekeeper"?G.coreHp:e.E.core;
+  if (!G.practiceSandbox) G.coreHp -= hit;
   G.stats.leaked++; e.dead = true; removeEnemy(e);
   if (G.practiceSandbox) return;
   G.shake = Math.max(G.shake, .35);
   emit(P, core.position.x, 3, core.position.z, 30, 0xff3a5a, 6, .7); crystalMat.emissive.setHex(0xff2a3a); later(.22, () => crystalMat.emissive.setHex(0x1890c0)); Snd.play('coreHit', { force: true }); Snd.play('glass', { vol: .6 });
-  banner(`코어 피격! -${e.E.core}`, '#ff6a7a', 700); if (G.coreHp <= 0) gameOver();
+  banner(`코어 피격! -${hit}`, '#ff6a7a', 700); if (G.coreHp <= 0) gameOver();
 }
 function removeEnemy(e) { endgameKilled(e); machineKilled(e); stormKilled(e); desertKilled(e); scene.remove(e.g); disposeObj(e.g); e.hb.dispose(); if (e.m.mats) e.m.mats.forEach(m => m.dispose()); if (e.m.mixer) e.m.mixer.stopAllAction(); const i = G.enemies.indexOf(e); if (i >= 0) G.enemies.splice(i, 1); }
 
