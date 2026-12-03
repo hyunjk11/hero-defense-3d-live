@@ -43,7 +43,7 @@ import { Q } from './render/quality.js';
 import './ui/gfx.js';
 import './ui/speed.js';
 import { startTouchControls } from './ui/mobile-controls.js';
-import { mobileApp } from './ui/mobile-mode.js';
+import { mobileApp, pauseOnHide } from './ui/mobile-mode.js';
 import { updAutoWave } from './ui/autowave.js'; // Q-13 다음 웨이브 자동 시작 (설정, 기본 off)
 import { updateStageRepeat, stageManualOverride } from './ui/stage-repeat.js';
 import { updAutoSkill } from './heroes/autoskill.js'; // ⚡ 스킬 자동 사용 (설정, 기본 off)
@@ -90,12 +90,15 @@ const heroRange = createHeroRange(scene);
 if (mobileApp) document.body.classList.add('mobileApp');
 let refreshTouch=null;
 let lastT = performance.now(), hudT = 0, frame = 0, renderAt = 0, lastHz = 0;
+let parked = false, hiddenTimer = 0;
+const inBattle = () => G.phase === 'wave' || G.phase === 'build';
+const canAdvance = () => !G.manual && !G.paused && !G.navigating && !accountState.conflict;
 function loop() {
   frame = 0;
-  if (mobileApp && document.hidden) return;
+  if (document.hidden || parked) return;
   frame = requestAnimationFrame(loop);
   const now = performance.now(), raw = (now - lastT) / 1000; lastT = now;
-  if (!G.manual && !G.paused && !G.navigating && !accountState.conflict) {
+  if (canAdvance()) {
     const dt = Math.min(raw, .05); for (let i = 0; i < (G.speed || 1); i++) step(dt);
   }
   Q.tick(raw, !G.manual && (G.phase === 'build' || G.phase === 'wave'));
@@ -107,10 +110,39 @@ function loop() {
   for (const h of G.heroes || []) if (h !== G.hero && h.awakeningAura) updateAwakeningAura(h,G);
   heroRange.update(G.hero, G.hero ? stat.range() : 0, G.phase, G.navigating); updLod(); composer.render();
 }
-if (mobileApp) document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (frame) cancelAnimationFrame(frame); frame = 0; }
-  else if (!frame) { lastT = performance.now(); renderAt = 0; frame = requestAnimationFrame(loop); }
-});
+// Hidden desktop tabs stop receiving animation frames. Advance only the live battle,
+// never render or replay time after a browser freeze, system sleep, or manual pause.
+function hiddenTick() {
+  hiddenTimer = 0;
+  if (!document.hidden || parked || pauseOnHide) return;
+  const now = performance.now(), elapsed = Math.min(Math.max(0, now - lastT), 1250);
+  lastT = now;
+  if (inBattle()) {
+    if (!Snd.bg.battle) { Snd.bg.battle = true; Snd.bgSync(); }
+    const count = Math.ceil(elapsed / 50), dt = count ? elapsed / count / 1000 : 0;
+    for (let n = 0; n < count; n++)
+      for (let i = 0; i < (G.speed || 1); i++) {
+        if (!canAdvance() || !inBattle()) break;
+        step(dt);
+      }
+  }
+  if (inBattle() || G.phase === 'loading' || G.phase === 'select')
+    hiddenTimer = setTimeout(hiddenTick, 250);
+}
+function syncClock() {
+  if (frame) cancelAnimationFrame(frame); frame = 0;
+  if (hiddenTimer) clearTimeout(hiddenTimer); hiddenTimer = 0;
+  lastT = performance.now(); renderAt = 0;
+  Snd.bg.battle = !pauseOnHide && document.hidden && (inBattle() || Snd.bg.battle);
+  Snd.bgSync();
+  if (parked) return;
+  if (!document.hidden) frame = requestAnimationFrame(loop);
+  else if (!pauseOnHide) hiddenTick();
+}
+document.addEventListener('visibilitychange', syncClock);
+const park = () => { parked = true; syncClock(); }, unpark = () => { parked = false; syncClock(); };
+addEventListener('pagehide', park); addEventListener('pageshow', unpark);
+document.addEventListener('freeze', park); document.addEventListener('resume', unpark);
 G.Snd = Snd; G.sim = (sec, h = .05) => { for (let t = 0; t < sec; t += h) step(h); };
 function step(dt) {
   updatePractice();
@@ -141,7 +173,7 @@ function step(dt) {
   G.shake = Math.max(0, G.shake - dt * 1.8); updateCam(); refreshTouch?.(); hudT += dt; if (hudT > .15) { hudT = 0; if (G.phase !== 'select' && G.phase !== 'loading' && G.phase !== 'town' && G.phase !== 'menu') refreshHud(); }
 }
 G.practiceSandbox = PRACTICE_SANDBOX;
-genMap(); initTerrainColors(); refreshAll(); buildPortal(); buildCore(); computeDist(); updateCam(); loop();
+genMap(); initTerrainColors(); refreshAll(); buildPortal(); buildCore(); computeDist(); updateCam(); syncClock();
 // 첫 로딩 계획 (P-2 지연 로딩). ?test/?skipintro(테스트·영웅 선택 화면) = 전부 먼저 (?lazy 로 끌 수 있음)
 //  스테이지 출정: 몬스터 + 저장된 영웅(유료면 대체 영웅 마법사도)만 — 판 중에는 영웅이 바뀌지 않으므로 백그라운드 로딩 없음
 //  인트로/마을: 저장된 영웅만 먼저 → 백그라운드로 몬스터(마을 '도전' 출정용) → 무료 영웅 → 유료 영웅

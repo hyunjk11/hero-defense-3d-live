@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-const loopSource = main.slice(main.indexOf('let lastT = performance.now()'), main.indexOf("if (mobileApp) document.addEventListener('visibilitychange'"));
+const loopSource = main.slice(main.indexOf('let lastT = performance.now()'), main.indexOf("// Hidden desktop tabs"));
 assert.ok(loopSource.includes('composer.render()'));
 
 function probe({ mobile, search = '', stored = 'perf', coarse = mobile, weak = mobile, cadence = false }) {

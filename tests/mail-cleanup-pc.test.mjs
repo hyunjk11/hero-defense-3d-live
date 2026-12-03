@@ -9,7 +9,7 @@ globalThis.addEventListener=()=>{};
 globalThis.document={addEventListener(){},visibilityState:'visible'};
 globalThis.location=new URL('https://hyunjk11.github.io/hero-defense-3d-live/');
 const A='mail-cleanup-pc-a',B='mail-cleanup-pc-b';
-let account=A,lateRead,snapshotPause,writePause,pauseWriteN=0,badCandidate=false,failNth=0,writeN=0;
+let account=A,lateRead,snapshotPause,writePause,pauseWriteN=0,badCandidate=false,failNth=0,loseAfterWrite=false,writeN=0;
 const messages=new Map([[A,new Map()],[B,new Map()]]);
 const calls=[];
 const add=(id,fields={},owner=A)=>messages.get(owner).set(id,{id,claimed:true,archived:false,reward:null,created_at:new Date(1e6+id*1000).toISOString(),...fields});
@@ -39,7 +39,8 @@ const client={atomicMail:true,auth:{onAuthStateChange(){},signInWithPassword:asy
    if(writePause&&writeN===pauseWriteN){const h=writePause;writePause=null;h.started();await h.wait;}
    if(writeN===failNth)return {error:{code:'NETWORK_ERROR',message:'archive failed'}};
    const ids=[],skipped=[];
-   for(const id of args.p_ids){const row=messages.get(user).get(id);if(!row||row.archived!==restore||!restore&&!row.claimed){skipped.push(id);continue;}row.archived=!restore;ids.push(id);}
+   for(const id of args.p_ids){const row=messages.get(user).get(id);if(!row||!restore&&(!row.claimed||row.archived&&args.p_only_new)){skipped.push(id);continue;}row.archived=!restore;ids.push(id);}
+   if(loseAfterWrite){loseAfterWrite=false;return {error:{code:'NETWORK_ERROR',message:'response lost after commit'}};}
    return {data:{ok:true,ids,skipped,restored:restore}};
   }
   if(name==='hd3d_claim_mail')return {data:{ok:false,deferred:true,reason:'capacity',got:[],serverSaved:true}};
@@ -96,4 +97,39 @@ add(300);const old=Shop.cleanupMail();await handoff.seen;
 await Acc.signOut();await login(B);handoff.release();
 assert.equal((await old).ok,false);assert.equal(writes().length,0);assert.deepEqual(Shop.S.archivedIds,[800]);assert.equal(Shop.S.mailAction,null);
 console.log('PASS late A snapshot cannot dispatch writes against B');
+await Acc.signOut();
+
+const outbox=CLOUD.storagePrefix+'_mailarchive_pending_'+A;
+async function until(check){
+ for(let i=0;i<100&&!check();i++)await new Promise(resolve=>setTimeout(resolve,5));
+ assert.ok(check(),'recovery did not settle');
+}
+await login(A);
+add(501);add(502,{claimed:false});
+await Shop.refresh();reset();failNth=1;
+assert.equal((await Shop.deleteReceivedMail(501)).ok,false,'do not claim unconfirmed deletion');
+assert.deepEqual(JSON.parse(mem.get(outbox)),[501]);
+assert.equal(messages.get(A).get(501).archived,false);
+await Acc.signOut();await login(B);
+assert.deepEqual(JSON.parse(mem.get(outbox)),[501],'other account leaves original outbox alone');
+assert.equal(writes().length,1);
+await Acc.signOut();await login(A);
+await until(()=>mem.get(outbox)==='[]'&&!Shop.S.mailAction);
+assert.equal(messages.get(A).get(501).archived,true);
+assert.ok(!Shop.S.mail.some(m=>m.id===501));
+assert.ok(Shop.S.mail.some(m=>m.id===502));
+assert.equal((await Shop.deleteReceivedMail(502)).ok,false);
+console.log('PASS pending individual deletion resumes only on same-account reconnect');
+
+await Acc.signOut();await login(A);add(503);await Shop.refresh();reset();loseAfterWrite=true;
+assert.equal((await Shop.deleteReceivedMail(503)).ok,false,'lost acknowledgement is not reported as success');
+assert.equal(messages.get(A).get(503).archived,true);
+assert.deepEqual(JSON.parse(mem.get(outbox)),[503]);
+await Acc.signOut();await login(A);
+await until(()=>mem.get(outbox)==='[]'&&!Shop.S.mailAction);
+assert.ok(!Shop.S.mail.some(m=>m.id===503));
+assert.deepEqual(writes().map(w=>w.args.p_ids),[[503],[503]]);
+assert.equal(writes().at(-1).args.p_only_new,undefined);
+assert.equal(Acc.load().souls,0);
+console.log('PASS committed delete survives relogin, retries only original ID and never repays rewards');
 await Acc.signOut();

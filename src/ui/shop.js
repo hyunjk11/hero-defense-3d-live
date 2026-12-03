@@ -1,3 +1,4 @@
+import { pauseOnHide as handheld } from './mobile-mode.js';
 // ================= 상점 · 우편함 · 관리자 UI =================
 // 상점: 구매 신청(결제 연동 없음) → 관리자 승인 → 우편 발송 → 우편함 '받기'로 지급. 게스트는 구매 불가. 서버 테이블이 없으면 '서버 준비 중'.
 import * as THREE from 'three';
@@ -115,12 +116,25 @@ function renderMail() {
   else if (!L.length) h = '<div class="emptyMsg">받은 우편이 없어요.</div>';
   else h = L.map(m => { const rw = Sh.rewardText(m.reward), hero = m.reward && m.reward.hero, pending = Sh.pendingClaims().includes(m.id);
     return `<div class="mailItem ${(m.claimed && !pending) || m.revoked ? 'done' : ''} ${(!m.claimed || pending) && !m.revoked && (m.reward || !m.read) ? 'new' : ''}" data-id="${m.id}"><div class="mIco">${hero ? '🎁' : m.reward ? '💰' : '✉'}</div><div class="mMain"><div class="mT" data-native-emoji>${esc(m.title)}</div><div class="mB" data-native-emoji>${esc(m.body)}</div>${rw ? `<div class="mR">${hero ? `<i class="rose">${(PROD['hero_' + hero] || {}).icon || '🎁'}</i>` : ''}${esc(rw)}</div>` : ''}<div class="mD">${fmtD(m.created_at)}</div></div>
-      <div class="mAct">${m.reward ? (m.revoked ? '<span class="got revoked">회수됨</span>' : m.claimed && !pending ? '<span class="got">받음 ✓</span>' : `<button class="gbtn main mClaim" data-id="${m.id}">${pending ? '저장 재시도' : '받기'}</button>`) : ''}</div></div>`; }).join('');
+      <div class="mAct">${m.reward ? (m.revoked ? '<span class="got revoked">회수됨</span>' : m.claimed && !pending ? '<span class="got">받음 ✓</span>' : `<button class="gbtn main mClaim" data-id="${m.id}">${pending ? '저장 재시도' : '받기'}</button>`) : ''}${!handheld && Sh.canDeleteMail(m.id) ? `<button class="gbtn mDelete" data-id="${m.id}">삭제</button>` : ''}</div></div>`; }).join('');
   if ($('mailList')._h !== h) { $('mailList')._h = h; $('mailList').innerHTML = h;
     document.querySelectorAll('#mailList .mailItem').forEach(el => el.onclick = () => { const id = +el.dataset.id, m = Sh.S.mail.find(x => x.id === id); if (m && !m.read) { Sh.markRead(id); render(); } });
     document.querySelectorAll('#mailList .mClaim').forEach(b => b.onclick = async e => { e.stopPropagation(); if(ui.mailBusy||Sh.S.mailAction)return; ui.mailBusy=true; renderMailActions(); b.disabled = true; const r = await Sh.claim(+b.dataset.id); ui.mailBusy=false; b.disabled = false; ui.mailMsg = (r.ok ? '✅ ' : '⚠ ') + esc(r.msg);
       if (r.ok && !r.already) { Snd.play('levelUp'); Snd.play('coins'); if (r.reward && r.reward.hero) { ui.mailMsg = `${(PROD['hero_' + r.reward.hero] || {}).icon || '🎁'} <b>${esc(heroLabel(r.reward.hero))}</b> 해금! 영웅 선택에서 고를 수 있어요.`; hooks.cheer(); } } else Snd.play(r.ok ? 'ui' : 'error');
       hooks.onChange(); render(); }); }
+  document.querySelectorAll('#mailList .mDelete').forEach(b=>{
+    b.disabled=!!(ui.mailBusy||Sh.S.mailAction);
+    b.onclick=async e=>{
+      e.stopPropagation();if(ui.mailBusy||Sh.S.mailAction)return;
+      const user=Acc.A.user?.id,epoch=Acc.sessionId();ui.mailBusy=true;renderMail();
+      try{
+        const r=await Sh.deleteReceivedMail(+b.dataset.id);
+        if(Acc.A.user?.id===user&&Acc.sessionId()===epoch)ui.mailMsg=esc(r.msg||'삭제했습니다.');
+      }catch(error){
+        if(Acc.A.user?.id===user&&Acc.sessionId()===epoch)ui.mailMsg=esc(error.message||'삭제하지 못했습니다.');
+      }finally{ui.mailBusy=false;render();}
+    };
+  });
   document.querySelectorAll('#mailList .mClaim').forEach(b=>b.disabled=!!(ui.mailBusy||Sh.S.mailAction));
   $('mailMsg').innerHTML = ui.mailMsg || (Sh.isBanned() ? '<span class="bad">⛔ 계정이 정지되어 우편을 받을 수 없어요.</span>' : '');
 }
@@ -140,7 +154,7 @@ function renderMailActions(){
  let bar=$('mailActions');
  if(!bar){bar=document.createElement('div');bar.id='mailActions';bar.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:8px 0';$('mailList').before(bar);}
  const busy=!!(ui.mailBusy||Sh.S.mailAction),ready=!!Acc.A.user&&Sh.S.status==='ok'&&!Sh.isBanned();
- bar.innerHTML='<button class="gbtn main" data-mail-action="all">모두 받기</button><button class="gbtn" data-mail-action="clean">받은 우편 정리</button>'+(Sh.canUndoMailCleanup()?'<button class="gbtn" data-mail-action="undo">정리 취소</button>':'');
+ bar.innerHTML='<button class="gbtn main" data-mail-action="all">모두 받기</button><button class="gbtn" data-mail-action="clean">'+(handheld?'받은 우편 정리':'받은 우편 삭제')+'</button>'+(Sh.canUndoMailCleanup()?'<button class="gbtn" data-mail-action="undo">정리 취소</button>':'');
  for(const b of bar.querySelectorAll('button')){
   const k=b.dataset.mailAction;b.disabled=busy||!ready||(k==='all'?!Sh.claimableCount():k==='clean'?!Sh.cleanupCount():false);
   b.onclick=async()=>{

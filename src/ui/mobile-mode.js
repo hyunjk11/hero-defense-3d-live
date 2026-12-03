@@ -7,3 +7,9 @@ export function isMobilePage(url) {
 }
 
 export const mobileApp = isMobilePage(globalThis.location);
+
+// Also keep browser play on phones/tablets paused when the app is backgrounded.
+const nav = globalThis.navigator;
+export const pauseOnHide = mobileApp || !!nav?.userAgentData?.mobile ||
+  /Android|iPhone|iPad|iPod|Mobile/i.test(nav?.userAgent || '') ||
+  (nav?.platform === 'MacIntel' && nav.maxTouchPoints > 1);

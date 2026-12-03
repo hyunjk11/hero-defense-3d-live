@@ -1,3 +1,4 @@
+import { pauseOnHide as handheld } from '../ui/mobile-mode.js';
 import { claimableMail, createMailBatch } from './mail-actions.js';
 // 상점 · 우편함 · 관리자 클라이언트 (Supabase). 유료 영웅 소유권은 서버 테이블 hd3d_owned(사용자 쓰기 불가)에서 읽은 값만 메모리에 둠 (localStorage/세이브에 저장하지 않음).
 // 테이블/함수가 아직 없으면(schema.sql 미실행) status = 'missing' → UI는 '서버 준비 중'. 게스트는 구매/우편 불가.
@@ -49,6 +50,33 @@ async function q(p) { try { const r = await p; return r; } catch (e) { return { 
 // 서버에서 소유권·내 주문·우편을 다시 읽음
 let refreshJob = null, refreshedKey = '', refreshedAt = 0, refreshGeneration = 0;
 const isMailMutation = action => ['archive','restore'].includes(action?.kind);
+const archiveKey = owner => CLOUD.storagePrefix + '_mailarchive_pending_' + owner;
+function pendingArchive(owner) {
+ if(handheld)return [];
+ const raw=ls.get(archiveKey(owner));
+ if(!raw)return [];
+ const ids=JSON.parse(raw);
+ if(!validArchiveIds(ids)||ids.length>MAIL_ARCHIVE_BATCH)throw new Error('삭제 대기 기록을 읽지 못했습니다.');
+ return ids;
+}
+const validArchiveIds=ids=>Array.isArray(ids)&&ids.every(id=>Number.isSafeInteger(id)&&id>0);
+const saveArchive=(owner,ids)=>durableSet(archiveKey(owner),JSON.stringify(ids));
+function withArchiveLock(owner,work){
+ const locks=globalThis.navigator?.locks;
+ return !handheld&&locks?.request ? locks.request(archiveKey(owner),work) : work();
+}
+const mailboxAck=(data,batch)=>data?.ok===true&&data.restored===false&&
+ validArchiveIds(data.ids)&&validArchiveIds(data.skipped)&&
+ new Set([...data.ids,...data.skipped]).size===batch.length&&data.ids.length+data.skipped.length===batch.length&&
+ [...data.ids,...data.skipped].every(id=>batch.includes(id));
+function scheduleArchiveRecovery(owner,epoch) {
+ let has=false;
+ try{has=pendingArchive(owner).length>0;}catch{}
+ if(has&&!S.mailAction)setTimeout(()=>{
+  if(uid()===owner&&sessionId()===epoch&&!S.mailAction&&ready())
+   withArchiveLock(owner,()=>uid()===owner&&sessionId()===epoch?recoverArchive():null).catch(()=>{});
+ },0);
+}
 const invalidateShopRefresh = () => { refreshGeneration++; refreshedKey = ''; refreshedAt = 0; };
 export function refresh({ maxAgeMs = 0, mailMutation = null } = {}) {
   const key = (A.user?.id || 'guest') + ':' + sessionId();
@@ -74,7 +102,10 @@ async function fetchShop(generation) {
   if (!A.user || A.user.id !== u) return S;
   S.owned = [...new Set((o.data || []).map(x => x.item))]; S.ownedUid = u;
   S.archivedIds = [...new Set((archived.data || []).map(m=>m.id).filter(id=>Number.isSafeInteger(id)&&id>0))];
-  const rd = readSet(); S.orders = r.data || []; S.mail = (m.data || []).map(x => ({ ...x, read: rd.has(String(x.id)) })); S.status = 'ok'; emit();
+  const rd = readSet(), archivedSet=new Set(S.archivedIds);
+  S.orders = r.data || [];
+  S.mail = (m.data || []).filter(x=>handheld||!x.archived_at&&!archivedSet.has(x.id)).map(x => ({ ...x, read: rd.has(String(x.id)) })); S.status = 'ok'; emit();
+  scheduleArchiveRecovery(u,epoch);
   if (canRecoverClaims() && !recovering && !claiming.size && pendList().length) setTimeout(() => recoverClaims().catch(() => {}), 0); return S;
 }
 const readKey = () => CLOUD.storagePrefix + '_mailread_' + uid();
@@ -199,16 +230,25 @@ accOnChange(() => {
   const canRecover = canRecoverClaims();
   if (canRecover && !claiming.size) for (const id of pendList()) if (mailSaved(id)) { try { pendSet(id, false); } catch {} }
   if (canRecover && !lastReady && pendList().length) setTimeout(() => recoverClaims().catch(() => {}), 0);
+  if(canRecover&&!lastReady&&uid()&&S.status==='ok')scheduleArchiveRecovery(uid(),sessionId());
   lastReady = canRecover;
 });
-addEventListener('online', () => { if (canRecoverClaims()) recoverClaims().catch(() => {}); });
+addEventListener('online', () => {
+ if (canRecoverClaims()) recoverClaims().catch(() => {});
+ const owner=uid();if(owner)scheduleArchiveRecovery(owner,sessionId());
+});
 let lastU = A.user?.id || null; accOnChange(() => { const u = A.user ? A.user.id : null; if (u !== lastU) { lastU = u; S.mailAction = null; S.archivedIds = []; S.owned = []; S.ownedUid = null; S.orders = []; S.mail = []; S.adminOrders = []; S.me = { st: 'idle', admin: false, owner: false, banned: false, reason: null }; setBanned(false); S.status = u ? 'loading' : 'guest'; if (u) refresh().catch(() => {}); else emit(); } });
 // 새로고침으로 출정할 때(?stage&run) 유료 영웅이면 로그인·서버 소유권 확인을 먼저 (최대 ms)
 export async function verifyOwned(ms = 8000) { const to = new Promise(r => setTimeout(r, ms)); try { await Promise.race([(async () => { if (!A.user) { const { autoLogin } = await import('./account.js'); await autoLogin(); } if (A.user) await refresh(); })(), to]); } catch (e) {} }
 
 const mailBatchToken=Symbol('mail batch'),mailBatch=createMailBatch();
 export const claimableCount=()=>claimableMail(S.mail,pendList()).length;
+export const canDeleteMail=id=>Number.isSafeInteger(id)&&S.mail.some(m=>m.id===id&&m.claimed===true)&&!pendList().includes(id);
 export const cleanupCount=()=>S.mail.filter(m=>m.claimed&&!pendList().includes(m.id)).length || (S.mail.length>=100?1:0);
+export function deleteReceivedMail(id){
+ if(!canDeleteMail(id))return Promise.resolve({ok:false,msg:'받은 우편만 삭제할 수 있습니다.'});
+ return cleanupMail(false,id);
+}
 export async function claimAll(){
  if(S.mailAction||claiming.size||recovering)return {ok:false,msg:'우편 처리 중입니다.'};
  if(!canRecoverClaims()||S.status!=='ok'||S.me.banned)return {ok:false,msg:'계정과 저장 상태를 확인해 주세요.'};
@@ -220,11 +260,43 @@ export async function claimAll(){
  }catch(e){return {ok:false,msg:e.message||'수령이 중단되었습니다. 다시 확인해 주세요.'};}
  finally{if(current()&&S.mailAction===action){S.mailAction=null;emit();}}
 }
-export async function cleanupMail(restore=false){
+export async function cleanupMail(restore=false,id=null){
  if(S.mailAction||claiming.size||recovering)return {ok:false,msg:'우편 처리 중입니다.'};
  if(!ready()||S.status!=='ok'||!uid())return {ok:false,msg:'계정과 저장 상태를 확인해 주세요.'};
  const u=uid(),epoch=sessionId(),current=()=>uid()===u&&sessionId()===epoch;
- return cleanupAllReceived(restore,current);
+ try{
+  return await withArchiveLock(u,async()=>{
+   if(!current()||S.mailAction)return {ok:false,msg:'우편 처리 중입니다.'};
+   if(pendingArchive(u).length){
+    const recovered=await recoverArchive();
+    if(!current()||!recovered.ok)return recovered;
+    if(id!==null&&!canDeleteMail(id))return recovered;
+   }
+   if(!current()||S.mailAction)return {ok:false,msg:'우편 처리 중입니다.'};
+   return cleanupAllReceived(restore,current,id);
+  });
+ }catch(e){return {ok:false,msg:e.message};}
+}
+async function recoverArchive(){
+ if(S.mailAction||claiming.size||recovering||!ready()||S.status!=='ok'||!uid())return {ok:false,msg:'삭제 확인 대기 중'};
+ const owner=uid(),epoch=sessionId(),current=()=>uid()===owner&&sessionId()===epoch;
+ const batch=pendingArchive(owner);if(!batch.length)return {ok:true};
+ const action={kind:'archive',done:0,total:batch.length};
+ S.mailAction=action;invalidateShopRefresh();emit();
+ try{
+  const c=await sb();if(!current())return {ok:false,msg:'계정이 변경되었습니다.'};
+  const pending=new Set(pendList()),safe=batch.filter(id=>!pending.has(id));
+  if(safe.length!==batch.length)return {ok:false,msg:'이전 우편 수령을 먼저 확인해 주세요.'};
+  // Archive is naturally idempotent. Omitting only-new on recovery tells us
+  // which exact IDs are already archived after a lost acknowledgement.
+  const {data,error}=await q(c.rpc('hd3d_mail_archive',{p_ids:batch,p_restore:false}));
+  if(!current()||error||!mailboxAck(data,batch))return {ok:false,msg:'삭제 확인 대기 중'};
+  const ack=new Set(data.ids);
+  S.mail=S.mail.filter(m=>!ack.has(m.id));S.archivedIds=[...new Set([...S.archivedIds,...ack])];
+  action.done=ack.size;saveArchive(owner,[]);
+  invalidateShopRefresh();await refresh({mailMutation:action});
+  return current()?{ok:true,count:ack.size,msg:ack.size+'개 삭제했습니다.'}:{ok:false,msg:'계정이 변경되었습니다.'};
+ }finally{if(current()&&S.mailAction===action){S.mailAction=null;emit();}}
 }
 
 // A transaction reads each selected row before its commit; keep the 30s transport budget comfortable.
@@ -235,9 +307,9 @@ export function canUndoMailCleanup(){
  if(lastCleanup?.key===cleanupSessionKey())return lastCleanup.ids.size>0;
  return S.archivedIds.length>0;
 }
-async function cleanupAllReceived(restore,current){
+async function cleanupAllReceived(restore,current,onlyId=null){
  const action={kind:restore?'restore':'archive',done:0,total:0};
- const verb=restore?'복원':'정리',changed=()=>({ok:false,msg:'계정이 변경되었습니다.'});
+ const verb=restore?'복원':handheld?'정리':'삭제',changed=()=>({ok:false,msg:'계정이 변경되었습니다.'});
  S.mailAction=action;invalidateShopRefresh();emit();
  const key=cleanupSessionKey();
  let error=null,didRequest=false,newReceipt=false;
@@ -248,6 +320,8 @@ async function cleanupAllReceived(restore,current){
    // Prefer the precise last cleanup from this session, including partial successes.
    // Old sessions keep their original bounded archived-mail undo behavior.
    ids=lastCleanup?.key===key?[...lastCleanup.ids]:S.archivedIds.slice(0,100);
+  }else if(onlyId!==null){
+   ids=canDeleteMail(onlyId)?[onlyId]:[];
   }else{
    const reply=await q(c.rpc('hd3d_mail_archive_candidates',{p_restore:false}));
    if(!current())return changed();
@@ -264,12 +338,15 @@ async function cleanupAllReceived(restore,current){
    const waiting=new Set(pendList());
    const chunk=ids.slice(start,start+MAIL_ARCHIVE_BATCH),batch=chunk.filter(id=>restore||!waiting.has(id));
    skipped+=chunk.length-batch.length;if(!batch.length)continue;
-   const batchSet=new Set(batch);didRequest=true;
+   const batchSet=new Set(batch);
+   if(!handheld&&!restore)saveArchive(uid(),batch);
+   didRequest=true;
    const {data,error:rpcError}=await q(c.rpc('hd3d_mail_archive',{p_ids:batch,p_restore:restore,...(restore?{}:{p_only_new:true})}));
    if(!current())return changed();
-   if(rpcError||data?.ok!==true||!Array.isArray(data.ids)||data.ids.some(id=>!batchSet.has(id))){
+   if(rpcError||data?.ok!==true||!Array.isArray(data.ids)||data.ids.some(id=>!batchSet.has(id))||!handheld&&!restore&&!mailboxAck(data,batch)){
     error=rpcError?.message||'서버 응답을 확인하지 못했습니다.';break;
    }
+   if(!handheld&&!restore)saveArchive(uid(),[]);
    const ack=new Set(data.ids);action.done+=ack.size;skipped+=batch.length-ack.size;
    if(restore){
     S.archivedIds=S.archivedIds.filter(id=>!ack.has(id));

@@ -40,9 +40,9 @@ export const Snd = {
   // ---- 창 전환·탭 이동 시 음소거 ----
   // focusG(마스터 뒤 별도 게인)만 0↔1 로 페이드 → 사용자 음소거/볼륨(bgmG·sfxG)은 건드리지 않음. 페이드 끝나면 이 코드가 직접 ctx 를 suspend,
   // 복귀 시 우리가 멈춘 경우에만 resume (첫 입력 전이라 ctx 가 없거나 브라우저가 멈춰둔 상태면 아무것도 시작하지 않음)
-  bg: { muted: false, hidden: false, blurred: false, byUs: false, gen: 0 },
+  bg: { muted: false, hidden: false, battle: false, blurred: false, byUs: false, gen: 0 },
   bgSync() {
-    const B = this.bg, want = this.cfg.bgMute !== false && (B.hidden || B.blurred); if (want === B.muted) return; B.muted = want; const gen = ++B.gen;
+    const B = this.bg, want = (B.hidden && B.battle) || (this.cfg.bgMute !== false && (B.hidden || B.blurred)); if (want === B.muted) return; B.muted = want; const gen = ++B.gen;
     if (!this.ctx) return; const c = this.ctx, g = this.focusG.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
     if (want) { g.linearRampToValueAtTime(0, t + .2); if (c.state === 'running') setTimeout(() => { if (B.gen === gen && B.muted && c.state === 'running') { B.byUs = true; c.suspend().catch(() => {}); } }, 260); }
     else { const up = () => { if (B.gen !== gen) return; const t1 = c.currentTime; g.cancelScheduledValues(t1); g.setValueAtTime(g.value, t1); g.linearRampToValueAtTime(1, t1 + .2); };
