@@ -3,17 +3,25 @@
 import { $, esc } from '../core/util.js';
 import { G } from '../core/state.js';
 import { STAGE } from '../core/grid.js';
+import { hellWave } from '../data/hell.js';
 import { ETYPES } from '../data/monsters.js';
 import { previewWave, monIcon, monTrait } from '../core/roster.js';
 // NEW 표시 = 이번 레벨에 처음 열리는 종류 또는 아직 소개(waves.js markSeen: 설명이 있는 종류만 기록)되지 않은 종류
 function seen() { try { const a = JSON.parse(localStorage.getItem('hd3d_live_seenMon') || '[]'); return new Set(Array.isArray(a) ? a : []); } catch (e) { return new Set(); } }
 let lastKey = '';
+function upcoming(n){
+  if(!STAGE?.hell)return previewWave(STAGE,n,G.classic);
+  const q=hellWave(STAGE,n,G.hellFront?.seal), counts=new Map();let boss=null;
+  for(const {type} of q)if(ETYPES[type]?.boss)boss=type;
+  else counts.set(type,(counts.get(type)||0)+1);
+  const total=q.length-(boss?1:0);
+  return {boss,list:[...counts].sort((a,b)=>b[1]-a[1]).map(([t,count])=>({t,share:count/total}))};
+}
 export function refreshWavePrev() {
   const el = $('wavePrev'); if (!el) return; const n = G.wave + 1, show = !G.practiceSandbox && G.phase === 'build' && !(STAGE && n > STAGE.waves);
-  if(STAGE?.hell){el.classList.add('hidden');return;}
   if (!show) { el.classList.add('hidden'); lastKey = ''; return; }
-  const ups = $('ups').getBoundingClientRect(), camT = $('cam').getBoundingClientRect().top, key = [n, innerWidth, innerHeight, Math.round(ups.bottom), Math.round(ups.width), Math.round(camT)].join('|');
-  if (key === lastKey) return; lastKey = key; el.classList.remove('hidden'); const P = previewWave(STAGE, n, G.classic), sn = seen();
+  const ups = $('ups').getBoundingClientRect(), camT = $('cam').getBoundingClientRect().top, key = [n, STAGE?.hell?G.hellFront?.seal:null, innerWidth, innerHeight, Math.round(ups.bottom), Math.round(ups.width), Math.round(camT)].join('|');
+  if (key === lastKey) return; lastKey = key; el.classList.remove('hidden'); const P = upcoming(n), sn = seen();
   const rows = []; if (P.boss) rows.push({ t: P.boss, boss: true, share: 0, fresh: !!ETYPES[P.boss].desc && !sn.has(P.boss) });
   for (const x of P.list) rows.push({ ...x, fresh: x.fresh || (!!ETYPES[x.t].desc && !sn.has(x.t)) });
   $('wpN').textContent = STAGE ? `${n}/${STAGE.waves}` : `${n}`;
@@ -28,4 +36,4 @@ export function refreshWavePrev() {
   el.style.maxHeight = Math.max(0, avail) + 'px';
 }
 addEventListener('resize', () => { lastKey = ''; refreshWavePrev(); });
-G.wavePrev = () => { const P = previewWave(STAGE, G.wave + 1, G.classic); return P; };
+G.wavePrev = () => upcoming(G.wave + 1);

@@ -11,7 +11,7 @@ import { selectedSummary } from './skill-tree.js';
 import { banner } from './hud.js';
 import { Snd } from '../audio/audio.js';
 import { $, esc } from '../core/util.js';
-import { hellOpen, HELL_VERSION } from '../data/hell.js';
+import { hellOpen, hellHp, hellChestCount, HELL_VERSION } from '../data/hell.js';
 import { mobileApp as isMobile, pauseOnHide } from './mobile-mode.js';
 const hpMultiplier = new Intl.NumberFormat('ko-KR', {useGrouping:false, maximumFractionDigits:2});
 import { definePanel } from './panel.js';
@@ -32,6 +32,14 @@ function stageOverlay(open){
  if(open){if(!wasOpen)stageFocus=document.activeElement;let b=$('stageBackdrop');if(!b){b=document.createElement('div');b.id='stageBackdrop';b.onclick=()=>closeStageSel();town.appendChild(b);}b.classList.remove('hidden');queueMicrotask(()=>{if(town.classList.contains('stageOpen'))$('stClose').focus();});}
  else{$('stageBackdrop')?.classList.add('hidden');if(stageFocus?.isConnected)stageFocus.focus();stageFocus=null;}
 }
+// Only the cleared prefix and its next destination are shown. Keep all authored
+// positions fixed as the rift map expands; never render Hard nodes in this tab.
+function visibleHellStages(s){
+  const stages=ST.HELL_CHAPTER.stages;
+  const first=stages.findIndex(st=>!ST.stars(s,st.id));
+  return first<0?stages:stages.slice(0,first+1);
+}
+const starsHtml = k => '<div class="conds">'+ST.STAR_D.map((d,i)=>`<div class="${i<k?'got':''}">${i<k?'★':'☆'} ${d}</div>`).join('')+'</div>';
 let ui = { open: false, hard:false, hell:false, ch: 1, sel: null }, hooks = { challenge: () => {}, start: () => {} };
 const LAST = 'hd3d_live_lastStage';
 export function initStageSel(h) { hooks = { ...hooks, ...h }; $('stClose').onclick = () => closeStageSel(); }
@@ -53,7 +61,7 @@ function mountStageAction(...ids) {
   $('stActions').replaceChildren(...ids.map(id=>info.querySelector('#'+id)).filter(Boolean));
 }
 function render() {
-  if (!ui.open) return; const s = HG.viewSave(), chapters=ui.hard?ST.HARD_CHAPTERS:ST.CHAPTERS, C = chapters.find(c => c.id === ui.ch);
+  if (!ui.open) return; const s = HG.viewSave(), chapters=ui.hell?[ST.HELL_CHAPTER]:ui.hard?ST.HARD_CHAPTERS:ST.CHAPTERS, C = chapters.find(c => c.id === ui.ch);
   const tabs = $('stTabs'), sc = tabs.scrollLeft;
   tabs.innerHTML = `<div class="treeTabs"><button class="ftab ${!ui.hard?'on':''}" id="stNormal">일반</button><button class="ftab ${ui.hard&&!ui.hell?'on':''}" id="stHard">하드 ${hardOpen(s)?'':'🔒'}</button>${pauseOnHide?'':`<button class="ftab ${ui.hell?'on':''}" id="stHell">헬</button>`}</div>`+chapters.map(c => `<button class="chtab ${ui.ch === c.id ? 'on' : ''} ${(ui.hard?ST.stageUnlocked(s,c.stages[0].id):ST.chapterUnlocked(s,c.id)) ? '' : 'locked'}" data-c="${c.id}" style="--cc:${c.color}"><b>${c.id}. ${c.short}</b><small>★ ${c.stages.reduce((n,x)=>n+ST.stars(s,x.id),0)}/${c.stages.length * 3}</small></button>`).join('') + (ui.hard?'':`<button class="chtab chal ${ui.ch === 0 ? 'on' : ''}" data-c="0" style="--cc:#ff5a7a"><b>도전 모드</b><small>최고 ${s.bestWave}웨이브</small></button>`);
   if (isMobile) {
@@ -78,19 +86,27 @@ function render() {
     $('stChalGo').onclick = () => { closeStageSel(true); hooks.challenge(); }; bindTips(map, s); return;
   }
   map.style.background = C.bg;
-  const n = C.stages.length, pos = C.stages.map((st, i) => [8 + i * 84 / (n - 1), 50 + (i % 2 ? -22 : 20) + Math.sin(i * 1.7) * 6]);
-  map.innerHTML = (ui.hell?'':floaties(ICONS[C.theme] || ICONS.forest)) + `<svg class="stPath" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${pos.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ')}" /></svg>` + C.stages.map((st, i) => {
+  const nodes=ui.hell?visibleHellStages(s):C.stages;
+  if(ui.hell&&!nodes.some(st=>st.id===ui.sel))ui.sel=nodes[nodes.length-1].id;
+  const n = C.stages.length, pos = nodes.map((st, i) => ui.hell&&nodes.length===1?[50,50]:[8 + i * 84 / (n - 1), 50 + (i % 2 ? -22 : 20) + Math.sin(i * 1.7) * 6]);
+  map.innerHTML = (ui.hell?'':floaties(ICONS[C.theme] || ICONS.forest)) + `<svg class="stPath" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${pos.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ')}" /></svg>` + nodes.map((st, i) => {
     const u = ST.stageUnlocked(s, st.id), k = ST.stars(s, st.id);
-    return `<button class="snode ${u ? '' : 'locked'} ${u && !k ? 'cur' : ''} ${st.boss ? 'boss' : ''} ${ui.sel === st.id ? 'sel' : ''}" data-id="${st.id}" style="left:${pos[i][0]}%;top:${pos[i][1]}%;--cc:${C.color}"><span class="num">${ui.hell?st.idx+1:u ? st.boss ? '👑' : st.no : '🔒'}</span><span class="stars">${starStr(k)}</span><span class="nm">${st.n}</span></button>`;
+    return `<button class="snode ${u ? '' : 'locked'} ${u && !k ? 'cur' : ''} ${st.boss ? 'boss' : ''} ${ui.sel === st.id ? 'sel' : ''}" data-id="${st.id}" style="left:${pos[i][0]}%;top:${pos[i][1]}%;--cc:${C.color}"><span class="num">${ui.hell?st.no.slice(2):u ? st.boss ? '👑' : st.no : '🔒'}</span><span class="stars">${starStr(k)}</span><span class="nm">${st.n}</span></button>`;
   }).join('');
   map.querySelectorAll('.snode').forEach(b => b.onclick = () => { ui.sel = b.dataset.id; Snd.play('select'); render(); });
   const S = ST.getStage(ui.sel) || ST.getStage(C.stages[0].id), u = ST.stageUnlocked(s, S.id)&&(!ui.hard||HG.enabled()&&HG.HG.features.hard===1), k = ST.stars(s, S.id);
   if(ui.hell){
     const allowed=u&&!!Acc.A.user&&HG.HG.features.hell===HELL_VERSION;
     const ownsSkin=ST.stars(s,'hell-1-1')>0;
-    info.innerHTML=`<div class="sn">${S.no} · ${S.n}</div><div class="sd">${S.waves}웨이브 · 포털 2</div>
+    const hp=[hellHp(S,1),hellHp(S,S.waves)].map(x=>hpMultiplier.format(x));
+    const boxes=hellChestCount(S,S.waves,true);
+    info.innerHTML=`<div class="sn">${S.no} · ${S.n} <span class="bossT">균열 문지기</span></div>
+      <div class="sd">웨이브 ${S.waves} · 포털 ${S.spawns.length}개 · 몬스터 체력 ×${hp[0]}~${hp[1]}</div>
+      <div class="prop" style="--cc:${C.color}"><b>봉인석</b> ${S.sealWave}웨이브 전에 하나를 밟으면 증원군이 반대쪽 포털로 나와요. 보스는 바뀌지 않아요.</div>
+      ${starsHtml(k)}
+      <div class="rw">클리어 장비 상자 ${boxes}개${S.idx===0&&!ownsSkin?' · 첫 클리어: 균열 포탑 외형':''}</div>
       ${ownsSkin?`<label class="repeatTarget"><input type="checkbox" id="hellSkin" ${localStorage.getItem('hd3d_hell_skin')==='off'?'':'checked'}> 균열 포탑 외형</label>`:''}
-      ${allowed?partnerHtml(s.hero)+'<button type="button" class="gbtn main bigGo" id="stGo">출정</button>':'<div class="warn">'+(!hellOpen(s)?'하드 10-6 클리어 후 해금':!HG.enabled()?'연결 확인 중':HG.HG.features.hell!==HELL_VERSION?'서버 준비 중':'이전 스테이지 클리어 후 해금')+'</div>'}`;
+      ${allowed?partnerHtml(s.hero)+'<button type="button" class="gbtn main bigGo" id="stGo">출정</button>':'<div class="warn">'+(!hellOpen(s)?'하드 10-6 클리어 후 해금':!Acc.A.user?'로그인 후 출정':!HG.enabled()?'연결 확인 중':HG.HG.features.hell!==HELL_VERSION?'서버 준비 중':'이전 스테이지 클리어 후 해금')+'</div>'}`;
     if($('stGo'))$('stGo').onclick=()=>{closeStageSel(true);hooks.start(S.id);};
     if($('hellSkin'))$('hellSkin').onchange=e=>localStorage.setItem('hd3d_hell_skin',e.target.checked?'on':'off');
     if($('hardPartner'))$('hardPartner').onchange=async e=>{const b=e.target;b.disabled=true;const ok=await writePartner(s.hero,b.value);if(b.isConnected){b.disabled=false;b.value=readPartner(s.hero)||'';}if(!ok)banner(Acc.SAVE_WAIT_MESSAGE);};
