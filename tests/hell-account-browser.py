@@ -10,7 +10,7 @@ HOOK=r"""(() => {
  const user={id:'hell-browser-fixture',email:'hell-browser@example.invalid'};
  const op=body=>fetch('/__hell_api',{method:'POST',body:JSON.stringify(body)}).then(r=>r.json());
  window.__hd3dCloudMock=()=>({
-  serverEconomy:true,atomicMail:true,
+  serverEconomy:true,atomicMail:true,atomicGear:true,
   auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user}}}),
    signInWithPassword:async()=>{localStorage.setItem('hd3dLiveFirebaseAuth','1');return {data:{user}};},signOut:async()=>({})},
   rpc:(name,args)=>op({kind:'rpc',name,args}),
@@ -47,6 +47,10 @@ def main():
         node.stdin.write(json.dumps(data)+'\n');node.stdin.flush()
         return json.loads(node.stdout.readline())
     base='http://127.0.0.1:8990/'
+    stages=[f'hell-1-{i}' for i in range(1,7)]
+    def nodes(page,unlocked):
+        found=page.locator('#stMap .snode').evaluate_all('els=>els.map(n=>[n.dataset.id,n.disabled,n.classList.contains("locked")])')
+        assert found==[[stage,i>=unlocked,i>=unlocked] for i,stage in enumerate(stages)],found
     try:
         with sync_playwright() as pw:
             with pw.chromium.launch(executable_path=os.environ.get('BROWSER_EXECUTABLE','/usr/bin/chromium'),
@@ -69,29 +73,40 @@ def main():
                 p.evaluate("""async()=>{const ui=await import('/src/ui/stagesel.js');ui.openStageSel('hell-1-1')}""")
                 p.locator('#stHell').wait_for()
                 assert p.locator('#stGo').count()==0 and '하드 10-6' in p.locator('#stInfo').inner_text()
-                assert p.locator('#stMap .snode').evaluate_all('els=>els.map(n=>n.dataset.id)')==['hell-1-1']
+                nodes(p,0)
                 assert '균열 전선' in p.locator('#stTabs .chtab').inner_text()
                 p.locator('#stHard').click()
                 assert p.locator('#stMap .snode').count()==6 and p.locator('#stMap [data-id="hard-1-2"]').count()==1
                 p.locator('#stHell').click()
-                assert p.locator('#stMap .snode').evaluate_all('els=>els.map(n=>n.dataset.id)')==['hell-1-1']
+                nodes(p,0)
                 request({'fixture':'unlock'})
                 p.evaluate("""async()=>{await (await import('/src/account/hero-growth.js')).refresh()}""")
                 p.locator('#stGo').wait_for(timeout=15000)
-                assert p.locator('#stMap [data-id="hell-1-2"]').count()==0
+                nodes(p,1)
+                p.evaluate("()=>document.querySelector('#stMap [data-id=hell-1-2]').click()")
+                assert p.locator('#stMap .snode.sel').get_attribute('data-id')=='hell-1-1'
                 info=p.locator('#stInfo').inner_text()
-                for text in ['무너진 관문','웨이브 10','포털 2개','봉인석','코어 체력 70%','클리어 장비 상자 2개']:
+                for text in ['무너진 관문','웨이브 10','포털 2개','봉인석','코어 체력 70%','클리어 장비 상자 2개','균열 봉인자']:
                     assert text in info,info
+                gear=p.locator('#stInfo .drop .drc')
+                assert gear.count()==3
+                for i in range(3):
+                    gear.nth(i).click()
+                    p.locator('#itemTip').wait_for()
+                    assert '견본' in p.locator('#itemTip').inner_text()
+                p.evaluate("async()=>{(await import('/src/ui/gear.js')).hideTip()}")
                 if os.environ.get('HELL_MENU_SHOTS'):p.screenshot(path=os.environ['HELL_MENU_SHOTS']+'/before.png')
                 p.locator('#stGo').click(timeout=15000)
                 p.wait_for_url('**/*stage=hell-1-1**')
                 p.wait_for_function("()=>window.G?.phase==='build'&&G.hellFront&&G.heroes.length===2",timeout=65000)
                 p.wait_for_function("()=>G.wavePrev?.().list.some(x=>x.t==='rift_runner')")
                 assert p.evaluate("()=>G.wavePrev().boss")==None
-                print('PC town, stage details, hidden 1-2, actual wave preview and sortie OK',flush=True)
+                print('PC town, stage details, five locked nodes, three gear previews and wave preview and sortie OK',flush=True)
                 result=p.evaluate(SIM);assert result['clear'] and result['boss']==[10],result
                 p.wait_for_function("()=>document.querySelector('#runXP')?.textContent.includes('균열 포탑 외형 획득')",timeout=15000)
                 settled=request({'fixture':'read'});assert settled['growth']['hell']['st']['hell-1-1']>0,settled
+                assert len(settled['chests'])==2 and all(item['chapter']==9 and item['grade']>=1 for item in settled['chests']),settled
+                rewarded={x['id'] for x in settled['chests']}
                 p.locator('#scNext').click(timeout=8000)
                 p.wait_for_url('**/*stage=hell-1-2**')
                 p.wait_for_function("()=>window.G?.phase==='build'&&G.hellSkin&&G.heroes.length===2",timeout=65000)
@@ -100,11 +115,18 @@ def main():
                 p.wait_for_function("()=>window.G?.screen==='town'",timeout=65000)
                 p.evaluate("async()=>{await (await import('/src/account/hero-growth.js')).refresh();(await import('/src/ui/stagesel.js')).openStageSel('hell-1-2')}")
                 p.locator('#stMap [data-id="hell-1-2"]').wait_for()
-                assert p.locator('#stMap .snode').evaluate_all('els=>els.map(n=>n.dataset.id)')==['hell-1-1','hell-1-2']
+                nodes(p,2)
                 assert '쌍월의 고개' in p.locator('#stInfo').inner_text()
                 if os.environ.get('HELL_MENU_SHOTS'):p.screenshot(path=os.environ['HELL_MENU_SHOTS']+'/after.png')
+                p.locator('#stClose').click()
+                assert p.locator('#twChestN').inner_text()=='2'
+                p.locator('#twChest').click()
+                p.locator('#cbAll').click()
+                p.locator('#cbGrid .sumT').nth(1).wait_for(timeout=15000)
+                opened=request({'fixture':'read'})
+                assert opened['chests']==[] and rewarded <= {x['id'] for x in opened['inventory'] if x['chapter']==9},opened
                 assert not errors,errors
-                print('PASS real PC village → Hell clear → server receipt → next Hell stage',result,flush=True)
+                print('PASS PC Hell: six nodes, locked stages / next unlocked, tooltip, two server chests opened into inventory',result,flush=True)
     except Exception:
         print('last RPCs:',seen[-30:] if 'seen' in locals() else [],'errors:',errors if 'errors' in locals() else [],flush=True)
         raise

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {HELL_VERSION,HELL_CHAPTER,hellWave,hellTerrain,chooseHellSeal} from '../src/data/hell.js';
 import {stageUnlocked,nextStage} from '../src/data/stages.js';
+import {hardGearOdds} from '../src/data/items.js';
+import {dropPreview} from '../src/account/progress.js';
 import {ETYPES} from '../src/data/monsters.js';
 import {runEconomyOperation} from '../server/economy.mjs';
 import {MemoryStore} from '../server/memory-store.mjs';
@@ -72,4 +74,14 @@ test('Hell remains locked without Hard 10-6; require party, validate boss and se
  const again=await f.settle('hell-repeat');assert.equal(again.hardReward.chests,2);assert.equal(again.hardReward.skin,undefined);
  const abort=await f.start(id(1),'hell-defeat');assert(abort.ok);f.tick();
  const loss=await f.settle('hell-defeat',{p_completed:2,p_win:false,p_bossKills:[]});assert(loss.ok);assert.equal(loss.hardReward.chests,0);
+});
+
+test('Hell item preview points at the actual equipment set and server reward grades',()=>{
+ for(const st of HELL_CHAPTER.stages){
+  const p=dropPreview(st.id,'mage');
+  const weights=hardGearOdds(st.ch),sum=weights.reduce((a,b)=>a+b,0);
+  assert.equal(p.set.n,'균열 봉인자');
+  assert.deepEqual(p.odds,weights.map(w=>w/sum));
+  assert.equal(p.grades[0],false);
+ }
 });
