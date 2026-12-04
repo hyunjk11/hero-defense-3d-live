@@ -25,7 +25,7 @@ test('PC town guide opens on demand near existing controls, closes on Escape and
  assert.match(index,/<button id="twGuide"[^>]+>설명서<\/button>/);
  const x=fixture();assert.equal(x.guide.sets.has('hidden'),false);assert.equal(x.esc().open(),false);x.guide.onclick();
  assert.equal(x.esc().open(),true);assert.match(x.panel().innerHTML,/aria-modal="true"/);
- for(const copy of ['출정','전투','성장','헬 1장','균열 결정'])assert(x.panel().innerHTML.includes(copy));
+ for(const copy of ['출정','전투','성장','헬','균열 결정'])assert(x.panel().innerHTML.includes(copy));
  assert.equal(x.guide.attrs['aria-expanded'],'true');assert.equal(x.focus(),'khClose');
  let trapped=false;x.panel().onkeydown({key:'Tab',preventDefault(){trapped=true;},stopPropagation(){}});
  assert(trapped);x.esc().close();assert.equal(x.guide.attrs['aria-expanded'],'false');assert.equal(x.focus(),'twGuide');

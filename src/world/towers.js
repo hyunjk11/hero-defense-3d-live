@@ -1,3 +1,4 @@
+import { absorbHellWard } from '../data/hell.js';
 import { castleTowerRank, castleRepairCost } from '../data/castle-defense.js';
 import { applyTowerSlow } from '../combat/tower-slow.js';
 import { updBeam, clearBeam } from './beam.js';
@@ -64,7 +65,9 @@ function sellTower(tw) {
 function removeTowerObj(tw) { clearBeam(tw); disposeOwned(tw.m.g); tw.dead = true; retireTowerMeter(G.dmTowers, tw); G.towers.splice(G.towers.indexOf(tw), 1); tw.t.tower = null; refreshTile(tw.t); scene.remove(tw.anchor); tw.hb.dispose(); }
 // ---- 타워 체력 / 피해 / 파괴 / 수리 ----
 function damageTower(tw, dmg, src) {
-  if (!tw || tw.dead || dmg <= 0) return; if (G.castleResearch) dmg *= 1 - .01 * castleTowerRank(G, tw); tw.hp -= dmg; tw.hb.set(Math.max(0, tw.hp / tw.max)); tw.hitT = .25; G.stats.towerDmg = (G.stats.towerDmg || 0) + dmg;
+  if (!tw || tw.dead || dmg <= 0) return; if (G.castleResearch) dmg *= 1 - .01 * castleTowerRank(G, tw);
+  if(tw.hellShield>0){const remaining=absorbHellWard(tw,dmg,G.t);if(remaining<dmg)tw.hitT=.12;dmg=remaining;if(dmg<=0)return;}
+  tw.hp -= dmg; tw.hb.set(Math.max(0, tw.hp / tw.max)); tw.hitT = .25; G.stats.towerDmg = (G.stats.towerDmg || 0) + dmg;
   const p = tw.anchor.position; dmgText(new THREE.Vector3(p.x, 3, p.z), Math.round(dmg), '#ff9a6a'); Snd.play('towerHit', { pos: p });
   debris(p.x, 1.2, p.z, 3, [0xe0dacb, 0x9e98ae, 0xa8703a], 3.5);
   if (tw.hp <= 0) destroyTower(tw, src);

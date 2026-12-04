@@ -11,7 +11,7 @@ import { failure, denied, paidHeroes } from './common.mjs';
 import * as H from '../src/data/hero-growth.js';
 import { VISIBLE_HEROES } from '../src/data/heroes.js';
 import { changeTree, treeBuild } from '../src/data/skill-tree.js';
-import { HELL_VERSION, HELL_STAGES, cleanHell, hellMaterialCount } from '../src/data/hell.js';
+import { HELL_VERSION, HELL_STAGES, cleanHell, hellMaterialCount, relicOf } from '../src/data/hell.js';
 import { HARD_STAGES, cleanHard, hardReward } from '../src/data/hard.js';
 import { cleanTarget, validTarget } from '../src/data/repeat-target.js';
 import { HARD_REWARD_VERSION } from '../src/data/hard-collection.js';
@@ -147,11 +147,36 @@ export async function growth(c, name, a, {hardFirstBonus=false,awakening=false,s
     const result = { ok: true, hero: a.p_hero, level: a.p_level, cost: r.cost, id: a.p_id, growth: growthView(r.growth) };
     await c.put('growth_investments', { id: key, user_id: c.uid, body, result, at: c.iso }); return result;
   }
+  if (name === 'hell_relic' && hell) {
+    const item=relicOf(a.p_relic), action=a.p_action;
+    if (!item || !['craft','equip'].includes(action) || !idOK(a.p_id) || !intOK(a.p_revision,H.MAX_XP) ||
+        Object.keys(a).some(k=>!['p_id','p_revision','p_relic','p_action'].includes(k))) return failure('invalid');
+    const key=c.uid+'~hell-relic~'+a.p_id, body=JSON.stringify([action,item.id,a.p_revision]);
+    const prior=await c.get('growth_investments',key), w=await growthWallet(c);
+    const view=()=>({growth:growthView(w)});
+    if(prior)return prior.body===body?{ok:true,already:true,...view()}:failure('id_reused');
+    if(w.rev!==a.p_revision)return failure('conflict',view());
+    const h=cleanHell(w.hell), inventory=h.relics??{owned:[],equipped:null};
+    if(!h.st[item.boss]||!w.hard?.st?.['hard-10-6'])return failure('locked',view());
+    if(action==='craft'){
+      if(inventory.owned.includes(item.id))return failure('owned',view());
+      if(h.material<item.cost)return failure('material',view());
+      inventory.owned.push(item.id);h.material-=item.cost;inventory.equipped??=item.id;
+    }else{
+      if(!inventory.owned.includes(item.id))return failure('not_owned',view());
+      inventory.equipped=item.id;
+    }
+    w.hell={...h,relics:inventory};w.rev++;
+    await c.put('growth_wallet',w);
+    await c.put('growth_investments',{id:key,user_id:c.uid,body,at:c.iso});
+    return {ok:true,...view()};
+  }
   if (name === 'start') {
     if (!validTarget(a.p_target) || !idOK(a.p_id) || !['campaign', 'challenge'].includes(a.p_mode) || !await owned(c, a.p_hero)) return failure('invalid');
     const key = c.uid + '~' + a.p_id, old = await c.get('growth_runs', key), stage = a.p_mode === 'campaign' ? a.p_stage : null;
     const hellStage=Object.hasOwn(HELL_STAGES,stage);
-    const hellContract=old?.stage===stage?(old.hellVersion||1):HELL_VERSION;
+    const hellContract=old?.stage===stage?(old.hellVersion||1):
+      (a.p_hellVersion===2&&HELL_STAGES[stage]?.hellChapter===1?2:HELL_VERSION);
     if(hellStage&&(!hell||a.p_hellVersion!==hellContract||a.p_partyVersion!==HARD_PARTY_VERSION||a.p_target||a.p_hardFirstBonus!==undefined)||!hellStage&&a.p_hellVersion!==undefined)return failure("invalid");
     const awakeningRequested=awakening&&a.p_awakeningVersion===AWAKENING_VERSION;
     if(awakening&&a.p_awakeningVersion!==undefined&&!awakeningRequested)return failure('invalid');
@@ -161,7 +186,7 @@ export async function growth(c, name, a, {hardFirstBonus=false,awakening=false,s
     if(hardFirstBonus&&a.p_hardFirstBonus!==undefined&&(!firstBonusRequested||!HARD_STAGES[stage]))return failure('invalid');
     const partyRequested = a.p_partyVersion !== undefined || a.p_partner !== undefined;
     if (partyRequested && (a.p_partyVersion !== HARD_PARTY_VERSION || (!HARD_STAGES[stage]&&!hellStage) || a.p_mode !== 'campaign' || !validPartner(a.p_hero, a.p_partner) || !await owned(c, a.p_partner))) return failure('invalid_party');
-    if (old) return (old.partner || null) === (a.p_partner || null) && (old.partyVersion || null) === (a.p_partyVersion || null) && (old.repeat||!!old.hardFirstBonus===firstBonusRequested) && (!old.awakeningSkillVersion||awakeningSkillRequested) && !!old.awakeningVersion===awakeningRequested && old.stage === stage && old.hero === a.p_hero && old.mode === a.p_mode && (old.requestedTarget || null) === cleanTarget(a.p_target) ? { ok: true, token: old.token, ...(endgameResearch&&(HARD_STAGES[old.stage]||hellStage)?{castleResearch:old.castleResearch??0}:{}), growth: growthView(await growthWallet(c)), build: old.build, ...(old.party?{party:old.party,loadouts:old.loadouts}:{}), target: old.target || null, repeat: !!old.repeat, ...(old.hardFirstBonus?{hardFirstBonus:1}:{}), ...(old.awakeningVersion?{awakeningLevel:old.awakeningLevel}:{}), ...(old.awakeningSkillVersion&&typeof old.awakeningUseE==='boolean'?{awakeningUseE:old.awakeningUseE}:{}) } : failure('id_reused');
+    if (old) return (old.partner || null) === (a.p_partner || null) && (old.partyVersion || null) === (a.p_partyVersion || null) && (old.repeat||!!old.hardFirstBonus===firstBonusRequested) && (!old.awakeningSkillVersion||awakeningSkillRequested) && !!old.awakeningVersion===awakeningRequested && old.stage === stage && old.hero === a.p_hero && old.mode === a.p_mode && (old.requestedTarget || null) === cleanTarget(a.p_target) ? { ok: true, token: old.token, ...(endgameResearch&&(HARD_STAGES[old.stage]||hellStage)?{castleResearch:old.castleResearch??0}:{}), growth: growthView(await growthWallet(c)), ...(old.hellRelic?{hellRelic:old.hellRelic}:{}), build: old.build, ...(old.party?{party:old.party,loadouts:old.loadouts}:{}), target: old.target || null, repeat: !!old.repeat, ...(old.hardFirstBonus?{hardFirstBonus:1}:{}), ...(old.awakeningVersion?{awakeningLevel:old.awakeningLevel}:{}), ...(old.awakeningSkillVersion&&typeof old.awakeningUseE==='boolean'?{awakeningUseE:old.awakeningUseE}:{}) } : failure('id_reused');
     const p = await c.get('progress', c.uid);
     if (stage && (!getStage(stage) || !stageUnlocked({...p?.data,growth:growthView(await growthWallet(c))}, stage))) return failure('locked');
     if (a.p_mode === 'campaign' && !stage) return failure('invalid');
@@ -173,8 +198,8 @@ export async function growth(c, name, a, {hardFirstBonus=false,awakening=false,s
     const loadouts = party ? Object.fromEntries(party.map(h => [h, { perm: structuredClone(p.data.heroLv[h] || {hp:0,atk:0}), equip:E.bonus(p.data,h), legend:E.legendOf(p.data,h), adv:advOf(h,p.data.adv?.[h]), heroLevel:H.levelOf(w.xp[h]), heroTree:treeBuild(w.trees,h,typeof p.data.adv?.[h]==='string'?p.data.adv[h]:p.data.adv?.[h]?.b,H.levelOf(w.xp[h])), heroGear:E.equippedItems(p.data,h), ...(awakeningRequested?{awakeningLevel:launchAwakening(h)}:{}), ...launchUseE(h) }])) : null;
     const repeat = !!stage && stars({...p?.data,growth:growthView(w)},stage)>0;
     const target = repeat ? cleanTarget(a.p_target) : null;
-    const run = { ...(hellStage?{hellVersion:HELL_VERSION}:{}), ...(endgameResearch&&(HARD_STAGES[stage]||hellStage)?{castleResearch:endgameLevel(p?.data,'castle')}:{}), ...(party?{party,loadouts,partner:a.p_partner,partyVersion:HARD_PARTY_VERSION}:{}), build, repeat, target, requestedTarget: cleanTarget(a.p_target), id: key, user_id: c.uid, token: a.p_id, mode: a.p_mode, hero: a.p_hero, stage, completed: 0, xp: 0, won: false, done: false, started_at: c.iso, version: H.VERSION, ...(HARD_STAGES[stage]?{hardRewardVersion:HARD_REWARD_VERSION}:{}), ...(firstBonusRequested&&!repeat?{hardFirstBonus:1}:{}), ...(awakeningRequested?{awakeningVersion:AWAKENING_VERSION,awakeningLevel:launchAwakening(a.p_hero)}:{}), ...(awakeningSkillRequested?{awakeningSkillVersion:AWAKENING_SKILL_VERSION,...launchUseE(a.p_hero)}:{}) };
-    await c.put('growth_runs', run); return { ok: true, token: run.token, ...(Object.hasOwn(run,'castleResearch')?{castleResearch:run.castleResearch}:{}), build:run.build, ...(party?{party,loadouts}:{}), target:run.target, repeat:run.repeat, ...(run.hardFirstBonus?{hardFirstBonus:1}:{}), ...(awakeningRequested?{awakeningLevel:run.awakeningLevel}:{}), ...(typeof run.awakeningUseE==='boolean'?{awakeningUseE:run.awakeningUseE}:{}), growth: growthView(w) };
+    const run = { ...(hellStage?{hellVersion:hellContract,...(hellContract>=3?{hellRelic:cleanHell(w.hell).relics?.equipped??null}:{})}:{}), ...(endgameResearch&&(HARD_STAGES[stage]||hellStage)?{castleResearch:endgameLevel(p?.data,'castle')}:{}), ...(party?{party,loadouts,partner:a.p_partner,partyVersion:HARD_PARTY_VERSION}:{}), build, repeat, target, requestedTarget: cleanTarget(a.p_target), id: key, user_id: c.uid, token: a.p_id, mode: a.p_mode, hero: a.p_hero, stage, completed: 0, xp: 0, won: false, done: false, started_at: c.iso, version: H.VERSION, ...(HARD_STAGES[stage]?{hardRewardVersion:HARD_REWARD_VERSION}:{}), ...(firstBonusRequested&&!repeat?{hardFirstBonus:1}:{}), ...(awakeningRequested?{awakeningVersion:AWAKENING_VERSION,awakeningLevel:launchAwakening(a.p_hero)}:{}), ...(awakeningSkillRequested?{awakeningSkillVersion:AWAKENING_SKILL_VERSION,...launchUseE(a.p_hero)}:{}) };
+    await c.put('growth_runs', run); return { ok: true, token: run.token, ...(run.hellRelic?{hellRelic:run.hellRelic}:{}), ...(Object.hasOwn(run,'castleResearch')?{castleResearch:run.castleResearch}:{}), build:run.build, ...(party?{party,loadouts}:{}), target:run.target, repeat:run.repeat, ...(run.hardFirstBonus?{hardFirstBonus:1}:{}), ...(awakeningRequested?{awakeningLevel:run.awakeningLevel}:{}), ...(typeof run.awakeningUseE==='boolean'?{awakeningUseE:run.awakeningUseE}:{}), growth: growthView(w) };
   }
   if (name === 'progress') {
     if (!idOK(a.p_token) || !intOK(a.p_completed, 9999) || typeof a.p_win !== 'boolean' || typeof a.p_finish !== 'boolean') return failure('invalid');
@@ -200,7 +225,7 @@ export async function growth(c, name, a, {hardFirstBonus=false,awakening=false,s
       w.hell=cleanHell(w.hell);
       const first=!w.hell.st[s.id];
       if(win){
-        const skin=first&&s.idx===0?{skin:'rift-tower'}:{};
+        const skin=first&&s.id==='hell-1-1'?{skin:'rift-tower'}:{};
         if(r.hellVersion>=2){
           const count=Math.min(999999-w.hell.material,hellMaterialCount(s,completed,win,first));
           w.hell.material+=count;

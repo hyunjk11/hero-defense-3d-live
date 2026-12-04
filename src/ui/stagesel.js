@@ -10,8 +10,9 @@ import { HARD_REWARD_VERSION, collectionOdds, collectionCount } from '../data/ha
 import { selectedSummary } from './skill-tree.js';
 import { banner } from './hud.js';
 import { Snd } from '../audio/audio.js';
+import { ETYPES } from '../data/monsters.js';
 import { $, esc } from '../core/util.js';
-import { hellOpen, hellHp, hellMaterialCount, HELL_MATERIAL, HELL_VERSION } from '../data/hell.js';
+import { hellOpen, hellHp, hellMaterialCount, HELL_MATERIAL, HELL_VERSION, HELL_ORDER, HELL_RELICS, relicOf } from '../data/hell.js';
 import { mobileApp as isMobile, pauseOnHide } from './mobile-mode.js';
 const hpMultiplier = new Intl.NumberFormat('ko-KR', {useGrouping:false, maximumFractionDigits:2});
 import { definePanel } from './panel.js';
@@ -42,7 +43,7 @@ export function openStageSel(id = null) {
   if (ST.getStage(id)) ui.sel = id;
   const s = HG.viewSave(); if (!ui.open) Snd.play('confirm');
   if (!ui.sel) { try { const last = JSON.parse(localStorage.getItem(LAST) || 'null'); if (last && ST.stageUnlocked(s, last.id)) ui.sel = ST.stars(s, last.id) ? ST.nextStage(s, last.id) || last.id : last.id; } catch (_) {} }
-  ui.sel ||= current(s) || '1-1'; ui.hell=!pauseOnHide&&!!ST.getStage(ui.sel)?.hell; if(pauseOnHide&&ST.getStage(ui.sel)?.hell)ui.sel="1-1"; ui.hard=!!ST.getStage(ui.sel)?.hard;ui.ch = ui.hell?1:ST.getStage(ui.sel)?.ch||1; ui.open = true; SP.show(); render(); stageOverlay(true);
+  ui.sel ||= current(s) || '1-1'; ui.hell=!pauseOnHide&&!!ST.getStage(ui.sel)?.hell; if(pauseOnHide&&ST.getStage(ui.sel)?.hell)ui.sel="1-1"; ui.hard=!!ST.getStage(ui.sel)?.hard;ui.ch = ui.hell?ST.getStage(ui.sel).hellChapter:ST.getStage(ui.sel)?.ch||1; ui.open = true; SP.show(); render(); stageOverlay(true);
   if (Acc.A.user) void HG.refresh();
 }
 export function closeStageSel(silent) { if (ui.open && !silent) Snd.play('ui'); ui.open = false; SP.hide(); hideTip(); stageOverlay(false); }
@@ -54,7 +55,7 @@ function mountStageAction(...ids) {
   $('stActions').replaceChildren(...ids.map(id=>info.querySelector('#'+id)).filter(Boolean));
 }
 function render() {
-  if (!ui.open) return; const s = HG.viewSave(), chapters=ui.hell?[ST.HELL_CHAPTER]:ui.hard?ST.HARD_CHAPTERS:ST.CHAPTERS, C = chapters.find(c => c.id === ui.ch);
+  if (!ui.open) return; const s = HG.viewSave(), chapters=ui.hell?ST.HELL_CHAPTERS:ui.hard?ST.HARD_CHAPTERS:ST.CHAPTERS, C = chapters.find(c => c.id === ui.ch);
   const tabs = $('stTabs'), sc = tabs.scrollLeft;
   tabs.innerHTML = `<div class="treeTabs"><button class="ftab ${!ui.hard?'on':''}" id="stNormal">일반</button><button class="ftab ${ui.hard&&!ui.hell?'on':''}" id="stHard">하드 ${hardOpen(s)?'':'🔒'}</button>${pauseOnHide?'':`<button class="ftab ${ui.hell?'on':''}" id="stHell">헬</button>`}</div>`+chapters.map(c => `<button class="chtab ${ui.ch === c.id ? 'on' : ''} ${(ui.hard?ST.stageUnlocked(s,c.stages[0].id):ST.chapterUnlocked(s,c.id)) ? '' : 'locked'}" data-c="${c.id}" style="--cc:${c.color}"><b>${c.id}. ${c.short}</b><small>★ ${c.stages.reduce((n,x)=>n+ST.stars(s,x.id),0)}/${c.stages.length * 3}</small></button>`).join('') + (ui.hard?'':`<button class="chtab chal ${ui.ch === 0 ? 'on' : ''}" data-c="0" style="--cc:#ff5a7a"><b>도전 모드</b><small>최고 ${s.bestWave}웨이브</small></button>`);
   if (isMobile) {
@@ -68,9 +69,9 @@ function render() {
     }
   }
   $('stNormal').onclick=()=>{ui.hell=ui.hard=false;ui.ch=1;ui.sel='1-1';render();};$('stHard').onclick=()=>{ui.hell=false;ui.hard=true;ui.ch=1;ui.sel='hard-1-1';render();};
-  if($('stHell'))$('stHell').onclick=()=>{ui.hell=ui.hard=true;ui.ch=1;ui.sel=ST.HELL_CHAPTER.stages.find(m=>ST.stageUnlocked(s,m.id)&&!ST.stars(s,m.id))?.id||'hell-1-1';render();};
+  if($('stHell'))$('stHell').onclick=()=>{ui.hell=ui.hard=true;const next=HELL_ORDER.find(m=>ST.stageUnlocked(s,m.id)&&!ST.stars(s,m.id))||HELL_ORDER.filter(m=>ST.stageUnlocked(s,m.id)).at(-1)||HELL_ORDER[0];ui.ch=next.hellChapter;ui.sel=next.id;render();};
   document.querySelectorAll('#stagePanel .chtab').forEach(b => b.onclick = () => { ui.ch = +b.dataset.c; const c = chapters.find(x => x.id === ui.ch); ui.sel = c ? (c.stages.find(x => ST.stageUnlocked(s, x.id) && !ST.stars(s, x.id)) || c.stages[0]).id : null; Snd.play('select'); render(); });
-  $('stTotal').innerHTML = ui.hell?(hellOpen(s)?'헬 1장':'하드 10-6 클리어 후 해금'):ui.hard?(hardOpen(s)?`하드 ${ui.ch}장`: '일반 10-6 클리어 후 해금'):`총 별 <b>★ ${ST.totalStars(s)}</b> · 다음 별 보상 상자까지 ${ST.STAR_STEP - ST.totalStars(s) % ST.STAR_STEP}개`;
+  $('stTotal').innerHTML = ui.hell?(hellOpen(s)?'헬 '+ui.ch+'장':'하드 10-6 클리어 후 해금'):ui.hard?(hardOpen(s)?`하드 ${ui.ch}장`: '일반 10-6 클리어 후 해금'):`총 별 <b>★ ${ST.totalStars(s)}</b> · 다음 별 보상 상자까지 ${ST.STAR_STEP - ST.totalStars(s) % ST.STAR_STEP}개`;
   const map = $('stMap'), info = $('stInfo');
   if (!C) {
     map.style.background = 'linear-gradient(160deg,#4a1a2a,#140810)'; map.innerHTML = floaties(['⚔️', '💀', '🔥', '👑']) + `<div class="chalBig"><div class="chalIco">♾️</div><div class="chalT">끝없는 도전</div><div class="chalD">5웨이브마다 보상 상자 · 보스 장비 드롭</div><div class="chalBest">최고 기록 <b>${s.bestWave}</b> 웨이브</div></div>`;
@@ -95,12 +96,15 @@ function render() {
     const allowed=u&&!!Acc.A.user&&HG.HG.features.hell===HELL_VERSION;
     const ownsSkin=ST.stars(s,'hell-1-1')>0;
     const hp=[hellHp(S,1),hellHp(S,S.waves)].map(x=>hpMultiplier.format(x));
-    const material=hellMaterialCount(S,S.waves,true,k===0);
-    info.innerHTML=`<div class="sn">${S.no} · ${S.n} <span class="bossT">균열 문지기</span></div>
+    const material=hellMaterialCount(S,S.waves,true,k===0), relic=relicOf(s.growth?.hell?.relics?.equipped);
+    const reward=S.id==='hell-1-1'&&!ownsSkin?' · 첫 클리어: 균열 포탑 외형':!k&&HELL_RELICS.some(r=>r.boss===S.id)?' · 첫 클리어: 유물 제작 해금':'';
+    const rule=S.bossType==='hell_rift_heart'?'보스가 균열을 다시 열면 봉인석을 밟아 증원을 차단하세요.':S.hellChapter>=2?'두 포털의 주 공격 방향이 교대해요.':'증원군이 반대쪽 포털로 나와요.';
+    info.innerHTML=`<div class="sn">${S.no} · ${S.n} <span class="bossT">${ETYPES[S.bossType].n}</span></div>
       <div class="sd">웨이브 ${S.waves} · 포털 ${S.spawns.length}개 · 몬스터 체력 ×${hp[0]}~${hp[1]}</div>
-      <div class="prop" style="--cc:${C.color}"><b>봉인석</b> ${S.sealWave}웨이브 전에 하나를 밟으면 증원군이 반대쪽 포털로 나와요. 보스는 바뀌지 않아요.</div>
+      <div class="prop" style="--cc:${C.color}"><b>봉인석</b> ${S.sealWave}웨이브 전 · ${rule}</div>
       ${starsHtml(k)}
-      <div class="rw">클리어 <b>${HELL_MATERIAL.name} ${material}개</b>${S.idx===0&&!ownsSkin?' · 첫 클리어: 균열 포탑 외형':''}</div>
+      <div class="rw" id="hellStageReward">보상 <b>${HELL_MATERIAL.name} ${material}개</b>${reward}</div>
+      ${relic?`<div class="sd">${relic.icon} ${relic.name} 장착</div>`: ''}
       ${ownsSkin?`<label class="repeatTarget"><input type="checkbox" id="hellSkin" ${localStorage.getItem('hd3d_hell_skin')==='off'?'':'checked'}> 균열 포탑 외형</label>`:''}
       ${allowed?partnerHtml(s.hero)+'<button type="button" class="gbtn main bigGo" id="stGo">출정</button>':'<div class="warn">'+(!hellOpen(s)?'하드 10-6 클리어 후 해금':!Acc.A.user?'로그인 후 출정':!HG.enabled()?'연결 확인 중':HG.HG.features.hell!==HELL_VERSION?'서버 준비 중':'이전 스테이지 클리어 후 해금')+'</div>'}`;
     bindTips(info,s);

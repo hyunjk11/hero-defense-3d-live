@@ -6,6 +6,10 @@ const citadel={...base,family:'citadel',deathColor:0xffb16c,deathDebris:[0x85483
 export const ABYSS_ENEMIES={
  hell_gatekeeper:{...abyss,form:"riftking",n:"균열 문지기",icon:"◇",h:4.7,hp:2800,spd:.78,gold:200,core:9,dps:170,armor:.18,boss:true,
   endgame:{kind:"cycle",pattern:["line","ring"],every:10,first:5,windup:2.2,range:11,length:12,width:.9,radius:5.5,inner:2,tower:75,hero:66,exposed:2,openArmor:.02}},
+ hell_rift_marshal:{...abyss,form:"obelisk",n:"역류의 집행자",icon:"◇",h:4.5,hp:3500,spd:.83,gold:200,core:9,dps:180,armor:.20,boss:true,
+  endgame:{kind:"cycle",pattern:["line","gate","ring"],every:11,first:5,windup:2.2,range:11,length:13,width:.85,radius:5.5,inner:2,tower:82,hero:72,spawn:"rift_spawn",count:2,cap:6,interrupt:.08,exposed:2,openArmor:.04}},
+ hell_rift_heart:{...abyss,form:"riftking",n:"균열심장 네메시스",icon:"◆",h:5.7,hp:4100,spd:.76,gold:260,core:10,dps:197,armor:.22,boss:true,
+  endgame:{kind:"cycle",pattern:["line","ring","gate"],every:11,first:5,windup:2.4,range:12,length:14,width:.85,radius:6,inner:2,tower:92,hero:81,spawn:"rift_spawn",count:3,cap:9,interrupt:.08,exposed:2,openArmor:.03}},
  rift_runner:{...abyss,form:'skitter',n:'균열 가위벌레',icon:'⋈',h:1.55,hp:175,spd:2.35,sprint:4.7,ai:'charger',profile:'charger',gold:8,core:1,dps:40,desc:'여섯 다리와 가위턱으로 열린 길을 질주합니다. 감속과 길목 화력으로 먼저 끊으세요.'},
  rift_spawn:{...abyss,form:'shardling',n:'균열 파편충',icon:'◇',h:.85,hp:82,spd:2.6,gold:0,core:1,dps:20,child:true,desc:'소환된 작은 파편충. 골드·처치 보상을 주지 않습니다. 시전자당 최대 12마리까지 소환됩니다.'},
  rift_caller:{...abyss,form:'gate',n:'균열 직조자',icon:'🌀',h:2.6,hp:335,spd:1.55,gold:12,core:2,dps:38,

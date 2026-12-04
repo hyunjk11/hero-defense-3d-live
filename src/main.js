@@ -54,7 +54,7 @@ import { hero, stat, heroDamage, heroGoTo, updHero, updParty } from './heroes/he
 import { castSkill } from './heroes/skills.js';
 import { castLegend, updLegend, updateGearArtillery } from './heroes/legend.js';
 import { endWave, startWave } from './core/waves.js';
-import { refreshHud, updBossBar } from './ui/hud.js';
+import { refreshHud, updBossBar, banner } from './ui/hud.js';
 import { build, keys, mouseGround, moveMark, select, setTool } from './ui/input.js';
 import { choose, showSelect, updSelect } from './ui/select.js';
 import './render/toon.js';
@@ -147,7 +147,7 @@ document.addEventListener('freeze', park); document.addEventListener('resume', u
 G.Snd = Snd; G.sim = (sec, h = .05) => { for (let t = 0; t < sec; t += h) step(h); };
 function step(dt) {
   updatePractice();
-  if(STAGE?.hell)tickHellFront(dt);
+  if(STAGE?.hell)tickHellFront(dt,banner);
   if (G.slowT > 0) { dt *= G.slowF || .4; G.slowT -= dt; } // 스킬 히트스톱: 잠깐의 슬로 모션
   G.t += dt;
   for (let i = G.timers.length - 1; i >= 0; i--) { const tm = G.timers[i]; tm.t -= dt; if (tm.t <= 0) { G.timers.splice(i, 1); runTimer(tm); } }

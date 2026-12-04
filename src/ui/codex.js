@@ -1,5 +1,5 @@
 // 도감 탭 (C-10b: ui/gear.js 에서 분리 — 동작 불변). 가방 패널 상태(ui)·훅·다시 그리기는 gear.js 가 X 로 넘김
-import { HELL_MATERIAL, cleanHell, hellOpen } from '../data/hell.js';
+import { HELL_MATERIAL, HELL_RELICS, cleanHell, hellOpen } from '../data/hell.js';
 import { pauseOnHide } from './mobile-mode.js';
 import { codexMemory } from './codex-memory.js';
 import { Snd } from '../audio/audio.js';
@@ -35,10 +35,10 @@ export function renderCodex(s, X) { const ui = X.ui;
   if (!CH_KEYS.includes(ui.cxTab) && !BOSS_SETS[ui.cxTab] && !(showHell&&ui.cxTab==='hell')) ui.cxTab = 1;
   const tabs = CH_KEYS.map(c => [c, `${CHSET[c].badge} ${CHSET[c].n}`, (C => `${C.seen}/${C.total}`)(P.codexState(s, c))]);
   for(const C of Object.values(BOSS_SETS)) tabs.push([C.key, `${C.badge} ${C.n}`, '던전']);
-  if(showHell) tabs.push(['hell','헬 재료',hell.found?'1/1':'0/1']);
+  if(showHell) tabs.push(['hell','헬',((hell.found?1:0)+(hell.relics?.owned.length||0))+'/4']);
   let h = `<div class="cxTabs">${tabs.map(([c, n, sm]) => `<button class="ftab ${ui.cxTab === c ? 'on' : ''}" data-c="${c}" style="--cc:${c==='hell'?HELL_MATERIAL.color:setDefinition(c).color}">${n} <small>${sm}</small></button>`).join('')}</div>`;
   if(ui.cxTab==='hell'){
-    h += `<div class="cxBossSource">헬 1장 · 강화 재료</div><div class="cxBossGrid"><button class="cxBossItem${hell.found?' owned':''}" id="codexHellGo"><span>◇</span><span><b>${HELL_MATERIAL.name}</b><small>헬 클리어</small></span><em>${hell.found?`보유 ${hell.material}`:'미획득'}</em></button></div>`;
+    h += `<div class="cxBossSource">헬 · 결정과 유물</div><div class="cxBossGrid"><button class="cxBossItem${hell.found?' owned':''}" id="codexHellGo"><span>◇</span><span><b>${HELL_MATERIAL.name}</b><small>헬 클리어</small></span><em>${hell.found?`보유 ${hell.material}`:'미획득'}</em></button>${HELL_RELICS.map(r=>{const got=hell.relics?.owned.includes(r.id);return `<div class="cxBossItem${got?' owned':''}"><span>${r.icon}</span><span><b>${r.name}</b><small>${r.desc}</small></span><em>${got?'제작 완료':r.boss.replace('hell-','헬 ')+' 해금'}</em></div>`;}).join('')}</div>`;
   } else {
   h += setCard(setStatuses(s, s.hero).find(x => x.key === ui.cxTab), heroLabel(s.hero));
   if (BOSS_SETS[ui.cxTab]) { const C=BOSS_SETS[ui.cxTab];

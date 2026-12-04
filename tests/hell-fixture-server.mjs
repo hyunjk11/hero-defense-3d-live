@@ -18,6 +18,10 @@ for await(const line of createInterface({input:process.stdin})){
  try{
   const op=JSON.parse(line);let result;
   if(op.fixture==='unlock'){db.tables.hd3d_growth_wallet[0].hard.st['hard-10-6']=1;result={ok:true};}
+  else if(op.fixture==='seed-hell'){const w=db.tables.hd3d_growth_wallet[0];
+   w.hard.st['hard-10-6']=3;
+   w.hell={st:Object.fromEntries(Array.from({length:op.count},(_,i)=>['hell-'+(1+Math.floor(i/6))+'-'+(1+i%6),2])),material:op.count*4,found:op.count>0};
+   w.rev++;result={ok:true};}
   else if(op.fixture==='read'){const d=db.tables.hd3d_progress[0].data;result={growth:db.tables.hd3d_growth_wallet[0],chests:d.chests?.map(x=>({id:x.it.id,chapter:x.it.c,grade:x.it.g})),inventory:d.inv.map(x=>({id:x.id,chapter:x.c}))};}
   else {
    now+=30000;

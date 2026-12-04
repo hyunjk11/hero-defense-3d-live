@@ -1,6 +1,6 @@
 import { HARD_CHAPTERS, HARD_STAGES, hardUnlocked } from './hard.js';
-import { HELL_STAGES, HELL_CHAPTER, hellUnlocked } from "./hell.js";
-export { HARD_CHAPTERS, HARD_STAGES, HELL_CHAPTER, HELL_STAGES };
+import { HELL_STAGES, HELL_CHAPTER, HELL_CHAPTERS, hellUnlocked, nextHellStage } from "./hell.js";
+export { HARD_CHAPTERS, HARD_STAGES, HELL_CHAPTER, HELL_CHAPTERS, HELL_STAGES };
 export const getStage = id => Object.hasOwn(HELL_STAGES,id) ? HELL_STAGES[id] : STAGES[id] || HARD_STAGES[id] || null;
 import { CHAPTERS } from './chapters/index.js';
 export { CHAPTERS };
@@ -18,7 +18,7 @@ export function chapterUnlocked(save, ch) { const C = CHAPTERS.find(c => c.id ==
 export function stageUnlocked(save, id) { if (Object.hasOwn(HELL_STAGES,id)) return hellUnlocked(save,HELL_STAGES[id]); if (HARD_STAGES[id]) return hardUnlocked(save,id); const S = STAGES[id]; if (!S || !chapterUnlocked(save, S.ch)) return false; if (S.idx === 0 || stars(save, id) > 0) return true; const C = CHAPTERS.find(c => c.id === S.ch); return stars(save, C.stages[S.idx - 1].id) > 0; }
 export const STAR_STEP = 5; // 별 5개마다 별 보상 상자
 export const stageReward = (id, first) => { const S = STAGES[id]; const base = 40 + S.idx * 15 + (S.ch - 1) * 60 + (S.boss ? 60 : 0); return first ? base : Math.round(base / 2); };
-export function nextStage(save, id) { if(Object.hasOwn(HELL_STAGES,id)){const n=HELL_CHAPTER.stages[HELL_STAGES[id].idx+1];return n&&hellUnlocked(save,n)?n.id:null;} if(HARD_STAGES[id]) {const ids=HARD_CHAPTERS.flatMap(c=>c.stages.map(s=>s.id)),i=ids.indexOf(id),n=ids[i+1];return n&&hardUnlocked(save,n)?n:null;} const ids = CHAPTERS.flatMap(c => c.stages.map(s => s.id)), n = ids[ids.indexOf(id) + 1]; return ids.includes(id) && n && stageUnlocked(save, n) ? n : null; }
+export function nextStage(save, id) { if(Object.hasOwn(HELL_STAGES,id)){const n=nextHellStage(HELL_STAGES[id]);return n&&hellUnlocked(save,n)?n.id:null;} if(HARD_STAGES[id]) {const ids=HARD_CHAPTERS.flatMap(c=>c.stages.map(s=>s.id)),i=ids.indexOf(id),n=ids[i+1];return n&&hardUnlocked(save,n)?n:null;} const ids = CHAPTERS.flatMap(c => c.stages.map(s => s.id)), n = ids[ids.indexOf(id) + 1]; return ids.includes(id) && n && stageUnlocked(save, n) ? n : null; }
 // 폐허: 고대 성벽 칸 목록 (용암과 같은 꺾은선 규칙)
 export const wallTiles = (S, GW = 24, GH = 16) => lavaTiles(S, GW, GH, 'walls');
 // 용암 강 칸 목록 (꺾은선 → 칸, 포털·코어 주변 1칸 제외). 순수 함수: 렌더/경로/테스트 공용

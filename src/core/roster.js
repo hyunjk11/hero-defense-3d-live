@@ -42,6 +42,7 @@ const CH_BOSSES = ['boss_forest', 'boss_snow', 'boss_fire', 'boss_ruins'];
 export const endlessBoss = n => n % 10 !== 0 ? 'boss' : CH_BOSSES[(n / 10 - 1) % CH_BOSSES.length];
 // 생성과 미리보기가 공유하는 보스 규칙. 챕터 최종전에는 해당 보스 한 마리만.
 export function waveBoss(stage, n, classic = false) {
+  if (stage?.hell && !classic) return n===stage.waves?stage.bossType:null;
   if (stage && n === stage.waves) return !classic ? (stage.boss ? ROSTERS[stage.ch]?.boss : ROSTERS[stage.ch]?.miniboss) || 'boss' : 'boss';
   return n % 5 === 0 ? (classic ? 'boss' : stage ? ROSTERS[stage.ch]?.miniboss || 'boss' : endlessBoss(n)) : null;
 }

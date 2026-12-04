@@ -1,4 +1,4 @@
-import { HELL_VERSION } from '../data/hell.js';
+import { HELL_VERSION, relicOf } from '../data/hell.js';
 import { CASTLE_RESEARCH_MAX } from '../data/endgame-research.js';
 import { HARD_PARTY_VERSION } from '../data/hard-party.js';
 import { readTarget } from './repeat-target.js';
@@ -45,7 +45,29 @@ export async function setAwakeningSkill(h, on) {
     return {ok:false,reason:'pending'};
   }
 }
+export async function changeHellRelic(action, id) {
+  const u=owner(), s=stamp();
+  const allowed=()=>!!Acc.A.user&&enabled()&&HG.features.hell===HELL_VERSION&&Acc.saveAllowed();
+  if(!allowed()||!relicOf(id)||!['craft','equip'].includes(action))return {ok:false,reason:'not_ready'};
+  try {
+    return await locked(u,async()=>{
+      if(!valid(s)||!allowed())return {ok:false,reason:'not_ready'};
+      const out=readOut(u);
+      if(pendingCount(out))return {ok:false,reason:'pending'};
+      out.hellRelic={p_id:crypto.randomUUID(),p_revision:HG.growth.rev,p_action:action,p_relic:id};
+      write(outKey(u),out); HG.pending=pendingCount(out);emit();
+      return await settleHellRelic(u,s,out)||{ok:false,reason:'pending'};
+    });
+  } catch {if(valid(s))void refresh();return {ok:false,reason:'pending'};}
+}
+async function settleHellRelic(u,s,out) {
+  const args=out.hellRelic;
+  const r=await rpc(u,'hell_relic',args);
+  if(!valid(s)||typeof r.ok!=='boolean')return null;
+  accept(r,s);delete out.hellRelic;write(outKey(u),out);HG.pending=pendingCount(out);emit();return r;
+}
 export const sortieSettingsEnabled = () => !!Acc.A.user && available() && HG.features.sortieSettings === 1;
+const pendingHellRelic=()=>{try{const u=owner();return !!u&&!!readOut(u).hellRelic;}catch{return true;}};
 export const pendingSortieSettings = () => { try { const u = owner(); return !!u && u !== 'guest' && !!readOut(u).sortieSettings; } catch { return true; } };
 // A lost response is retried with its original request ID and revision, never
 // with a new revision that might overwrite a selection made on another device.
@@ -97,7 +119,7 @@ async function rpc(u, name, args) {
 }
 const outKey = u => prefix + u + '_outbox';
 const readOut = u => parse(outKey(u)) || { rewards: {}, investment: null, dungeon: null, modes: {} };
-const pendingCount = out => Object.keys(out.rewards || {}).length + Object.keys(out.modes || {}).length + !!out.investment + !!out.build + !!out.awakening + !!out.sortieSettings;
+const pendingCount = out => Object.keys(out.rewards || {}).length + Object.keys(out.modes || {}).length + !!out.investment + !!out.build + !!out.awakening + !!out.sortieSettings + !!out.hellRelic;
 export async function retry() {
   const u = owner(), s = stamp(); if (!u || !enabled()) return false;
   return locked(u, async () => {
@@ -108,6 +130,7 @@ export async function retry() {
       return false;
     }
     if (out.sortieSettings && !await settleSortieSettings(u, s, out)) return false;
+    if (out.hellRelic && !await settleHellRelic(u,s,out)) return false;
     if(out.build){const r=await rpc(u,'build',out.build);if(!valid(s))return false;accept(r,s);out.build=null;write(outKey(u),out);if(!r.ok)HG.message='특성 저장: '+r.reason;}
     if (out.investment) {
       const r = await rpc(u, 'invest', out.investment); if (!valid(s)) return false;
@@ -230,7 +253,7 @@ export async function startRun(stage, hero) {
   if (hard && !await Acc.flush()) return null;
   if (!valid(requestedBy)) return null;
   await refresh(); if (!valid(requestedBy) || !Acc.saveAllowed() || pendingSortieSettings()) return null; if (!enabled() || String(stage).startsWith('hard-') && HG.features.hard!==1) return null;
-  if(hell&&(!Acc.A.user||HG.features.hell!==HELL_VERSION))return null;
+  if(hell&&(!Acc.A.user||HG.features.hell!==HELL_VERSION||pendingHellRelic()))return null;
   if (hard && HG.features.hardParty !== HARD_PARTY_VERSION) { HG.message = '2인 출정 서버 연결을 확인해 주세요.'; return null; }
   const u = owner(), s = stamp();
   const partnerModule = hard ? await import('./hard-party.js') : null;
@@ -241,13 +264,13 @@ export async function startRun(stage, hero) {
   try {
     // Retry the same start ID after a lost response; no progress exists until it is acknowledged.
     const r = await locked(u, async () => {
-      if (!valid(s) || !Acc.saveAllowed() || pendingSortieSettings()) return null;
+      if (!valid(s) || !Acc.saveAllowed() || pendingSortieSettings() || hell&&pendingHellRelic()) return null;
       a = startArgs(partnerModule?.readPartner(hero));
       try { return await rpc(u, 'start', a); } catch { return valid(s) && Acc.saveAllowed() ? rpc(u, 'start', a) : null; }
     });
     if (!r || !valid(s)) return null; accept(r, s); if (!r.ok) throw new Error(r.reason);
     if (hard && (r.party?.length !== 2 || r.party[0] !== hero || r.party[1] !== a.p_partner || !r.loadouts?.[hero] || !r.loadouts?.[a.p_partner])) throw new Error('출정 편성 불일치');
-    return { owner: u, session: Acc.sessionId(), token: r.token, stage: stage || null, build:r.build||null, awakeningLevel:r.awakeningLevel??null, awakeningUseE:r.awakeningUseE!==false, ...(hard?{party:r.party,loadouts:r.loadouts,castleResearch:Number.isSafeInteger(r.castleResearch)&&r.castleResearch>=0&&r.castleResearch<=CASTLE_RESEARCH_MAX?r.castleResearch:0}:{}), ...(hardFirstBonus&&r.hardFirstBonus===1&&!r.repeat?{hardFirstBonus:1}:{}), repeat:HG.features.repeatTarget===1&&r.repeat===true, target:HG.features.repeatTarget===1?cleanTarget(r.target):null };
+    return { owner: u, session: Acc.sessionId(), token: r.token, stage: stage || null, ...(hell&&relicOf(r.hellRelic)?{hellRelic:r.hellRelic}:{}), build:r.build||null, awakeningLevel:r.awakeningLevel??null, awakeningUseE:r.awakeningUseE!==false, ...(hard?{party:r.party,loadouts:r.loadouts,castleResearch:Number.isSafeInteger(r.castleResearch)&&r.castleResearch>=0&&r.castleResearch<=CASTLE_RESEARCH_MAX?r.castleResearch:0}:{}), ...(hardFirstBonus&&r.hardFirstBonus===1&&!r.repeat?{hardFirstBonus:1}:{}), repeat:HG.features.repeatTarget===1&&r.repeat===true, target:HG.features.repeatTarget===1?cleanTarget(r.target):null };
   } catch (e) { if (valid(s)) { HG.status = 'error'; HG.message = 'XP 출정 준비 실패 · 연결을 확인해 주세요. ' + (e.message || e); emit(); } return null; }
 }
 // Navigation awaits this durable checkpoint; a shared cross-tab lock serializes journal edits.

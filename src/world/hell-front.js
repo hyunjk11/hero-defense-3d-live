@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { STAGE, CORE, tileX, tileZ } from '../core/grid.js';
 import { scene } from '../render/scene.js';
-import { chooseHellSeal, hellWave, HELL_COLORS as hellColors } from '../data/hell.js';
+import { activateHellRelic, chooseHellSeal, hellReopenStep, hellReopenWave, hellWave, relicOf, HELL_COLORS as hellColors } from '../data/hell.js';
 import { ETYPES } from "../data/monsters.js";
 import { Snd } from '../audio/audio.js';
 import { ringFx } from '../render/vfx.js';
@@ -32,30 +32,53 @@ export function initHellFront(){
 export function hellPressure(){
  if(!STAGE?.hell||!G.hellFront)return null;
  if(G.phase==='wave')return G.hellFront.lanes;
- const key=G.wave+":"+G.hellFront.seal;
+ const key=STAGE.id+":"+G.wave+":"+G.hellFront.seal;
  if(key!==previewKey){previewKey=key;preview=hellCounts(hellWave(STAGE,G.wave+1,G.hellFront.seal));}
  return preview;
 }
-export function tickHellFront(dt){
+function sealed(lane, banner) {
+ const location=stones[lane].g.position;
+ Snd.play('confirm');ringFx(location,1.8,hellColors[lane],.7);
+ const item=relicOf(G.xpRun?.hellRelic);
+ if(!item)return;
+ const changed=activateHellRelic(G,item.id,location,G.t);
+ for(const t of changed)ringFx(t.anchor.position,1.1,0xa3dcff,.65);
+ if(changed.length||item.id==='core')banner(item.name+' 발동','#a3dcff',1800);
+}
+export function tickHellFront(dt,banner){
  const H=G.hellFront;if(!H)return;
  const ready=G.phase==='build'&&G.wave===STAGE.sealWave-1&&H.seal===-1;
  const pos=G.hero?.dead<=0?G.hero.g.position:null;
  const candidate=ready&&pos?stones.findIndex(({g})=>Math.hypot(g.position.x-pos.x,g.position.z-pos.z)<.88):-1;
- // Hero must actually walk onto the active stone; standing there before it
- // opens, swapping to a parked support, or moving through it isn't a choice.
  const heroChanged=H.hero!==G.hero;
  if(!ready||H.index!==candidate||heroChanged){H.index=candidate;H.hold=0;H.hero=G.hero;if(!ready||heroChanged)H.entered=candidate===-1;}
  if(candidate===-1)H.entered=true;
- if(candidate>=0&&H.entered){H.hold+=dt;if(H.hold>=.7&&chooseHellSeal(H,STAGE,G.wave,candidate)){
-  Snd.play('confirm');ringFx(stones[candidate].g.position,1.8,hellColors[candidate],.7);
- }}
+ if(candidate>=0&&H.entered){H.hold+=dt;if(H.hold>=.7&&chooseHellSeal(H,STAGE,G.wave,candidate))sealed(candidate,banner);}
+ if(STAGE.bossType==='hell_rift_heart'&&G.phase==='wave'&&G.wave===STAGE.waves&&!H.reopenDone){
+  const boss=G.enemies.find(e=>e.type===STAGE.bossType&&!e.dead);
+  if(H.reopen){
+   const target=stones[H.reopen.lane].g.position;
+   const holder=G.heroes?.find(h=>h.dead<=0&&Math.hypot(h.g.position.x-target.x,h.g.position.z-target.z)<.88);
+   H.reopenHold=holder?(H.reopenHero===holder?(H.reopenHold||0)+dt:dt):0; H.reopenHero=holder;
+  }
+  const event=hellReopenStep(H,STAGE,G.t,boss,H.reopenHold||0);
+  if(event==='open')banner('균열 재개방 · 빛나는 봉인석을 밟으세요',hellColors[H.reopen.lane]===hellColors[0]?'#d38cff':'#70daf8',2600);
+  if(event==='sealed')sealed(H.reopen.lane,banner);
+  if(event==='spawn'){
+   const pack=hellReopenWave(STAGE,H.reopen.lane);
+   G.spawnQ.unshift(...pack.map(e=>e.type));G.spawnLane.unshift(...pack.map(e=>e.lane));
+   if(H.lanes)H.lanes.count[H.reopen.lane]+=pack.length;
+   banner('균열 증원 진입','#ff887d',1600);
+  }
+ }
  const show=G.phase==="build"||G.phase==="wave",pressure=hellPressure();
  airPaths.forEach((path,i)=>{path.visible=!!show&&pressure?.air[i]>0;});
  for(const [i,{gem,ring,fill}] of stones.entries()){
   gem.rotation.y=G.t*1.2+i;gem.position.y=.75+.12*Math.sin(G.t*3+i);
-  gem.material.emissiveIntensity=H.seal===i?.05:ready?1.4:.28;
-  ring.material.opacity=ready?.8+.14*Math.sin(G.t*5):H.seal===i?.16:.32;
-  const p=ready&&i===candidate?Math.min(12,Math.floor(H.hold/.7*12)):0,stone=stones[i];fill.visible=p>0;
+  const reopened=H.reopen?.lane===i&&!H.reopenDone;
+  gem.material.emissiveIntensity=reopened?1.8:H.seal===i?.05:ready?1.4:.28;
+  ring.material.opacity=(ready||reopened)?.8+.14*Math.sin(G.t*5):H.seal===i?.16:.32;
+  const p=ready&&i===candidate?Math.min(12,Math.floor(H.hold/.7*12)):reopened?Math.min(12,Math.floor((H.reopenHold||0)/.7*12)):0,stone=stones[i];fill.visible=p>0;
   if(p>0&&p!==stone.shown){fill.geometry.dispose();fill.geometry=new THREE.RingGeometry(.66,.78,48,1,0,(Math.PI*2)*p/12);stone.shown=p;}
  }
 }

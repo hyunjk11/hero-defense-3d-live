@@ -124,7 +124,7 @@ async function startStageRun2(logged) {
   if(STAGE.hell){initHellFront();G.hellSkin=HG.viewSave().growth?.hell?.st?.['hell-1-1']>0&&localStorage.getItem('hd3d_hell_skin')!=='off';}
   if(repeat) activateStageRepeat(STAGE.id);
   $('retreat').classList.remove('hidden');
-  const C = STAGE.hell?ST.HELL_CHAPTER:(STAGE.hard ? ST.HARD_CHAPTERS : ST.CHAPTERS).find(c => c.id === STAGE.ch); setTimeout(() => banner(`${STAGE.no} ${STAGE.n} · 웨이브 ${STAGE.waves} · ${STAGE.hell?C.short:C.propN}`, C.color, 3200), 500);
+  const C = STAGE.hell?ST.HELL_CHAPTERS[STAGE.hellChapter-1]:(STAGE.hard ? ST.HARD_CHAPTERS : ST.CHAPTERS).find(c => c.id === STAGE.ch); setTimeout(() => banner(`${STAGE.no} ${STAGE.n} · 웨이브 ${STAGE.waves} · ${STAGE.hell?C.short:C.propN}`, C.color, 3200), 500);
   const bt = equipLine(G.equip); if (bt) setTimeout(() => banner(bt, '#ffe08a', 2200), 3900);
 }
 initResult({ departStage: (id) => departStage(id) }); initAuth({ show: id => show(id) });

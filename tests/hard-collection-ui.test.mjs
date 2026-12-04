@@ -6,11 +6,11 @@ import {collectionOdds,optionalCollectionGrade} from '../src/data/hard-collectio
 import {MORVIA,BOSS_SETS,MORVIA_HEROES} from '../src/data/boss-sets.js';
 import {setStatuses,setDefinition} from '../src/account/set-status.js';
 import {farmingRoute} from '../src/data/farming-route.js';
-import {HELL_MATERIAL,cleanHell,hellOpen} from '../src/data/hell.js';
+import {HELL_MATERIAL,HELL_RELICS,cleanHell,hellOpen} from '../src/data/hell.js';
 const ui=new URL('../src/ui/',import.meta.url);
 function fixture(features={hardCollection:1}){
  const body={innerHTML:'',querySelector(){return null;}},route={innerHTML:'',textContent:'',scrollIntoView(){}},go={onclick:null},buttons=[];let tip='',save=null,opened=null;const hellGo={onclick:null};
- const deps={HELL_MATERIAL,cleanHell,hellOpen,pauseOnHide:false,codexMemory:{mount(){}},P,E,ST,CLASSES,heroLabel,MORVIA,BOSS_SETS,MORVIA_HEROES,setStatuses,setDefinition,SLOTS:E.SLOTS,STAT:E.STAT,CHSET,CH_KEYS,CODEX_RW,optionalCollectionGrade,farmingRoute,HG:{available:()=>true,viewSave:()=>save,HG:{features}},
+ const deps={HELL_MATERIAL,HELL_RELICS,cleanHell,hellOpen,pauseOnHide:false,codexMemory:{mount(){}},P,E,ST,CLASSES,heroLabel,MORVIA,BOSS_SETS,MORVIA_HEROES,setStatuses,setDefinition,SLOTS:E.SLOTS,STAT:E.STAT,CHSET,CH_KEYS,CODEX_RW,optionalCollectionGrade,farmingRoute,HG:{available:()=>true,viewSave:()=>save,HG:{features}},
   $:id=>id==='codexRoute'?route:id==='codexRouteGo'?go:id==='codexHellGo'?body.innerHTML.includes('id="codexHellGo"')?hellGo:null:body,document:{querySelectorAll:s=>s.endsWith('.cxC')?buttons:[]},Acc:{update(){}},Snd:{play(){}},
   esc:s=>s,iconKey:s=>s,weaponIcon:s=>s,icon:()=>'<i>item</i>',clsN:s=>s,GC:g=>'#fff',card:it=>'card '+it.g,
   showTip:(_b,s)=>tip=s,hideTip(){},closeInv(){},openStageSel(id){opened=id;},openDungeon(){},writeTarget(){return true;}};
