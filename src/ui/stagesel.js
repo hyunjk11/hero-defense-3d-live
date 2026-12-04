@@ -105,7 +105,7 @@ function render() {
       ${starsHtml(k)}
       <div class="rw" id="hellStageReward">보상 <b>${HELL_MATERIAL.name} ${material}개</b>${reward}</div>
       ${relic?`<div class="sd">${relic.icon} ${relic.name} 장착</div>`: ''}
-      ${ownsSkin?`<label class="repeatTarget"><input type="checkbox" id="hellSkin" ${localStorage.getItem('hd3d_hell_skin')==='off'?'':'checked'}> 균열 포탑 외형</label>`:''}
+      ${ownsSkin?`<label class="hellSkinCard"><span class="hellSkinMark" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M16 2 28 9v14L16 30 4 23V9Z" fill="#261738" stroke="#8863a5"/><path d="m16 6 8 8-8 12-8-12Z" fill="#a363d3" stroke="#d4a3f1" stroke-width=".75"/><path d="m16 6 1 8-9 0Z" fill="#e2b9fb"/><path d="m17 14-1 12 8-12Z" fill="#6c409c"/><path d="m13 10 4 4-1 8-3-7Z" fill="#fff1ff" opacity=".8"/><path d="M5 20h4m14 0h4M16 2v3m0 22v3" fill="none" stroke="#d0a96f" stroke-linecap="round"/></svg></span><span class="hellSkinName">균열 포탑 외형</span><input type="checkbox" id="hellSkin" ${localStorage.getItem('hd3d_hell_skin')==='off'?'':'checked'}></label>`:''}
       ${allowed?partnerHtml(s.hero)+'<button type="button" class="gbtn main bigGo" id="stGo">출정</button>':'<div class="warn">'+(!hellOpen(s)?'하드 10-6 클리어 후 해금':!Acc.A.user?'로그인 후 출정':!HG.enabled()?'연결 확인 중':HG.HG.features.hell!==HELL_VERSION?'서버 준비 중':'이전 스테이지 클리어 후 해금')+'</div>'}`;
     bindTips(info,s);
     if($('stGo'))$('stGo').onclick=()=>{closeStageSel(true);hooks.start(S.id);};
