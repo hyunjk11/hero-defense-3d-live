@@ -1,5 +1,5 @@
-// Hell has its own progression. Chapter 9 scenery/loot are reused, not its clear keys.
-export const HELL_VERSION=1, HELL_COLORS=[0xc989ff,0x58e5ff];
+// Hell has its own progression and material. Chapter 9 scenery is reused.
+export const HELL_VERSION=2, HELL_COLORS=[0xc989ff,0x58e5ff];
 const maps=[
  ['무너진 관문',[11,13],[[0,1],[23,8]],[[7,6],[16,9]],6,350,1],
  ['쌍월의 고개',[11,12],[[0,8],[22,0]],[[6,7],[16,6]],7,380,1.03],
@@ -11,9 +11,13 @@ const maps=[
 export const HELL_CHAPTER={id:1,n:'헬 1장 · 균열 전선',short:'균열 전선',color:'#d38cff',bg:'radial-gradient(ellipse at 50% 55%, #49316e, #1b122e 60%, #100b1b)',stages:maps.map(([n,core,spawns,seals,sealWave,startGold,scale],idx)=>({id:'hell-1-'+(idx+1),no:'헬 1-'+(idx+1),n,idx,hell:true,hard:true,ch:9,last:idx===5,boss:true,waves:10,core,spawns,seals,sealWave,startGold,scale,hp:1,attackMul:1.1,q:[.52,.7,.88],bed:0,seed:79101+idx*179}))};
 export const HELL_STAGES=Object.fromEntries(HELL_CHAPTER.stages.map(s=>[s.id,s]));
 export const hellOpen=save=>Number(save?.growth?.hard?.st?.['hard-10-6'])>0;
+export const HELL_MATERIAL={name:"균열 결정",key:"rift-crystal",color:"#d38cff"};
+const wholeHell=n=>Number.isSafeInteger(n)&&n>0?Math.min(999999,n):0;
+export const hellSealPending=(stage,wave,seal=-1)=>!!stage?.hell&&wave===stage.sealWave-1&&seal===-1;
 export function cleanHell(value){
  const st={};for(const s of HELL_CHAPTER.stages){const n=value?.st?.[s.id];if(Number.isInteger(n)&&n>=1&&n<=3)st[s.id]=n;}
- return {st};
+ const material=wholeHell(value?.material);
+ return {st,material,found:!!value?.found||material>0};
 }
 export const hellUnlocked=(save,s)=>!!s&&hellOpen(save)&&(s.idx===0||!!save.growth?.hell?.st?.[s.id]||!!save.growth?.hell?.st?.[HELL_CHAPTER.stages[s.idx-1].id]);
 export function hellWave(s,n,closed=-1){
@@ -38,7 +42,7 @@ export function hellXP(s,completed,win,first){
  const n=Math.max(0,Math.min(s.waves,completed|0));
  return n*52+(win&&n===s.waves?180+(first?240:0):0);
 }
-export const hellChestCount=(s,n,win)=>win&&n===s.waves?2:0;
+export const hellMaterialCount=(s,n,win,first=false)=>s?.hell&&win&&n===s.waves?(first?4:2):0;
 
 // Two established approaches and broad construction pockets around the fork.
 export function hellTerrain(stage){

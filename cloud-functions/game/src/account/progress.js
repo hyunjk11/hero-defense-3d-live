@@ -114,7 +114,7 @@ export const chapterMax = ch => ST.CHAPTERS.find(c => c.id === ch).stages.length
 
 export const PREVIEW_MIN = .02;
 export function dropPreview(id, hero, save) {
-  const S = ST.getStage(id); if (!S) return null; save = save || empty(); hero = isHidden(hero) || !HEROES.includes(hero) ? DEFAULT_HERO : hero;
+  const S = ST.getStage(id); if (!S || S.hell) return null; save = save || empty(); hero = isHidden(hero) || !HEROES.includes(hero) ? DEFAULT_HERO : hero;
   const o = S.hard ? hardGearOdds(S.ch) : chOdds(E.chestOdds(stageTier(S)), S.ch), t = o.reduce((a, b) => a + b, 0), odds = o.map(v => v / t);
   return { id, ch: S.ch, set: CHSET[S.ch], hero, odds, grades: odds.map(v => v >= PREVIEW_MIN), stars: ST.chapterStars(save, S.ch), starsMax: chapterMax(S.ch) };
 }

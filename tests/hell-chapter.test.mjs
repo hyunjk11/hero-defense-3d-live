@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HELL_VERSION,HELL_CHAPTER,hellWave,hellTerrain,chooseHellSeal} from '../src/data/hell.js';
+import {HELL_VERSION,HELL_CHAPTER,hellWave,hellTerrain,chooseHellSeal,hellMaterialCount,cleanHell,HELL_MATERIAL} from '../src/data/hell.js';
 import {stageUnlocked,nextStage} from '../src/data/stages.js';
-import {hardGearOdds} from '../src/data/items.js';
 import {dropPreview} from '../src/account/progress.js';
 import {ETYPES} from '../src/data/monsters.js';
 import {runEconomyOperation} from '../server/economy.mjs';
@@ -51,7 +50,7 @@ test('six authored maps with legal dual routes, build pockets, and a real enemy 
 test('Hell remains locked without Hard 10-6; require party, validate boss and settle once with no Hard/Normal clear mutations',async()=>{
  const locked=fixture(false);assert.equal((await locked.start(id(1),'locked-first')).reason,'locked');
  const f=fixture(true);
- assert.equal((await f.rpc('status',{})).features.hell,1);
+ assert.equal((await f.rpc('status',{})).features.hell,HELL_VERSION);
  assert.equal((await f.start(id(2),'locked-second')).reason,'locked');
  assert.equal((await f.start(id(1),'missing-party',{p_partner:undefined})).reason,'invalid_party');
  const old=structuredClone(f.db.tables.hd3d_progress[0].data.st);
@@ -61,27 +60,44 @@ test('Hell remains locked without Hard 10-6; require party, validate boss and se
   assert.equal((await f.settle(token)).reason,'too_fast');f.tick();
   assert.equal((await f.settle(token,{p_bossKills:[]})).reason,'invalid');
   const r=await f.settle(token);assert(r.ok&&r.hardSaved,JSON.stringify(r));
-  assert.equal(r.hardReward.chests,2);assert.equal(r.hardReward.skin,i===1?'rift-tower':undefined);
+  assert.equal(r.hardReward.chests,0); assert.equal(r.hardReward.hellMaterial,4); assert.equal(r.growth.hell.material,i*4); assert.equal(r.growth.hell.found,true);assert.equal(r.hardReward.skin,i===1?'rift-tower':undefined);
   assert.equal(r.growth.hell.st[id(i)],2);assert.deepEqual(r.growth.hard.st,{'hard-10-6':1});
   const save={...f.db.tables.hd3d_progress[0].data,growth:r.growth};
-  assert.deepEqual(save.st,old);
+  assert.deepEqual(save.st,old);assert.deepEqual(save.chests,[]);
   assert.equal(nextStage(save,id(i)),i===6?null:id(i+1));
   if(i<6)assert(stageUnlocked(save,id(i+1)));
   const once=structuredClone(f.db.tables);
   assert.equal((await f.settle(token)).already,true);assert.deepEqual(f.db.tables,once);
  }
  const repeat=await f.start(id(1),'hell-repeat');assert(repeat.ok&&repeat.repeat);f.tick();
- const again=await f.settle('hell-repeat');assert.equal(again.hardReward.chests,2);assert.equal(again.hardReward.skin,undefined);
+ const again=await f.settle('hell-repeat');assert.equal(again.hardReward.chests,0); assert.equal(again.hardReward.hellMaterial,2); assert.equal(again.growth.hell.material,26);assert.equal(again.hardReward.skin,undefined);
  const abort=await f.start(id(1),'hell-defeat');assert(abort.ok);f.tick();
- const loss=await f.settle('hell-defeat',{p_completed:2,p_win:false,p_bossKills:[]});assert(loss.ok);assert.equal(loss.hardReward.chests,0);
+ const loss=await f.settle('hell-defeat',{p_completed:2,p_win:false,p_bossKills:[]});assert(loss.ok);assert.equal(loss.hardReward.chests,0);assert.equal(loss.growth.hell.material,26);
 });
 
-test('Hell item preview points at the actual equipment set and server reward grades',()=>{
+
+test('Hell source has a separate collectible material; legacy records keep their achievements',()=>{
  for(const st of HELL_CHAPTER.stages){
-  const p=dropPreview(st.id,'mage');
-  const weights=hardGearOdds(st.ch),sum=weights.reduce((a,b)=>a+b,0);
-  assert.equal(p.set.n,'균열 봉인자');
-  assert.deepEqual(p.odds,weights.map(w=>w/sum));
-  assert.equal(p.grades[0],false);
+  assert.equal(dropPreview(st.id,'mage'),null);
+  assert.equal(hellMaterialCount(st,10,true,true),4);
+  assert.equal(hellMaterialCount(st,10,true,false),2);
+  assert.equal(hellMaterialCount(st,9,true,true),0);
  }
+ assert.equal(HELL_MATERIAL.name,'균열 결정');
+ assert.deepEqual(cleanHell({st:{'hell-1-1':3}}),{st:{'hell-1-1':3},material:0,found:false});
+ assert.equal(cleanHell({material:0,found:true}).found,true);
+ assert.equal(cleanHell({material:-1}).material,0);
+});
+
+test('In-flight version-1 contract gets its legacy receipt without signing up new legacy runs',async()=>{
+ const f=fixture(true),token='hell-admitted-v1';
+ assert.equal((await f.start(id(1),'legacy-new-run',{p_hellVersion:1})).reason,'invalid');
+ assert((await f.start(id(1),token)).ok);
+ delete f.db.tables.hd3d_growth_runs[0].hellVersion;
+ assert((await f.start(id(1),token,{p_hellVersion:1})).ok);
+ f.tick();
+ const result=await f.settle(token);
+ assert(result.ok);assert.equal(result.hardReward.chests,2);
+ assert.equal(result.growth.hell.material,0);
+ assert.equal(f.db.tables.hd3d_progress[0].data.chests.length,2);
 });

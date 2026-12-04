@@ -38,4 +38,4 @@ export function createCodexMemory(storage, keys, enabled = true) {
     }
   };
 }
-export const codexMemory = createCodexMemory(() => globalThis.sessionStorage, [...CH_KEYS, ...Object.keys(BOSS_SETS)]);
+export const codexMemory = createCodexMemory(() => globalThis.sessionStorage, [...CH_KEYS, ...Object.keys(BOSS_SETS), 'hell']);

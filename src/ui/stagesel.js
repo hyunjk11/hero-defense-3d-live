@@ -11,7 +11,7 @@ import { selectedSummary } from './skill-tree.js';
 import { banner } from './hud.js';
 import { Snd } from '../audio/audio.js';
 import { $, esc } from '../core/util.js';
-import { hellOpen, hellHp, hellChestCount, HELL_VERSION } from '../data/hell.js';
+import { hellOpen, hellHp, hellMaterialCount, HELL_MATERIAL, HELL_VERSION } from '../data/hell.js';
 import { mobileApp as isMobile, pauseOnHide } from './mobile-mode.js';
 const hpMultiplier = new Intl.NumberFormat('ko-KR', {useGrouping:false, maximumFractionDigits:2});
 import { definePanel } from './panel.js';
@@ -95,13 +95,12 @@ function render() {
     const allowed=u&&!!Acc.A.user&&HG.HG.features.hell===HELL_VERSION;
     const ownsSkin=ST.stars(s,'hell-1-1')>0;
     const hp=[hellHp(S,1),hellHp(S,S.waves)].map(x=>hpMultiplier.format(x));
-    const boxes=hellChestCount(S,S.waves,true);
+    const material=hellMaterialCount(S,S.waves,true,k===0);
     info.innerHTML=`<div class="sn">${S.no} · ${S.n} <span class="bossT">균열 문지기</span></div>
       <div class="sd">웨이브 ${S.waves} · 포털 ${S.spawns.length}개 · 몬스터 체력 ×${hp[0]}~${hp[1]}</div>
       <div class="prop" style="--cc:${C.color}"><b>봉인석</b> ${S.sealWave}웨이브 전에 하나를 밟으면 증원군이 반대쪽 포털로 나와요. 보스는 바뀌지 않아요.</div>
       ${starsHtml(k)}
-      <div class="rw">클리어 장비 상자 ${boxes}개${S.idx===0&&!ownsSkin?' · 첫 클리어: 균열 포탑 외형':''}</div>
-      ${dropHtml(P.dropPreview(S.id,s.hero,s))}
+      <div class="rw">클리어 <b>${HELL_MATERIAL.name} ${material}개</b>${S.idx===0&&!ownsSkin?' · 첫 클리어: 균열 포탑 외형':''}</div>
       ${ownsSkin?`<label class="repeatTarget"><input type="checkbox" id="hellSkin" ${localStorage.getItem('hd3d_hell_skin')==='off'?'':'checked'}> 균열 포탑 외형</label>`:''}
       ${allowed?partnerHtml(s.hero)+'<button type="button" class="gbtn main bigGo" id="stGo">출정</button>':'<div class="warn">'+(!hellOpen(s)?'하드 10-6 클리어 후 해금':!Acc.A.user?'로그인 후 출정':!HG.enabled()?'연결 확인 중':HG.HG.features.hell!==HELL_VERSION?'서버 준비 중':'이전 스테이지 클리어 후 해금')+'</div>'}`;
     bindTips(info,s);

@@ -1,3 +1,4 @@
+import { HELL_MATERIAL } from '../data/hell.js';
 import * as Repeat from './stage-repeat.js';
 import { targetLabel } from '../data/repeat-target.js';
 // ================= 판 결과: 스테이지 클리어 화면 · 패배/귀환 보상 저장 · 마을 귀환 (C-9, ui/flow.js 에서 이동 — 동작 불변) =================
@@ -128,6 +129,12 @@ function refreshRunXP() {
   // Hard target is the first reward box. Display its acknowledged storage outcome,
   // never the selection alone; partial/failed runs do not apply the target.
   const target=reward&&STAGE?.hard&&G.completedWaves>=STAGE.waves?repeatRewardText(G.xpRun,{chest:reward.chests>0,auto:!!(reward.steel||reward.crystal)}):'';
+  if (reward && Object.hasOwn(reward,'hellMaterial')) {
+    el.textContent=`공용 XP +${xp}
+${HELL_MATERIAL.name} +${reward.hellMaterial}${reward.skin?' · 균열 포탑 외형 획득':''}`;
+    if (G.completedWaves>=STAGE.waves&&$('scNext')) normalClearActions(false);
+    return;
+  }
   el.textContent=`공용 XP +${xp}${reward?`\n영혼석 +${reward.souls} · 상자 ${reward.chests}개${target}${reward.skin?' · 균열 포탑 외형 획득':''}${reward.steel||reward.crystal?"\n보관함 초과분 재료 전환":""}`:''}`;
   if(STAGE?.hard&&G.completedWaves>=STAGE.waves&&$('scNext'))normalClearActions(false);
 }

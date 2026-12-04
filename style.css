@@ -601,6 +601,7 @@ body:not(.dungeonRun) #dgAuto,body.dungeonRun.dgAllAuto #autoSkillBtn{display:no
 .tlabel{transition:opacity .2s}.tlabel.under{opacity:.22}
 /* Q-3 단축키 안내 (H/?) */
 #keyHelp{position:fixed;inset:0;z-index:var(--z-modal);background:#000a;display:flex;align-items:center;justify-content:center}#keyHelp.hidden{display:none}
+#keyHelp .khGuide{width:min(670px,calc(100vw - 24px));position:relative}.khGuide .khCols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.khGuide .khRow kbd{min-width:54px}.khGuide .khRow span{line-height:1.45;overflow-wrap:anywhere}#keyHelp .khGuide #khClose{position:static;margin:0;width:42px;height:42px;min-width:42px;padding:0;border-radius:9px;background:#211a33;color:#ffe098;border:1px solid var(--gold-line);cursor:pointer}#keyHelp .khGuide #khClose:focus-visible{outline:2px solid #ffe098;outline-offset:2px}@media(max-width:600px){.khGuide .khCols{grid-template-columns:1fr}}
 .khBox{width:min(860px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;font-size:var(--fs)}.khHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:18px;color:var(--gold-hi)}
 .khCols{display:flex;flex-wrap:wrap;gap:12px}.khSec{flex:1 1 240px;background:#0006;border:1px solid #c9a24a44;border-radius:var(--r-panel);padding:8px 12px}.khSec.now{border-color:var(--gold-line);box-shadow:0 0 10px #ffd23a44}
 .khSec h3{margin:0 0 6px;font-size:var(--fs-md);color:var(--gold-txt)}.khSec h3 small{font-size:var(--fs-sm);color:#9fe8ff;font-weight:normal}

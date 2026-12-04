@@ -1,4 +1,6 @@
 // 도감 탭 (C-10b: ui/gear.js 에서 분리 — 동작 불변). 가방 패널 상태(ui)·훅·다시 그리기는 gear.js 가 X 로 넘김
+import { HELL_MATERIAL, cleanHell, hellOpen } from '../data/hell.js';
+import { pauseOnHide } from './mobile-mode.js';
 import { codexMemory } from './codex-memory.js';
 import { Snd } from '../audio/audio.js';
 import { $, esc } from '../core/util.js';
@@ -29,10 +31,15 @@ export function codexClaimable(s) { return CH_KEYS.some(ch => { const C = P.code
 export const sampleR = () => { let q = 12345; return () => (q = (q * 16807) % 2147483647) / 2147483647; };
 export const sampleItem = (ch, row, g) => E.makeItem(cxSlot(row), cxSlot(row) === 'weapon' ? row : P.codexRows()[0], g, sampleR(), ch);
 export function renderCodex(s, X) { const ui = X.ui;
-  if (!CH_KEYS.includes(ui.cxTab) && !BOSS_SETS[ui.cxTab]) ui.cxTab = 1;
+  const save=HG.viewSave(), hell=cleanHell(save.growth?.hell), showHell=!pauseOnHide&&(hellOpen(save)||hell.found);
+  if (!CH_KEYS.includes(ui.cxTab) && !BOSS_SETS[ui.cxTab] && !(showHell&&ui.cxTab==='hell')) ui.cxTab = 1;
   const tabs = CH_KEYS.map(c => [c, `${CHSET[c].badge} ${CHSET[c].n}`, (C => `${C.seen}/${C.total}`)(P.codexState(s, c))]);
   for(const C of Object.values(BOSS_SETS)) tabs.push([C.key, `${C.badge} ${C.n}`, '던전']);
-  let h = `<div class="cxTabs">${tabs.map(([c, n, sm]) => `<button class="ftab ${ui.cxTab === c ? 'on' : ''}" data-c="${c}" style="--cc:${setDefinition(c).color}">${n} <small>${sm}</small></button>`).join('')}</div>`;
+  if(showHell) tabs.push(['hell','헬 재료',hell.found?'1/1':'0/1']);
+  let h = `<div class="cxTabs">${tabs.map(([c, n, sm]) => `<button class="ftab ${ui.cxTab === c ? 'on' : ''}" data-c="${c}" style="--cc:${c==='hell'?HELL_MATERIAL.color:setDefinition(c).color}">${n} <small>${sm}</small></button>`).join('')}</div>`;
+  if(ui.cxTab==='hell'){
+    h += `<div class="cxBossSource">헬 1장 · 강화 재료</div><div class="cxBossGrid"><button class="cxBossItem${hell.found?' owned':''}" id="codexHellGo"><span>◇</span><span><b>${HELL_MATERIAL.name}</b><small>헬 클리어</small></span><em>${hell.found?`보유 ${hell.material}`:'미획득'}</em></button></div>`;
+  } else {
   h += setCard(setStatuses(s, s.hero).find(x => x.key === ui.cxTab), heroLabel(s.hero));
   if (BOSS_SETS[ui.cxTab]) { const C=BOSS_SETS[ui.cxTab];
     h += `<div class="cxBossSource">${C.source} · 영웅 등급 · 현재 보유 (가방·창고)</div><div class="cxBossGrid">` + [...MORVIA_HEROES, 'armor', 'acc'].map(row => {
@@ -44,6 +51,7 @@ export function renderCodex(s, X) { const ui = X.ui;
       + C.rows.map(r => `<div class="cxRow">${cxRowIcon(r.row)}<small>${cxRowN(r.row)}</small></div>` + [0, 1, 2, 3, 4].map(g => { const seen = r.bits & (1 << g), optional = false, na = ch >= 3 && g === 0 || !(C.mask & (1 << g)); return `<button class="cxC ${seen ? 'seen' : ''}${na ? ' na' : ''}" data-ch="${ch}" data-row="${r.row}" data-g="${g}" data-extra="${optional?1:0}" aria-label="${cxRowN(r.row)} ${E.GRADES[g].n} · ${na?'표시 제외':seen?'획득':'미획득'}${optional?' · 추가 수집':''}" style="--gc:${GC(g)}">${na ? '-' : seen ? `<span>${icon(sampleItem(ch, r.row, g))}</span>` : '?'}</button>`; }).join('')
         + `<div class="cxRw">${r.got ? '✓' : r.done ? `<button class="gbtn sm main cxGet" data-k="${r.key}">받기</button>` : `${r.n}/${r.max}`}</div>`).join('') + '</div></div>'
       + `<div class="cxFoot"><span>${SC.n} · 도감 수집 <b>${C.seen}/${C.total}</b>${un ? '' : ' · 🔒 아직 열리지 않은 챕터'}</span><span class="cxAllRw">행 완성 ${rwTxt(CODEX_RW.row)} · 전부 완성 ${rwTxt(CODEX_RW.all)}</span>${C.all.got ? '<b class="cxDone">✓ 완성 보상 받음</b>' : C.all.done ? `<button class="gbtn main cxGet" data-k="${C.all.key}">🏆 완성 보상 받기</button>` : ''}</div>`;
+  }
   }
   $('codexBody').innerHTML = h + '<div id=codexRoute role=status></div>';
   codexMemory.mount(ui.cxTab, $('invPanel'), $('codexBody').querySelector('.cxGridScroll'));
@@ -62,7 +70,8 @@ export function renderCodex(s, X) { const ui = X.ui;
       closeInv(); if(r.dungeon)openDungeon();else openStageSel(r.id);
     };
   };
-  document.querySelectorAll('#codexBody .cxTabs .ftab').forEach(b => b.onclick = () => { ui.cxTab = BOSS_SETS[b.dataset.c] ? b.dataset.c : +b.dataset.c; Snd.play('ui'); hideTip(); X.renderInv(); });
+  if($('codexHellGo')) $('codexHellGo').onclick=()=>{closeInv();openStageSel('hell-1-1');};
+  document.querySelectorAll('#codexBody .cxTabs .ftab').forEach(b => b.onclick = () => { ui.cxTab = BOSS_SETS[b.dataset.c] || b.dataset.c==='hell' ? b.dataset.c : +b.dataset.c; Snd.play('ui'); hideTip(); X.renderInv(); });
   document.querySelectorAll('#codexBody .cxGet').forEach(b => b.onclick = async () => { let rw;try{if(directGearEnabled()){const [r]=await runDirectGear([{p_action:'codex',p_item:b.dataset.k}]);rw=r.reward;}else Acc.update(d => { const o = P.claimCodex(d, b.dataset.k); rw = o[1]; return o[0]; });}catch(e){showTip(b,esc(e.message));return;} if (rw) { Snd.play('levelUp', { force: true }); Snd.play('coins'); X.hooks().cheer(); } else Snd.play('error'); X.hooks().onChange(true); X.renderInv(); });
   document.querySelectorAll('#codexBody [data-boss-row]').forEach(b => {
     const tip = () => card(sampleItem(ui.cxTab, b.dataset.bossRow, BOSS_SETS[ui.cxTab].grade));

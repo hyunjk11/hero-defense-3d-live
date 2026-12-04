@@ -11,7 +11,7 @@ import { failure, denied, paidHeroes } from './common.mjs';
 import * as H from '../src/data/hero-growth.js';
 import { VISIBLE_HEROES } from '../src/data/heroes.js';
 import { changeTree, treeBuild } from '../src/data/skill-tree.js';
-import { HELL_VERSION, HELL_STAGES, cleanHell, hellChestCount } from '../src/data/hell.js';
+import { HELL_VERSION, HELL_STAGES, cleanHell, hellMaterialCount } from '../src/data/hell.js';
 import { HARD_STAGES, cleanHard, hardReward } from '../src/data/hard.js';
 import { cleanTarget, validTarget } from '../src/data/repeat-target.js';
 import { HARD_REWARD_VERSION } from '../src/data/hard-collection.js';
@@ -151,7 +151,8 @@ export async function growth(c, name, a, {hardFirstBonus=false,awakening=false,s
     if (!validTarget(a.p_target) || !idOK(a.p_id) || !['campaign', 'challenge'].includes(a.p_mode) || !await owned(c, a.p_hero)) return failure('invalid');
     const key = c.uid + '~' + a.p_id, old = await c.get('growth_runs', key), stage = a.p_mode === 'campaign' ? a.p_stage : null;
     const hellStage=Object.hasOwn(HELL_STAGES,stage);
-    if(hellStage&&(!hell||a.p_hellVersion!==HELL_VERSION||a.p_partyVersion!==HARD_PARTY_VERSION||a.p_target||a.p_hardFirstBonus!==undefined)||!hellStage&&a.p_hellVersion!==undefined)return failure("invalid");
+    const hellContract=old?.stage===stage?(old.hellVersion||1):HELL_VERSION;
+    if(hellStage&&(!hell||a.p_hellVersion!==hellContract||a.p_partyVersion!==HARD_PARTY_VERSION||a.p_target||a.p_hardFirstBonus!==undefined)||!hellStage&&a.p_hellVersion!==undefined)return failure("invalid");
     const awakeningRequested=awakening&&a.p_awakeningVersion===AWAKENING_VERSION;
     if(awakening&&a.p_awakeningVersion!==undefined&&!awakeningRequested)return failure('invalid');
     const awakeningSkillRequested=awakeningRequested&&a.p_awakeningSkillVersion===AWAKENING_SKILL_VERSION;
@@ -172,7 +173,7 @@ export async function growth(c, name, a, {hardFirstBonus=false,awakening=false,s
     const loadouts = party ? Object.fromEntries(party.map(h => [h, { perm: structuredClone(p.data.heroLv[h] || {hp:0,atk:0}), equip:E.bonus(p.data,h), legend:E.legendOf(p.data,h), adv:advOf(h,p.data.adv?.[h]), heroLevel:H.levelOf(w.xp[h]), heroTree:treeBuild(w.trees,h,typeof p.data.adv?.[h]==='string'?p.data.adv[h]:p.data.adv?.[h]?.b,H.levelOf(w.xp[h])), heroGear:E.equippedItems(p.data,h), ...(awakeningRequested?{awakeningLevel:launchAwakening(h)}:{}), ...launchUseE(h) }])) : null;
     const repeat = !!stage && stars({...p?.data,growth:growthView(w)},stage)>0;
     const target = repeat ? cleanTarget(a.p_target) : null;
-    const run = { ...(endgameResearch&&(HARD_STAGES[stage]||hellStage)?{castleResearch:endgameLevel(p?.data,'castle')}:{}), ...(party?{party,loadouts,partner:a.p_partner,partyVersion:HARD_PARTY_VERSION}:{}), build, repeat, target, requestedTarget: cleanTarget(a.p_target), id: key, user_id: c.uid, token: a.p_id, mode: a.p_mode, hero: a.p_hero, stage, completed: 0, xp: 0, won: false, done: false, started_at: c.iso, version: H.VERSION, ...(HARD_STAGES[stage]?{hardRewardVersion:HARD_REWARD_VERSION}:{}), ...(firstBonusRequested&&!repeat?{hardFirstBonus:1}:{}), ...(awakeningRequested?{awakeningVersion:AWAKENING_VERSION,awakeningLevel:launchAwakening(a.p_hero)}:{}), ...(awakeningSkillRequested?{awakeningSkillVersion:AWAKENING_SKILL_VERSION,...launchUseE(a.p_hero)}:{}) };
+    const run = { ...(hellStage?{hellVersion:HELL_VERSION}:{}), ...(endgameResearch&&(HARD_STAGES[stage]||hellStage)?{castleResearch:endgameLevel(p?.data,'castle')}:{}), ...(party?{party,loadouts,partner:a.p_partner,partyVersion:HARD_PARTY_VERSION}:{}), build, repeat, target, requestedTarget: cleanTarget(a.p_target), id: key, user_id: c.uid, token: a.p_id, mode: a.p_mode, hero: a.p_hero, stage, completed: 0, xp: 0, won: false, done: false, started_at: c.iso, version: H.VERSION, ...(HARD_STAGES[stage]?{hardRewardVersion:HARD_REWARD_VERSION}:{}), ...(firstBonusRequested&&!repeat?{hardFirstBonus:1}:{}), ...(awakeningRequested?{awakeningVersion:AWAKENING_VERSION,awakeningLevel:launchAwakening(a.p_hero)}:{}), ...(awakeningSkillRequested?{awakeningSkillVersion:AWAKENING_SKILL_VERSION,...launchUseE(a.p_hero)}:{}) };
     await c.put('growth_runs', run); return { ok: true, token: run.token, ...(Object.hasOwn(run,'castleResearch')?{castleResearch:run.castleResearch}:{}), build:run.build, ...(party?{party,loadouts}:{}), target:run.target, repeat:run.repeat, ...(run.hardFirstBonus?{hardFirstBonus:1}:{}), ...(awakeningRequested?{awakeningLevel:run.awakeningLevel}:{}), ...(typeof run.awakeningUseE==='boolean'?{awakeningUseE:run.awakeningUseE}:{}), growth: growthView(w) };
   }
   if (name === 'progress') {
@@ -199,8 +200,16 @@ export async function growth(c, name, a, {hardFirstBonus=false,awakening=false,s
       w.hell=cleanHell(w.hell);
       const first=!w.hell.st[s.id];
       if(win){
+        const skin=first&&s.idx===0?{skin:'rift-tower'}:{};
+        if(r.hellVersion>=2){
+          const count=Math.min(999999-w.hell.material,hellMaterialCount(s,completed,win,first));
+          w.hell.material+=count;
+          w.hell.found ||= count>0;
+          r.reward={souls:0,chests:0,steel:0,crystal:0,hellMaterial:count,...skin};
+        }else {
+        // Honor legacy rewards already locked in by a version-1 departure.
         const p=await c.get('progress',c.uid);if(!p)return failure('missing_save');
-        const boxCount=hellChestCount(s,completed,win);
+        const boxCount=2;
         const reward={souls:0,items:Array.from({length:boxCount},()=>{
           const slot=E.SLOT_KEYS[Math.floor(c.random()*E.SLOT_KEYS.length)];
           return {k:'gear',s:slot,...(slot==='weapon'?{h:r.hero}:{}),g:E.rollGrade(hardGearOdds(s.ch),c.random),c:s.ch};
@@ -209,8 +218,9 @@ export async function growth(c, name, a, {hardFirstBonus=false,awakening=false,s
         const [next,,loot]=applyMail(p.data,mail.id,reward);
         const data={...p.data,souls:next.souls,mat:next.mat,chests:next.chests,mailLog:next.mailLog,hardRewardSeq:(p.data.hardRewardSeq||0)+1};
         await c.put('progress',{...p,data:packSave(data),updated_at:new Date(Math.max(c.now,(Date.parse(p.updated_at)||0)+1)).toISOString()});
+        r.reward={souls:0,chests:loot.filter(x=>x.chest).length,steel:next.mat.steel-(p.data.mat?.steel||0),crystal:next.mat.crystal-(p.data.mat?.crystal||0),...skin};
+        }
         w.hell.st[s.id]=Math.max(w.hell.st[s.id]||0,Number.isInteger(a.p_stars)&&a.p_stars>=1&&a.p_stars<=3?a.p_stars:1);
-        r.reward={souls:0,chests:loot.filter(x=>x.chest).length,steel:next.mat.steel-(p.data.mat?.steel||0),crystal:next.mat.crystal-(p.data.mat?.crystal||0),...(first&&s.idx===0?{skin:'rift-tower'}:{})};
         r.hardSaved=true;
       }else r.reward={souls:0,chests:0,steel:0,crystal:0};
       w.rev++;

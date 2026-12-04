@@ -3,6 +3,7 @@ import { $ } from '../core/util.js';
 import { G } from '../core/state.js';
 import { STAGE } from '../core/grid.js';
 import { startWave } from '../core/waves.js';
+import { hellSealPending } from '../data/hell.js';
 export const AUTO_WAVE_S = 15;
 const autoKey='hd3d_live_autoWave', instantKey='hd3d_live_autoWaveInstant';
 const read = key => { try { return localStorage.getItem(key) === '1'; } catch { return false; } };
@@ -16,8 +17,8 @@ export function updAutoWave(clearBonus) {
     G.autoWaveAt = 0; show(''); return;
   }
   if (G.paused || G.navigating) return;
-  if(STAGE?.hell&&G.wave===STAGE.sealWave-1){G.autoWaveAt=0;show("");return;}
-  if (instant) { G.autoWaveAt=0; show(''); startWave(clearBonus); return; }
+  // Give the optional seal choice the ordinary countdown once; never stall.
+  if (instant && !(STAGE?.hell&&hellSealPending(STAGE,G.wave,G.hellFront?.seal))) { G.autoWaveAt=0; show(''); startWave(clearBonus); return; }
   if (!G.autoWaveAt) G.autoWaveAt = G.t + AUTO_WAVE_S;
   const left = G.autoWaveAt - G.t; if (left <= 0) { G.autoWaveAt = 0; show(''); startWave(); return; }
   show(String(Math.ceil(left)));
