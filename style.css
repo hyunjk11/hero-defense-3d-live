@@ -848,6 +848,11 @@ body:not(.mobileApp) #sndPanel{z-index:calc(var(--z-toast) + 1)}
 .saveRetry{margin-left:8px;min-height:44px;vertical-align:middle}
 
 #stInfo .repeatTarget{display:flex;flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;font-size:12px;color:#e6d7ac}.repeatTarget select{flex:1 1 145px;min-width:0;max-width:100%;height:44px;min-height:44px;background:#211e30;color:#fff3d2;border:1px solid #95844e;border-radius:6px;padding:5px 8px}.repeatTarget select:focus-visible{outline:2px solid #ffe08a;outline-offset:2px}
+#stInfo #hellSkin{appearance:none;box-sizing:border-box;display:inline-grid;place-items:center;flex:0 0 18px;width:18px;height:18px;margin:0;vertical-align:middle;border:1px solid #9b7e4f;border-radius:4px;background:#211a2c;color:#251522;cursor:pointer}
+#stInfo #hellSkin:checked{border-color:#f1cb82;background:#e7bd72}
+#stInfo #hellSkin:checked::before{content:"";box-sizing:border-box;width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+#stInfo #hellSkin:focus-visible{outline:2px solid #ffe08a;outline-offset:3px}
+@media(forced-colors:active){#stInfo #hellSkin{appearance:auto;accent-color:auto}#stInfo #hellSkin:checked::before{content:none}}
 
 /* Battle controls: right-side party and compact utility row. */
 #hud{--battle-top:60px;--right-start:60px}
