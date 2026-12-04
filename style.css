@@ -607,6 +607,22 @@ body:not(.dungeonRun) #dgAuto,body.dungeonRun.dgAllAuto #autoSkillBtn{display:no
 .khSec h3{margin:0 0 6px;font-size:var(--fs-md);color:var(--gold-txt)}.khSec h3 small{font-size:var(--fs-sm);color:#9fe8ff;font-weight:normal}
 .khRow{display:flex;gap:8px;align-items:baseline;margin:4px 0}.khRow kbd{flex:none;min-width:44px;text-align:center;background:#2a2446;border:1px solid #6a5a9a;border-bottom-width:3px;border-radius:6px;padding:1px 6px;font:inherit;font-weight:bold;color:var(--ink)}.khRow span{color:var(--txt-dim)}
 .khFoot{margin-top:10px;text-align:center;color:#a898c0;font-size:var(--fs-sm)}
+#keyHelp .khBox{display:flex;flex-direction:column;overflow:hidden}
+#keyHelp .khHead,#keyHelp .khSwitch{flex:none}
+#keyHelp .khScroll{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:1px 2px 2px}
+#keyHelp .khHead{gap:12px}
+#keyHelp .khCloseBtn{position:static;flex:0 0 40px;display:grid;place-items:center;box-sizing:border-box;width:40px;height:40px;padding:0;border:1px solid #a58455;border-radius:8px;background:linear-gradient(#362749,#231b32);color:#ffe5a6;cursor:pointer;box-shadow:inset 0 1px #f6d59a25}
+#keyHelp .khCloseBtn svg{width:16px;height:16px}
+#keyHelp .khCloseBtn:hover{color:#fff2cd;border-color:#f0c87d;background:#48345b}
+#keyHelp .khCloseBtn:focus-visible,#keyHelp .khSwitch button:focus-visible{outline:2px solid #f9d588;outline-offset:2px}
+#keyHelp .khSwitch{display:flex;gap:5px;padding:3px;border-radius:8px;background:#0c091467;border:1px solid #9b793b50;margin:0 0 12px}
+#keyHelp .khSwitch button{min-height:34px;flex:1 1 0;border:1px solid transparent;border-radius:5px;padding:3px 8px;background:transparent;color:#c2b4d1;font:inherit;cursor:pointer}
+#keyHelp .khSwitch button[aria-pressed="true"]{border-color:#9b793b;background:linear-gradient(#423155,#2b203a);color:#ffe5a6;font-weight:800}
+#keyHelp .khSwitch kbd{margin-left:4px;color:#bca4df;font:inherit;font-size:11px}
+#keyHelp .khGuide{width:min(780px,calc(100vw - 24px))}
+#keyHelp .khGuide .khSec{flex-basis:275px}
+#keyHelp .khGuide .khRow + .khRow{margin-top:8px}
+@media(pointer:coarse){#keyHelp .khCloseBtn{min-width:44px;min-height:44px}#keyHelp .khSwitch button{min-height:42px}}
 .pwrLine{font-size:var(--fs);color:var(--txt-dim);margin:4px 0}.pwrLine b{color:var(--ink)}.pwrLine .gup{color:#8aff9a}.pwrLine .gdown{color:#ff8a7a} .acts{flex-wrap:wrap}.acts .pwrLine{flex-basis:100%;text-align:center} /* Q-8 */
 /* ===== 반응형 — U-3 (2026-10-23): 흩어져 있던 @media 블록을 질의별로 한 곳에 (원래 순서 유지). 순서: 좁은 화면(1100/800) → 높이 800 → 폭 → 높이 700·680·640 → 터치(hover:none · pointer:coarse, 마지막 = 48px 규칙이 이김) ===== */
 @media (max-width:1100px), (max-height:800px){
