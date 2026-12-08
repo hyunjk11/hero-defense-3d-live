@@ -5,13 +5,18 @@ import { STAGE } from '../core/grid.js';
 import { hardEnemy, pulseStep, hardHit, hardDirection, hardShape } from '../data/hard.js';
 import { ringFx } from '../render/vfx.js';
 import { heroDamage } from '../heroes/hero.js';
+import { infernoEnemy, enragedEnemy } from '../data/inferno.js';
+import { activePacts } from '../core/pacts.js';
+import { banner } from '../ui/hud.js';
 
 export function hardDefinition(base, elite, summoned) {
   const stage = G.practiceSandbox ? G.practiceHard : STAGE;
-  return stage?.hard ? hardEnemy(base,elite,!!summoned,G.enemies.filter(e=>!e.dead&&e.E.hardElite).length,stage.attackMul) : base;
+  const E = stage?.hard ? hardEnemy(base,elite,!!summoned,G.enemies.filter(e=>!e.dead&&e.E.hardElite).length,stage.attackMul) : base;
+  return stage?.inferno ? infernoEnemy(E, activePacts()) : E;
 }
 export function hardTick(e,dt) {
   const stage = G.practiceSandbox ? G.practiceHard : STAGE;
+  if(stage?.inferno)infernoTick(e,dt);
   if(!stage?.hard||!(e.E.hardElite||e.E.boss))return false;
   // Skill-only minibosses (e.g. storm sentinel) retain their native attack cycle.
   if(['storm-ring','machine-grid','abyss-cross','citadel-seal'].includes(stage.rule)&&!(e.E.dps>0))return false;
@@ -61,4 +66,11 @@ function chapterWarning(event,owner){
    G.fxs.push({m:edge,t:0,dur:owner?shape.dur:.25,kind:'hard-lane-edge',live});
   }
  }
+}
+
+// 헬 계약: 재생(초당 최대 체력 %)과 광폭 보스(체력 절반 아래에서 한 번 강해짐)
+function infernoTick(e,dt){
+ if(e.dead||e.dying!==undefined)return;
+ if(e.E.infernoRegen&&e.hp<e.max)e.hp=Math.min(e.max,e.hp+e.max*e.E.infernoRegen*dt);
+ if(e.E.infernoEnrage&&e.hp<e.max*.5){e.E=enragedEnemy(e.E);banner('😡 '+(e.E.n||'보스')+' 광폭화!','#ff5a3c',1800);}
 }

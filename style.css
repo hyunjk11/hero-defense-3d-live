@@ -1260,3 +1260,15 @@ body.drawn-game-icons .hcard .heroBadge.level svg path{opacity:0}
 @media(max-width:600px){
  body:not(.mobileApp) #repeatControl{bottom:calc(178px + env(safe-area-inset-bottom))}
 }
+
+/* 헬 · 지옥의 계약 */
+#stInfo .pactList { display: grid; gap: 4px; margin: 6px 0; }
+#stInfo .pactRow { display: grid; grid-template-columns: auto auto auto 1fr auto; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid #5a2a20; border-radius: 8px; background: rgba(40, 12, 8, .55); cursor: pointer; font-size: 12px; }
+#stInfo .pactRow b { color: #ffd2b8; white-space: nowrap; }
+#stInfo .pactRow small { color: #d8b8a8; }
+#stInfo .pactRow i { font-style: normal; color: #ff9a5a; font-weight: 700; }
+#stInfo .pactRow.on { border-color: #ff6a3c; background: rgba(110, 30, 14, .7); box-shadow: 0 0 8px rgba(255, 90, 50, .35); }
+#stInfo .pactRow.full { opacity: .45; cursor: not-allowed; }
+#stInfo .pactRow input { accent-color: #ff5a3c; margin: 0; }
+#stInfo .pactHeat { margin: 4px 0; color: #ffb38a; }
+#stInfo .pactHeat b { color: #ff6a3c; font-size: 1.15em; }

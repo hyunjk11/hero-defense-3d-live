@@ -31,7 +31,7 @@ test('no HP, current cooldown, death/revival, status or companion mutation at le
 });
 test('actual hero stat and withHero contexts share one focus purchase; attack snapshots stay frozen',()=>{
  const code=fs.readFileSync(new URL('../src/heroes/hero.js',import.meta.url),'utf8');
- const G={...make(),ups:{},t:0},c=vm.createContext({G,focusMods,treeCooldown,Math,heroHud(){},advAtkMul:()=>1,basicTreeMul:()=>1});
+ const G={...make(),ups:{},t:0},c=vm.createContext({G,focusMods,treeCooldown,skillCdMul:()=>1,activePacts:()=>[],Math,heroHud(){},advAtkMul:()=>1,basicTreeMul:()=>1});
  vm.runInContext(code.slice(code.indexOf('let hero = null;'),code.indexOf('function spawnHero(')),c);
  const actors=VISIBLE_HEROES.map(cls=>({C:sortieC(cls,{level:20}),eq:null,treeMods:{},hp:12,skillCd:7,lcd:9,dead:0}));
  c.actors=actors;

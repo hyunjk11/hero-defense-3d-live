@@ -9,7 +9,7 @@ const AUTO='hd3d_live_autoWave', INSTANT='hd3d_live_autoWaveInstant';
 function fixture(values={},stage=null,mobileApp=false) {
  const store=new Map(Object.entries(values)),nodes=new Map(),logs=[],G={t:1,phase:'build',wave:0,coreHp:30,gold:0,stats:{goldEarned:0},classic:true,waveLog:[]};
  const $=id=>{if(!nodes.has(id))nodes.set(id,{dataset:{},addEventListener(k,f){this[k]=f;}});return nodes.get(id);};
- const listeners={},cheers=[]; const hero={hp:5,max:100,dead:0},env=vm.createContext({addEventListener:(k,f)=>listeners[k]=f,G,STAGE:stage,$,hero,mobileApp,ETYPES:{grunt:{},imp:{}},eliteQueue:()=>[],localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v))},
+ const listeners={},cheers=[]; const hero={hp:5,max:100,dead:0},env=vm.createContext({addEventListener:(k,f)=>listeners[k]=f,G,STAGE:stage,$,hero,mobileApp,ETYPES:{grunt:{},imp:{}},eliteQueue:()=>[],hordeQueue:q=>q,activePacts:()=>[],localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v))},
  resolveRuleset:()=>({waveGold:1,enemyHp:1}),waveStart:(_,n,t)=>logs.push(['start',n,t]),waveEnd:(_,t)=>logs.push(['end',G.wave,t]),
  waveBoss:()=>null,rand:()=>0,select:()=>{},Snd:{play(){},duck(){},horn(){}},banner:text=>logs.push(['banner',text]),play:(...args)=>cheers.push(args),computeDist(){},setPhaseUI:()=>{}});
  vm.runInContext(strip('src/core/waves.js')+strip('src/ui/autowave.js')+';this.api={startWave,endWave,updAutoWave};',env);

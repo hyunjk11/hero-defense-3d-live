@@ -15,6 +15,8 @@ import { select } from '../ui/input.js';
 import { STAGE } from './grid.js';
 import { stageWave, endlessMix, waveBoss, newTypes } from './roster.js';
 import { resolveRuleset } from '../data/rulesets.js';
+import { hordeQueue } from '../data/inferno.js';
+import { activePacts } from './pacts.js';
 const rules = resolveRuleset('standard');
 // 처음 보는 몬스터 (신규 몬스터 알림). 브라우저에 저장해 한 번만 소개
 const SEEN_KEY = 'hd3d_live_seenMon';
@@ -43,6 +45,7 @@ function startWave(clearBonus) {
     else { const bias = STAGE.ch === 1 ? ['digger', 2, .22] : STAGE.ch === 2 ? ['charger', 3, .2] : null;
       if (bias && n >= bias[1]) for (let i = 0; i < q.length; i++) if (q[i] === 'grunt' && rand() < bias[2]) q[i] = bias[0]; }
   } else if (!G.classic) { const mq = endlessMix(q, n, rand); q.length = 0; q.push(...mq); } // 도전 모드: 웨이브가 오를수록 숲 → 설원 구성이 섞임
+  { const hq = hordeQueue(q, activePacts(), t => !ETYPES[t]?.boss && !ETYPES[t]?.child); if (hq !== q) { q.length = 0; q.push(...hq); } } // 헬 계약: 증원
   const bossType = waveBoss(STAGE, n, G.classic);
   if (bossType) { if (STAGE && STAGE.boss && n === STAGE.waves) q.push(bossType); else q.splice(Math.floor(count / 2), 0, bossType); }
   if (!G.classic) { const nt = newTypes(q, seenSet()).filter(t => !intro.includes(t) && ETYPES[t].desc); intro = intro.concat(nt); markSeen(intro); }

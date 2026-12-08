@@ -14,6 +14,7 @@ import { ETYPES } from '../data/monsters.js';
 import { $, esc } from '../core/util.js';
 import { hellOpen, hellHp, hellMaterialCount, HELL_MATERIAL, HELL_VERSION, HELL_ORDER, HELL_RELICS, relicOf } from '../data/hell.js';
 import { mobileApp as isMobile, pauseOnHide } from './mobile-mode.js';
+import { PACTS, PACT_MAX, INFERNO_VERSION, heatOf, infernoStars, infernoReward, infernoOpen } from '../data/inferno.js';
 const hpMultiplier = new Intl.NumberFormat('ko-KR', {useGrouping:false, maximumFractionDigits:2});
 import { definePanel } from './panel.js';
 import * as Acc from '../account/account.js';
@@ -34,7 +35,7 @@ function stageOverlay(open){
  else{$('stageBackdrop')?.classList.add('hidden');if(stageFocus?.isConnected)stageFocus.focus();stageFocus=null;}
 }
 const starsHtml = k => '<div class="conds">'+ST.STAR_D.map((d,i)=>`<div class="${i<k?'got':''}">${i<k?'★':'☆'} ${d}</div>`).join('')+'</div>';
-let ui = { open: false, hard:false, hell:false, ch: 1, sel: null }, hooks = { challenge: () => {}, start: () => {} };
+let ui = { open: false, hard:false, hell:false, inferno:false, ch: 1, sel: null }, hooks = { challenge: () => {}, start: () => {} };
 const LAST = 'hd3d_live_lastStage';
 export function initStageSel(h) { hooks = { ...hooks, ...h }; $('stClose').onclick = () => closeStageSel(); }
 function current(s) { for (const ch of ST.CHAPTERS) for (const st of ch.stages) if (ST.stageUnlocked(s, st.id) && !ST.stars(s, st.id)) return st.id; return null; }
@@ -43,7 +44,7 @@ export function openStageSel(id = null) {
   if (ST.getStage(id)) ui.sel = id;
   const s = HG.viewSave(); if (!ui.open) Snd.play('confirm');
   if (!ui.sel) { try { const last = JSON.parse(localStorage.getItem(LAST) || 'null'); if (last && ST.stageUnlocked(s, last.id)) ui.sel = ST.stars(s, last.id) ? ST.nextStage(s, last.id) || last.id : last.id; } catch (_) {} }
-  ui.sel ||= current(s) || '1-1'; ui.hell=false; if(ST.getStage(ui.sel)?.hell)ui.sel="1-1"; ui.hard=!!ST.getStage(ui.sel)?.hard;ui.ch = ui.hell?ST.getStage(ui.sel).hellChapter:ST.getStage(ui.sel)?.ch||1; ui.open = true; SP.show(); render(); stageOverlay(true);
+  ui.sel ||= current(s) || '1-1'; ui.hell=false; if(ST.getStage(ui.sel)?.hell)ui.sel="1-1"; ui.inferno=!!ST.getStage(ui.sel)?.inferno; ui.hard=!!ST.getStage(ui.sel)?.hard;ui.ch = ui.hell?ST.getStage(ui.sel).hellChapter:ST.getStage(ui.sel)?.ch||1; if(ui.inferno)ui.ch=1; ui.open = true; SP.show(); render(); stageOverlay(true);
   if (Acc.A.user) void HG.refresh();
 }
 export function closeStageSel(silent) { if (ui.open && !silent) Snd.play('ui'); ui.open = false; SP.hide(); hideTip(); stageOverlay(false); }
@@ -55,9 +56,9 @@ function mountStageAction(...ids) {
   $('stActions').replaceChildren(...ids.map(id=>info.querySelector('#'+id)).filter(Boolean));
 }
 function render() {
-  if (!ui.open) return; const s = HG.viewSave(), chapters=ui.hell?ST.HELL_CHAPTERS:ui.hard?ST.HARD_CHAPTERS:ST.CHAPTERS, C = chapters.find(c => c.id === ui.ch);
+  if (!ui.open) return; const s = HG.viewSave(), chapters=ui.inferno?[ST.INFERNO_CHAPTER]:ui.hell?ST.HELL_CHAPTERS:ui.hard?ST.HARD_CHAPTERS:ST.CHAPTERS, C = chapters.find(c => c.id === ui.ch);
   const tabs = $('stTabs'), sc = tabs.scrollLeft;
-  tabs.innerHTML = `<div class="treeTabs"><button class="ftab ${!ui.hard?'on':''}" id="stNormal">일반</button><button class="ftab ${ui.hard&&!ui.hell?'on':''}" id="stHard">하드 ${hardOpen(s)?'':'🔒'}</button></div>`+chapters.map(c => `<button class="chtab ${ui.ch === c.id ? 'on' : ''} ${(ui.hard?ST.stageUnlocked(s,c.stages[0].id):ST.chapterUnlocked(s,c.id)) ? '' : 'locked'}" data-c="${c.id}" style="--cc:${c.color}"><b>${c.id}. ${c.short}</b><small>★ ${c.stages.reduce((n,x)=>n+ST.stars(s,x.id),0)}/${c.stages.length * 3}</small></button>`).join('') + (ui.hard?'':`<button class="chtab chal ${ui.ch === 0 ? 'on' : ''}" data-c="0" style="--cc:#ff5a7a"><b>도전 모드</b><small>최고 ${s.bestWave}웨이브</small></button>`);
+  tabs.innerHTML = `<div class="treeTabs"><button class="ftab ${!ui.hard?'on':''}" id="stNormal">일반</button><button class="ftab ${ui.hard&&!ui.hell&&!ui.inferno?'on':''}" id="stHard">하드 ${hardOpen(s)?'':'🔒'}</button><button class="ftab ${ui.inferno?'on':''}" id="stInferno">🔥 헬 ${infernoOpen(s)?'':'🔒'}</button></div>`+chapters.map(c => `<button class="chtab ${ui.ch === c.id ? 'on' : ''} ${(ui.hard?ST.stageUnlocked(s,c.stages[0].id):ST.chapterUnlocked(s,c.id)) ? '' : 'locked'}" data-c="${c.id}" style="--cc:${c.color}"><b>${c.id}. ${c.short}</b><small>★ ${c.stages.reduce((n,x)=>n+ST.stars(s,x.id),0)}/${c.stages.length * 3}</small></button>`).join('') + (ui.hard?'':`<button class="chtab chal ${ui.ch === 0 ? 'on' : ''}" data-c="0" style="--cc:#ff5a7a"><b>도전 모드</b><small>최고 ${s.bestWave}웨이브</small></button>`);
   if (isMobile) {
     $('stModeTabs').replaceChildren(tabs.querySelector('.treeTabs'));
     const challenge = tabs.querySelector('.chal'); if (challenge) $('stModeTabs').append(challenge);
@@ -68,10 +69,11 @@ function render() {
       else if (selected.offsetLeft + selected.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = selected.offsetLeft + selected.offsetWidth - tabs.clientWidth;
     }
   }
-  $('stNormal').onclick=()=>{ui.hell=ui.hard=false;ui.ch=1;ui.sel='1-1';render();};$('stHard').onclick=()=>{ui.hell=false;ui.hard=true;ui.ch=1;ui.sel='hard-1-1';render();};
+  $('stNormal').onclick=()=>{ui.hell=ui.hard=ui.inferno=false;ui.ch=1;ui.sel='1-1';render();};$('stHard').onclick=()=>{ui.hell=ui.inferno=false;ui.hard=true;ui.ch=1;ui.sel='hard-1-1';render();};
+  $('stInferno').onclick=()=>{ui.hell=false;ui.hard=ui.inferno=true;ui.ch=1;const L=ST.INFERNO_CHAPTER.stages;ui.sel=(L.find(m=>ST.stageUnlocked(s,m.id)&&!ST.stars(s,m.id))||L.filter(m=>ST.stageUnlocked(s,m.id)).at(-1)||L[0]).id;Snd.play('select');render();};
   if($('stHell'))$('stHell').onclick=()=>{ui.hell=ui.hard=true;const next=HELL_ORDER.find(m=>ST.stageUnlocked(s,m.id)&&!ST.stars(s,m.id))||HELL_ORDER.filter(m=>ST.stageUnlocked(s,m.id)).at(-1)||HELL_ORDER[0];ui.ch=next.hellChapter;ui.sel=next.id;render();};
   document.querySelectorAll('#stagePanel .chtab').forEach(b => b.onclick = () => { ui.ch = +b.dataset.c; const c = chapters.find(x => x.id === ui.ch); ui.sel = c ? (c.stages.find(x => ST.stageUnlocked(s, x.id) && !ST.stars(s, x.id)) || c.stages[0]).id : null; Snd.play('select'); render(); });
-  $('stTotal').innerHTML = ui.hell?(hellOpen(s)?'헬 '+ui.ch+'장':'하드 10-6 클리어 후 해금'):ui.hard?(hardOpen(s)?`하드 ${ui.ch}장`: '일반 10-6 클리어 후 해금'):`총 별 <b>★ ${ST.totalStars(s)}</b> · 다음 별 보상 상자까지 ${ST.STAR_STEP - ST.totalStars(s) % ST.STAR_STEP}개`;
+  $('stTotal').innerHTML = ui.inferno?(infernoOpen(s)?'🔥 헬 · 지옥의 계약':'하드 10-6 클리어 후 해금'):ui.hell?(hellOpen(s)?'헬 '+ui.ch+'장':'하드 10-6 클리어 후 해금'):ui.hard?(hardOpen(s)?`하드 ${ui.ch}장`: '일반 10-6 클리어 후 해금'):`총 별 <b>★ ${ST.totalStars(s)}</b> · 다음 별 보상 상자까지 ${ST.STAR_STEP - ST.totalStars(s) % ST.STAR_STEP}개`;
   const map = $('stMap'), info = $('stInfo');
   if (!C) {
     map.style.background = 'linear-gradient(160deg,#4a1a2a,#140810)'; map.innerHTML = floaties(['⚔️', '💀', '🔥', '👑']) + `<div class="chalBig"><div class="chalIco">♾️</div><div class="chalT">끝없는 도전</div><div class="chalD">5웨이브마다 보상 상자 · 보스 장비 드롭</div><div class="chalBest">최고 기록 <b>${s.bestWave}</b> 웨이브</div></div>`;
@@ -81,17 +83,18 @@ function render() {
   }
   map.style.background = C.bg;
   const nodes=C.stages;
-  if(ui.hell&&!nodes.some(st=>st.id===ui.sel&&ST.stageUnlocked(s,st.id)))
+  if((ui.hell||ui.inferno)&&!nodes.some(st=>st.id===ui.sel&&ST.stageUnlocked(s,st.id)))
     ui.sel=(nodes.find(st=>ST.stageUnlocked(s,st.id)&&!ST.stars(s,st.id))||nodes[0]).id;
   const n = nodes.length, pos = nodes.map((st, i) => [8 + i * 84 / (n - 1), 50 + (i % 2 ? -22 : 20) + Math.sin(i * 1.7) * 6]);
-  map.innerHTML = (ui.hell?'':floaties(ICONS[C.theme] || ICONS.forest)) + `<svg class="stPath" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${pos.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ')}" /></svg>` + nodes.map((st, i) => {
+  map.innerHTML = (ui.hell||ui.inferno?'':floaties(ICONS[C.theme] || ICONS.forest)) + `<svg class="stPath" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${pos.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ')}" /></svg>` + nodes.map((st, i) => {
     const u = ST.stageUnlocked(s, st.id), k = ST.stars(s, st.id);
-    const locked=ui.hell&&!u,boss=ui.hell?st.last:st.boss;
+    const locked=(ui.hell||ui.inferno)&&!u,boss=ui.hell||ui.inferno?st.last:st.boss;
     const label=locked?` disabled aria-label="${esc(st.no+' '+st.n+' 잠김')}"`:'';
-    return `<button${label} class="snode ${u ? '' : 'locked'} ${u && !k ? 'cur' : ''} ${boss ? 'boss' : ''} ${ui.sel === st.id ? 'sel' : ''}" data-id="${st.id}" style="left:${pos[i][0]}%;top:${pos[i][1]}%;--cc:${C.color}"><span class="num">${ui.hell?st.no.slice(2):u ? st.boss ? '👑' : st.no : '🔒'}</span><span class="stars">${starStr(k)}</span><span class="nm">${st.n}</span></button>`;
+    return `<button${label} class="snode ${u ? '' : 'locked'} ${u && !k ? 'cur' : ''} ${boss ? 'boss' : ''} ${ui.sel === st.id ? 'sel' : ''}" data-id="${st.id}" style="left:${pos[i][0]}%;top:${pos[i][1]}%;--cc:${C.color}"><span class="num">${ui.hell||ui.inferno?st.no.slice(2):u ? st.boss ? '👑' : st.no : '🔒'}</span><span class="stars">${starStr(k)}</span><span class="nm">${st.n}</span></button>`;
   }).join('');
   map.querySelectorAll('.snode:not(:disabled)').forEach(b => b.onclick = () => { ui.sel = b.dataset.id; Snd.play('select'); render(); });
   const S = ST.getStage(ui.sel) || ST.getStage(C.stages[0].id), u = ST.stageUnlocked(s, S.id)&&(!ui.hard||HG.enabled()&&HG.HG.features.hard===1), k = ST.stars(s, S.id);
+  if(ui.inferno){renderInferno(S,C,s,u,k,info);return;}
   if(ui.hell){
     const allowed=u&&!!Acc.A.user&&HG.HG.features.hell===HELL_VERSION;
     const ownsSkin=ST.stars(s,'hell-1-1')>0;
@@ -165,3 +168,25 @@ document.addEventListener('visibilitychange', () => { if (ui.open && Acc.A.user 
 function targetHtml(id){const selected=readTarget(id)||'';return `<label class=repeatTarget>반복 상자 1개<select id=repeatTarget aria-label="반복 보상 목표 장비">${['',...REPEAT_ROWS].map(row=>`<option value="${row}" ${row===selected?'selected':''}>${esc(targetLabel(row))}</option>`).join('')}</select></label>`;}
 
 function partnerHtml(main){const selected=readPartner(main);return `<label class="repeatTarget">서브 영웅<select id="hardPartner" aria-label="하드 서브 영웅">${partners(main).map(h=>`<option value="${h}" ${h===selected?'selected':''}>${esc(heroLabel(h))} · Lv.${HG.level(h)}</option>`).join('')}</select></label>`;}
+
+// ---------- 헬 · 지옥의 계약: 계약 고르기 ----------
+function renderInferno(S,C,s,u,k,info){
+  const ready=!!Acc.A.user&&HG.enabled()&&HG.HG.features.inferno===INFERNO_VERSION;
+  const allowed=u&&ready, picked=HG.readPacts(), heat=heatOf(picked), best=s.growth?.inferno?.best?.[S.id];
+  const souls=infernoReward(S,S.waves,true,!k,s.hero,heat,()=>.5).souls, star=infernoStars(heat,true);
+  const boss=ETYPES[S.bossType]?.n||'챕터 보스';
+  const rows=PACTS.map(p=>{const on=picked.includes(p.id),full=!on&&picked.length>=PACT_MAX;
+    return `<label class="pactRow${on?' on':''}${full?' full':''}"><input type="checkbox" data-pact="${p.id}" ${on?'checked':''} ${full?'disabled':''}><span class="pactIco" aria-hidden="true">${p.icon}</span><b>${p.n}</b><small>${p.d}</small><i>+${p.heat}</i></label>`;}).join('');
+  info.innerHTML=`<div class="sn">${S.no} · ${S.n} <span class="bossT">${esc(boss)}</span></div>
+    <div class="sd">웨이브 ${S.waves} · 하드 ${S.ch}장 보스 맵 · 적 체력·공격 강화</div>
+    <div class="prop" style="--cc:${C.color}"><b>지옥의 계약</b> 계약을 걸수록 업화 점수와 보상이 올라가요 (최대 ${PACT_MAX}개)</div>
+    <div class="pactList" id="pactList">${rows}</div>
+    <div class="pactHeat">🔥 업화 <b>${heat}</b> · 승리 시 ${'★'.repeat(star)}${'☆'.repeat(3-star)}${best!==undefined?` · 최고 업화 ${best}`:''}</div>
+    <div class="sd">★ 클리어 · ★★ 업화 6 이상 · ★★★ 업화 10 이상</div>
+    <div class="rw">보상 <b>🔮 영혼석 약 ${souls}</b> · 업화 1점당 +10%</div>
+    ${allowed?partnerHtml(s.hero)+'<button type="button" class="gbtn main bigGo" id="stGo">🔥 계약하고 출정</button>':'<div class="warn">'+(!infernoOpen(s)?'하드 10-6 클리어 후 해금':!Acc.A.user?'로그인 후 출정':!HG.enabled()?'연결 확인 중':HG.HG.features.inferno!==INFERNO_VERSION?'서버 업데이트 후 열려요':'이전 헬 스테이지 클리어 후 해금')+'</div>'}`;
+  bindTips(info,s); mountStageAction('stGo');
+  for(const b of info.querySelectorAll('[data-pact]'))b.onchange=()=>{const id=b.dataset.pact,cur=HG.readPacts();HG.writePacts(b.checked?[...cur,id]:cur.filter(x=>x!==id));Snd.play('select');render();};
+  if($('stGo'))$('stGo').onclick=()=>{closeStageSel(true);hooks.start(S.id);};
+  if($('hardPartner'))$('hardPartner').onchange=async e=>{const b=e.target;b.disabled=true;const ok=await writePartner(s.hero,b.value);if(b.isConnected){b.disabled=false;b.value=readPartner(s.hero)||'';}if(!ok)banner(Acc.SAVE_WAIT_MESSAGE);};
+}

@@ -22,6 +22,7 @@ import { initGrowthUI, refreshGrowthUI } from './hero-growth.js';
 import * as Acc from '../account/account.js';
 import { mobileApp } from './mobile-mode.js';
 import { startingGoldBonus, beamAttackBonus, ENDGAME_RESEARCH_VERSION } from '../data/endgame-research.js';
+import { startGoldMul, pactOf } from '../data/inferno.js';
 import * as P from '../account/progress.js';
 import * as GR from '../data/growth.js';
 import * as SX from '../account/steel.js';
@@ -113,7 +114,7 @@ async function startStageRun2(logged) {
     if(!repeat||epoch!==Acc.sessionId()){go({town:1},0);return;}
   }
   const s = Acc.load(); s.hero = Sh.usableHero(s.hero); if (!await prepareGrowth(STAGE.id, s.hero)) { enterTown(); if (HG.pendingSortieSettings()) banner(Acc.SAVE_WAIT_MESSAGE); return; } if(repeat&&!G.xpRun?.repeat){go({town:1},0);return;} if(STAGE.hard&&!G.xpRun){enterTown();banner(STAGE.hell?'헬 출정 확인 실패':'하드 출정 확인 실패 · 연결과 해금 확인');return;} showSelect(); $('select').classList.add('hidden'); hideAll(); s.hero = Sh.usableHero(s.hero); // 잠긴 유료 영웅이면 기본 영웅
-  G.perm = s.heroLv[s.hero]; G.equip = E.bonus(s, s.hero); G.legend = E.legendOf(s, s.hero); G.adv = AD.advOf(s.hero, s.adv[s.hero]); G.advBar = AD.advBarMul(G.adv); G.barRes = SX.barMul(SX.barLv(s)); G.dropCh = STAGE ? STAGE.ch : P.openChapters(s); G.runBossKills = []; G.grow = true; G.research = s.research; G.runDrops = []; G.runStart = performance.now(); G.stage = STAGE; G.gold += STAGE.startGold || 0; applyEndgameResearch(); G.phase = 'select';
+  G.perm = s.heroLv[s.hero]; G.equip = E.bonus(s, s.hero); G.legend = E.legendOf(s, s.hero); G.adv = AD.advOf(s.hero, s.adv[s.hero]); G.advBar = AD.advBarMul(G.adv); G.barRes = SX.barMul(SX.barLv(s)); G.dropCh = STAGE ? STAGE.ch : P.openChapters(s); G.runBossKills = []; G.grow = true; G.research = s.research; G.runDrops = []; G.runStart = performance.now(); G.stage = STAGE; G.gold += STAGE.startGold || 0; applyEndgameResearch(); G.pacts = STAGE.inferno ? (G.xpRun?.pacts || []) : []; G.gold = Math.floor(G.gold * startGoldMul(G.pacts)); G.phase = 'select';
   if (STAGE.hard && G.xpRun?.party) {
     const run = G.xpRun, current = () => G.xpRun === run && Acc.A.user?.id === run.owner && Acc.sessionId() === run.session;
     $('loading').classList.remove('hidden');
@@ -126,6 +127,7 @@ async function startStageRun2(logged) {
   $('retreat').classList.remove('hidden');
   const C = STAGE.hell?ST.HELL_CHAPTERS[STAGE.hellChapter-1]:(STAGE.hard ? ST.HARD_CHAPTERS : ST.CHAPTERS).find(c => c.id === STAGE.ch); setTimeout(() => banner(`${STAGE.no} ${STAGE.n} · 웨이브 ${STAGE.waves} · ${STAGE.hell?C.short:C.propN}`, C.color, 3200), 500);
   const bt = equipLine(G.equip); if (bt) setTimeout(() => banner(bt, '#ffe08a', 2200), 3900);
+  if (STAGE.inferno) setTimeout(() => banner(G.pacts.length ? '🔥 계약: ' + G.pacts.map(id => pactOf(id).n).join(' · ') + ' (업화 ' + (G.xpRun?.heat || 0) + ')' : '🔥 계약 없음 · 업화 0', '#ff7a4a', 2600), 6200);
 }
 initResult({ departStage: (id) => departStage(id) }); initAuth({ show: id => show(id) });
 // ---------- 시작 ----------
