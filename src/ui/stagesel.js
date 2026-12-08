@@ -43,7 +43,7 @@ export function openStageSel(id = null) {
   if (ST.getStage(id)) ui.sel = id;
   const s = HG.viewSave(); if (!ui.open) Snd.play('confirm');
   if (!ui.sel) { try { const last = JSON.parse(localStorage.getItem(LAST) || 'null'); if (last && ST.stageUnlocked(s, last.id)) ui.sel = ST.stars(s, last.id) ? ST.nextStage(s, last.id) || last.id : last.id; } catch (_) {} }
-  ui.sel ||= current(s) || '1-1'; ui.hell=!pauseOnHide&&!!ST.getStage(ui.sel)?.hell; if(pauseOnHide&&ST.getStage(ui.sel)?.hell)ui.sel="1-1"; ui.hard=!!ST.getStage(ui.sel)?.hard;ui.ch = ui.hell?ST.getStage(ui.sel).hellChapter:ST.getStage(ui.sel)?.ch||1; ui.open = true; SP.show(); render(); stageOverlay(true);
+  ui.sel ||= current(s) || '1-1'; ui.hell=false; if(ST.getStage(ui.sel)?.hell)ui.sel="1-1"; ui.hard=!!ST.getStage(ui.sel)?.hard;ui.ch = ui.hell?ST.getStage(ui.sel).hellChapter:ST.getStage(ui.sel)?.ch||1; ui.open = true; SP.show(); render(); stageOverlay(true);
   if (Acc.A.user) void HG.refresh();
 }
 export function closeStageSel(silent) { if (ui.open && !silent) Snd.play('ui'); ui.open = false; SP.hide(); hideTip(); stageOverlay(false); }
@@ -57,7 +57,7 @@ function mountStageAction(...ids) {
 function render() {
   if (!ui.open) return; const s = HG.viewSave(), chapters=ui.hell?ST.HELL_CHAPTERS:ui.hard?ST.HARD_CHAPTERS:ST.CHAPTERS, C = chapters.find(c => c.id === ui.ch);
   const tabs = $('stTabs'), sc = tabs.scrollLeft;
-  tabs.innerHTML = `<div class="treeTabs"><button class="ftab ${!ui.hard?'on':''}" id="stNormal">일반</button><button class="ftab ${ui.hard&&!ui.hell?'on':''}" id="stHard">하드 ${hardOpen(s)?'':'🔒'}</button>${pauseOnHide?'':`<button class="ftab ${ui.hell?'on':''}" id="stHell">헬</button>`}</div>`+chapters.map(c => `<button class="chtab ${ui.ch === c.id ? 'on' : ''} ${(ui.hard?ST.stageUnlocked(s,c.stages[0].id):ST.chapterUnlocked(s,c.id)) ? '' : 'locked'}" data-c="${c.id}" style="--cc:${c.color}"><b>${c.id}. ${c.short}</b><small>★ ${c.stages.reduce((n,x)=>n+ST.stars(s,x.id),0)}/${c.stages.length * 3}</small></button>`).join('') + (ui.hard?'':`<button class="chtab chal ${ui.ch === 0 ? 'on' : ''}" data-c="0" style="--cc:#ff5a7a"><b>도전 모드</b><small>최고 ${s.bestWave}웨이브</small></button>`);
+  tabs.innerHTML = `<div class="treeTabs"><button class="ftab ${!ui.hard?'on':''}" id="stNormal">일반</button><button class="ftab ${ui.hard&&!ui.hell?'on':''}" id="stHard">하드 ${hardOpen(s)?'':'🔒'}</button></div>`+chapters.map(c => `<button class="chtab ${ui.ch === c.id ? 'on' : ''} ${(ui.hard?ST.stageUnlocked(s,c.stages[0].id):ST.chapterUnlocked(s,c.id)) ? '' : 'locked'}" data-c="${c.id}" style="--cc:${c.color}"><b>${c.id}. ${c.short}</b><small>★ ${c.stages.reduce((n,x)=>n+ST.stars(s,x.id),0)}/${c.stages.length * 3}</small></button>`).join('') + (ui.hard?'':`<button class="chtab chal ${ui.ch === 0 ? 'on' : ''}" data-c="0" style="--cc:#ff5a7a"><b>도전 모드</b><small>최고 ${s.bestWave}웨이브</small></button>`);
   if (isMobile) {
     $('stModeTabs').replaceChildren(tabs.querySelector('.treeTabs'));
     const challenge = tabs.querySelector('.chal'); if (challenge) $('stModeTabs').append(challenge);

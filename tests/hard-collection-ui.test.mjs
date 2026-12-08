@@ -36,7 +36,7 @@ test('existing drop preview keeps high-grade odds separate from additional chapt
  const old=render(d),now=render(d,2);assert.ok(now.includes(old.slice(0,-6)));assert.match(now,/추가 상자 2개 · 고급 70% · 희귀 30%/);assert.doesNotMatch(old,/추가 상자/);assert.doesNotMatch(now,/<dialog|confirm|panel/i);
 });
 
-test('Hell material codex reads server wallet, stays hidden until unlocked, and links the Hell map',()=>{
+test('Hell material codex reads server wallet, stays hidden until unlocked, and links the Hell map',{skip:'헬 난이도 제거됨 (2026-12-08)'},()=>{
  const f=fixture(),s=P.empty();
  assert.doesNotMatch(f.hell(s).html,/data-c="hell"/);
  s.growth={hard:{st:{'hard-10-6':1}},hell:{st:{},material:0}};

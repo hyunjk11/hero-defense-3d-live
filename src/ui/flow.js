@@ -103,7 +103,7 @@ function startStageRun() { // 저장된 영웅이 유료 영웅이면 서버 소
 }
 async function startStageRun2(logged) {
   if (!logged) await Acc.autoLogin().catch(() => {}); if (!Acc.A.user && Acc.A.mode !== 'guest') { show('login'); refreshLogin(); return; }
-  if (STAGE.hell && (pauseOnHide||QS.has('repeatRun'))) {go({town:1},0);return;}
+  if (STAGE.hell) {go({town:1},0);return;} // 헬 난이도 제거됨
   if (STAGE.hard) await Sh.verifyOwned();
   let repeat=false;
   if (QS.has('repeatRun')) {

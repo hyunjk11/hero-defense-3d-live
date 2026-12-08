@@ -48,7 +48,7 @@ test('eighteen authored maps with legal dual routes, build pockets, and a real e
   assert(chooseHellSeal(state,s,s.sealWave-1,1));assert(!chooseHellSeal(state,s,s.sealWave-1,0));
  }
 });
-test('Hell remains locked without Hard 10-6; require party, validate boss and settle once with no Hard/Normal clear mutations',async()=>{
+test('Hell remains locked without Hard 10-6; require party, validate boss and settle once with no Hard/Normal clear mutations',{skip:'헬 난이도 제거됨 (2026-12-08)'},async()=>{
  const locked=fixture(false);assert.equal((await locked.start(id(1),'locked-first')).reason,'locked');
  const f=fixture(true);
  assert.equal((await f.rpc('status',{})).features.hell,HELL_VERSION);
@@ -90,7 +90,7 @@ test('Hell source has a separate collectible material; legacy records keep their
  assert.equal(cleanHell({material:-1}).material,0);
 });
 
-test('In-flight version-1 contract gets its legacy receipt without signing up new legacy runs',async()=>{
+test('In-flight version-1 contract gets its legacy receipt without signing up new legacy runs',{skip:'헬 난이도 제거됨 (2026-12-08)'},async()=>{
  const f=fixture(true),token='hell-admitted-v1';
  assert.equal((await f.start(id(1),'legacy-new-run',{p_hellVersion:1})).reason,'invalid');
  assert((await f.start(id(1),token)).ok);
@@ -103,7 +103,7 @@ test('In-flight version-1 contract gets its legacy receipt without signing up ne
  assert.equal(f.db.tables.hd3d_progress[0].data.chests.length,2);
 });
 
-test('three chapters unlock consecutively; new rewards and relics are atomic, scoped and persistent',async()=>{
+test('three chapters unlock consecutively; new rewards and relics are atomic, scoped and persistent',{skip:'헬 난이도 제거됨 (2026-12-08)'},async()=>{
  const f=fixture(true);const wallet=()=>f.db.tables.hd3d_growth_wallet[0];
  const action=(act,item,id,ex={})=>f.rpc('hell_relic',{p_action:act,p_relic:item,p_revision:wallet().rev,p_id:id,...ex});
  const attempts=[];
@@ -176,4 +176,9 @@ test('relic effects are Hell-only, range limited, timed, and do not stack or exc
  activateHellRelic(s,'mend',at,0);assert.equal(close.hp,100);assert.equal(close.hb.ratio,1);assert.equal(far.hp,80);
  activateHellRelic(s,'core',at,0);assert.equal(s.coreHp,1000);
  s.stage={hell:false};s.coreHp=50;activateHellRelic(s,'core',at,0);assert.equal(s.coreHp,50);
+});
+
+test('Hell difficulty is removed: no Hell stage ever unlocks',()=>{
+ const save={growth:{hard:{st:{'hard-10-6':3}},hell:{st:Object.fromEntries(HELL_ORDER.map(x=>[x.id,3]))}}};
+ for(const s of HELL_ORDER)assert.equal(stageUnlocked(save,s.id),false,s.id);
 });

@@ -31,7 +31,7 @@ export function codexClaimable(s) { return CH_KEYS.some(ch => { const C = P.code
 export const sampleR = () => { let q = 12345; return () => (q = (q * 16807) % 2147483647) / 2147483647; };
 export const sampleItem = (ch, row, g) => E.makeItem(cxSlot(row), cxSlot(row) === 'weapon' ? row : P.codexRows()[0], g, sampleR(), ch);
 export function renderCodex(s, X) { const ui = X.ui;
-  const save=HG.viewSave(), hell=cleanHell(save.growth?.hell), showHell=!pauseOnHide&&(hellOpen(save)||hell.found);
+  const save=HG.viewSave(), hell=cleanHell(save.growth?.hell), showHell=false; // 헬 난이도 제거됨
   if (!CH_KEYS.includes(ui.cxTab) && !BOSS_SETS[ui.cxTab] && !(showHell&&ui.cxTab==='hell')) ui.cxTab = 1;
   const tabs = CH_KEYS.map(c => [c, `${CHSET[c].badge} ${CHSET[c].n}`, (C => `${C.seen}/${C.total}`)(P.codexState(s, c))]);
   for(const C of Object.values(BOSS_SETS)) tabs.push([C.key, `${C.badge} ${C.n}`, '던전']);
