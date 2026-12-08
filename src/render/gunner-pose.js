@@ -25,13 +25,19 @@ export function gunPose(ch,rifle=null){
   const kick=[0,0],gripOffsets=[new THREE.Vector3(0,6,-1.4),new THREE.Vector3(0,6,-1.4)];
   if(rifle)rifle.grips=arms.map((a,i)=>{const p=new THREE.Object3D();p.name='rifle-grip';p.position.copy(gripOffsets[i]);a.hand.add(p);return p;});
   const aimNames=rifle?['AimR','AimRun']:['ShootStand','ShootWalk','ShootLoop'];
-  let dtLast=0;
+  // Aim blend: 0 = the clip's own arms, 1 = full aim. Eases in/out so arms and body never snap between idle/run and shooting.
+  const AIM_IN=1/.12,AIM_OUT=1/.2,bones=arms.flatMap(a=>[a.upper,a.fore,a.hand]),snap=bones.map(b=>b.quaternion.clone()),ikQ=new THREE.Quaternion();
+  let dtLast=0,w=0,lastOff=0;
+  const ease=()=>w*w*(3-2*w);
   ch.gunKick=k=>{kick[k]=1;};
   ch.aimWeapons=(worldYaw)=>{
     const clip=ch.cur?.getClip().name,aim=aimNames.includes(clip),carry=rifle&&['IdleR','Run'].includes(clip);
-    if(!aim&&!carry){
+    // Every call starts again from this frame's animated arms, so calling more than once per frame never compounds.
+    bones.forEach((b,i)=>b.quaternion.copy(snap[i]));
+    if(!rifle&&!aim&&w<=0){ch.root.rotation.y=0;ch.root.updateWorldMatrix(false,true);return false;}
+    if(rifle&&!aim&&!carry){
       ch.root.rotation.y*=Math.max(0,1-dtLast*14);
-      if(rifle){
+      {
         const {gun}=rifle,hand=arms[1].hand;
         ch.g.updateWorldMatrix(true,true);
         if(!rifle.relative)rifle.relative=hand.matrixWorld.clone().invert().multiply(gun.matrixWorld);
@@ -42,17 +48,18 @@ export function gunPose(ch,rifle=null){
     }
     if(rifle)rifle.relative=null;
     ch.g.updateWorldMatrix(true,true);
-    // The visual body follows the same target angle as the shot, including the first frame of a turn.
+    // The visual body turns toward the shot's target angle, eased by the aim blend.
     const groupYaw=Math.atan2(new THREE.Vector3(0,0,1).transformDirection(ch.g.matrixWorld).x,new THREE.Vector3(0,0,1).transformDirection(ch.g.matrixWorld).z);
-    ch.root.rotation.y=aim&&Number.isFinite(worldYaw)?Math.atan2(Math.sin(worldYaw-groupYaw),Math.cos(worldYaw-groupYaw)):0;
+    if(aim&&Number.isFinite(worldYaw))lastOff=Math.atan2(Math.sin(worldYaw-groupYaw),Math.cos(worldYaw-groupYaw));
+    const e=ease();ch.root.rotation.y=lastOff*e;
     ch.g.updateWorldMatrix(true,true);
     const frameQ=ch.g.getWorldQuaternion(new THREE.Quaternion()).multiply(new THREE.Quaternion().setFromAxisAngle(UP,ch.root.rotation.y));
     const toWorld=v=>v.applyQuaternion(frameQ).add(ch.g.getWorldPosition(new THREE.Vector3()));
     const handQ=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1,0,0),FWD,UP)).premultiply(frameQ);
     if(rifle){
-      const {gun,R}=rifle,pitch=aim?Math.min(.12,(ch.recoil||0)*.07):-.18;
+      const {gun,R}=rifle,pitch=-.18+(Math.min(.12,(ch.recoil||0)*.07)+.18)*e;
       const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-pitch,Math.PI/2,0,'XYZ'));
-      const anchor=new THREE.Vector3(-.08,aim?1.52:1.38,.12-(ch.recoil||0)*.035);
+      const anchor=new THREE.Vector3(-.08,1.38+.14*e,.12-(ch.recoil||0)*.035);
       gun.quaternion.copy(q);gun.position.copy(anchor).sub(new THREE.Vector3(...R.grip).multiplyScalar(R.s).applyQuaternion(q));
       // Gun stays rigid; each hand reaches its own grip instead of steering the entire spine from the hand line.
       gun.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(UP,ch.root.rotation.y));gun.position.applyAxisAngle(UP,ch.root.rotation.y);gun.updateWorldMatrix(true,true);
@@ -70,8 +77,11 @@ export function gunPose(ch,rifle=null){
       const wrist=toWorld(new THREE.Vector3(side*.34,height-.07,.56-kick[i]*.055));
       armTo(arms[i],wrist,toWorld(new THREE.Vector3(side*.66,height-.35,.26)),handQ);
     }
-    ch.g.updateWorldMatrix(true,true);return true;
+    if(!rifle&&e<1){bones.forEach((b,i)=>{ikQ.copy(b.quaternion);b.quaternion.copy(snap[i]).slerp(ikQ,e);});ch.root.updateWorldMatrix(false,true);}
+    ch.g.updateWorldMatrix(true,true);return rifle?true:aim;
   };
   const update=ch.mixer.update.bind(ch.mixer);
-  ch.mixer.update=dt=>{dtLast=dt;for(let i=0;i<2;i++)kick[i]=Math.max(0,kick[i]-dt*9);const r=update(dt);ch.aimWeapons();return r;};
+  ch.mixer.update=dt=>{dtLast=dt;for(let i=0;i<2;i++)kick[i]=Math.max(0,kick[i]-dt*9);const r=update(dt);
+    const want=aimNames.includes(ch.cur?.getClip().name)?1:0;w=want?Math.min(1,w+dt*AIM_IN):Math.max(0,w-dt*AIM_OUT);
+    bones.forEach((b,i)=>snap[i].copy(b.quaternion));ch.aimWeapons();return r;};
 }
