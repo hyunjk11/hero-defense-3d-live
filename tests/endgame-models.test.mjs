@@ -5,7 +5,7 @@ import * as THREE from '../lib/three.module.js';
 import {ABYSS_ENEMIES,CITADEL_ENEMIES} from '../src/data/chapters/endgame.js';
 import * as E from '../src/account/equip.js';
 const read=f=>fs.readFileSync(new URL('../src/'+f,import.meta.url),'utf8');
-const strip=s=>s.replace(/^import .*;.*$/gm,'').replace(/^export \{.*$/gm,'').replace(/\bexport (?=(?:const|function|let))/g,'');
+const strip=s=>s.replace(/^import \{([^}]*)\} from '[^']*\/skill-fx\.js';.*$/gm,(_,n)=>'var '+n.split(',').map(x=>x.trim()).filter(Boolean).map(x=>x+'='+(x==='stickyZone'?"()=>{const g=typeof THREE!=='undefined'?new THREE.Group():{add(){},scale:{setScalar(){}},rotation:{y:0}};const m=()=>({material:{opacity:1},position:{y:0}});g.userData={disc:m(),rim:m(),hot:m(),wall:m(),halo:m()};return g;}":'()=>{}')).join(',')+';').replace(/^import .*;.*$/gm,'').replace(/^export \{.*$/gm,'').replace(/\bexport (?=(?:const|function|let))/g,'');
 const scene=new THREE.Scene(),G={t:0};const toonContext=vm.createContext({THREE,scene,mergeVertices:g=>g});
 vm.runInContext(strip(read('render/toon.js'))+'\nthis.api={mk,toon,shareGeo,disposeObj,disposeOwned};',toonContext);
 const utils=vm.createContext({...THREE,THREE});vm.runInContext(fs.readFileSync(new URL('../lib/addons/utils/BufferGeometryUtils.js',import.meta.url),'utf8').replace(/import[\s\S]*?from ['"]three['"];?/,'').replace(/export\s*\{[\s\S]*?\};?/g,'')+';this.merge=mergeGeometries;',utils);

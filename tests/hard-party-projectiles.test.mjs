@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
 import * as THREE from '../lib/three.module.js';
 import {skillAllowed} from '../src/data/hard-party.js';
-const strip=s=>s.replace(/^import .*;.*$/gm,'').replace(/^export \{.*$/gm,'').replace(/\bexport (?=(?:const|function|let))/g,'');
+const strip=s=>s.replace(/^import \{([^}]*)\} from '[^']*\/skill-fx\.js';.*$/gm,(_,n)=>'var '+n.split(',').map(x=>x.trim()).filter(Boolean).map(x=>x+'='+(x==='stickyZone'?"()=>{const g=typeof THREE!=='undefined'?new THREE.Group():{add(){},scale:{setScalar(){}},rotation:{y:0}};const m=()=>({material:{opacity:1},position:{y:0}});g.userData={disc:m(),rim:m(),hot:m(),wall:m(),halo:m()};return g;}":'()=>{}')).join(',')+';').replace(/^import .*;.*$/gm,'').replace(/^export \{.*$/gm,'').replace(/\bexport (?=(?:const|function|let))/g,'');
 test('delayed base and advancement Q projectiles retain caster and skill attribution after switching',()=>{
  for(const [cls,skill,kind]of [['archer',null,'rain'],['mage',null,'meteor'],['archer','storm','rain'],['mage','meteors','meteor'],['archer','snipe','pierce']]){
   const h={cls,g:new THREE.Group(),C:{},ch:{acts:{}},treeMods:{},skillCd:0,dead:0,adv:skill?{skill,col:0xffaa33,c:'#fff'}:null},other={cls:'fighter'},G={curHero:h,hero:other,phase:'build',t:0,projs:[],enemies:[]},timers=[],no=()=>{};

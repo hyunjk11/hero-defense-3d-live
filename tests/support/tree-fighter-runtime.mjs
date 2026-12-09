@@ -10,7 +10,7 @@ import { ARTILLERY, equipProc } from '../../src/data/gear-proc-pc.js';
 import {treeMods,basicTreeMul} from '../../src/data/skill-tree.js';
 import { ADV } from '../../src/data/advance.js';
 const read=f=>fs.readFileSync(new URL('../../src/'+f,import.meta.url),'utf8');
-const strip=s=>s.replace(/^import .*;.*$/gm,'').replace(/^export \{.*$/gm,'').replace(/\bexport (?=(?:const|function|let))/g,'');
+const strip=s=>s.replace(/^import \{([^}]*)\} from '[^']*\/skill-fx\.js';.*$/gm,(_,n)=>'var '+n.split(',').map(x=>x.trim()).filter(Boolean).map(x=>x+'='+(x==='stickyZone'?"()=>{const g=typeof THREE!=='undefined'?new THREE.Group():{add(){},scale:{setScalar(){}},rotation:{y:0}};const m=()=>({material:{opacity:1},position:{y:0}});g.userData={disc:m(),rim:m(),hot:m(),wall:m(),halo:m()};return g;}":'()=>{}')).join(',')+';').replace(/^import .*;.*$/gm,'').replace(/^export \{.*$/gm,'').replace(/\bexport (?=(?:const|function|let))/g,'');
 export function fixture(branch,tree=null) {
   const no=()=>{}, scene=new THREE.Scene(), hits=[], animations=[], random={value:.1,draws:0};
   const G={t:0,phase:'wave',timers:[],enemies:[],fxs:[],legendForce:true,stats:{},mK:0};

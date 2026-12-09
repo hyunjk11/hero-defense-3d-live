@@ -15,6 +15,7 @@ import { knock } from './knockback.js';
 import { legendProc } from './legend.js';
 import { FT, comboMul, isKick, jpLevel, jpMul, ftOpt, comboHeal, TQ, DW, steer, jpWants, ftSkillId } from '../data/fighter.js';
 import { Q } from '../render/quality.js';
+import { streak, groundMark, fanSlash, pillar } from '../render/skill-fx.js';
 import { toon, disposeOwned } from '../render/toon.js';
 import { drawTigerFace, createDragonHead, createDragonSegment } from '../render/fighter-spirits.js';
 
@@ -424,6 +425,8 @@ function pawBolt(origin, dir, y, dmg, i) {
 export function tigerdash(s, tg) { const h = hero, from = h.g.position.clone(); let to = tg.clone().setY(0); if (to.distanceTo(from) > 9) to.sub(from).setY(0).setLength(9).add(from);
   const n = 18; let ok = from.clone(); for (let k = 1; k <= n; k++) { const q = from.clone().lerp(to, k / n); if (!passAt(q.x, q.z)) break; ok = q; } to = ok; ftStop();
   if (to.distanceTo(from) > .3) faceTo(to); h.path = []; h.ft.leap = { kind: 'dash', t: 0, dur: .32, from, to, s, hit: new Set() }; G.ftN.dash++;
+  const ang = Math.atan2(tg.x - from.x, tg.z - from.z), R = 2.6 * (s.radius || 1); streak(from, to.distanceTo(from) > .5 ? to : from.clone().add(new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang)).multiplyScalar(2)), 0xff7a10, { w: 1.4, dur: .6, y: 1 });
+  later(.3, () => { groundMark(to, R, 0xff7a10, .45); fanSlash(to, ang, R, 2.4, 0xff7a10, { dur: .3, y: 1, sweep: 1 }); fanSlash(to, ang, R * .8, 2, 0xffc060, { dur: .3, y: 1.4, sweep: 1, dir: -1 }); }); // 지나간 자리 + 도착 충격파 (잘 보이게)
   banner('맹호 돌진!', '#ffb06a', 900); if (h.ch.acts.SpinK) play(h.ch, 'SpinK', { once: true, force: true, speed: 1.8 }); Snd.whoosh(from, .4, 300, 2600, .55); Snd.play('stomp', { pos: from, rate: 1.5 }); }
 function dashHits(L) { const c = hero.g.position, dmg = stat.dmg() * L.s.mul; lsk = true;
   try { for (const e of alive()) if (!L.hit.has(e) && d2(e, c.x, c.z) < (2.2*(L.s.radius||1))**2) { L.hit.add(e); hurt(e, dmg, '#ffb07a', true, { x: c.x, z: c.z, kind: 'melee' }); if (!e.dead) knock(e, c.x, c.z, 1.6*(L.s.knock||1), .6); emit(P, e.g.position.x, 1.3, e.g.position.z, 12, ORANGE, 5, .3); } } finally { lsk = false; } }

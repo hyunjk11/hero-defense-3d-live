@@ -15,7 +15,7 @@ function paint(g, fn) { // fn(x, z) → [r, g, b, a]
   return new THREE.Mesh(g, mat());
 }
 // 칼날 궤적: 고리 조각. 각도가 클수록(= 회전 앞쪽) 진하고 흰빛, 꼬리는 투명
-function slash(r0, r1, len, col, k) {
+export function slash(r0, r1, len, col, k) {
   const g = new THREE.RingGeometry(r0, r1, 40, 3, 0, len); g.rotateX(-Math.PI / 2); const tmp = new THREE.Color();
   return paint(g, (x, z) => {
     const f = Math.max(0, Math.min(1, Math.atan2(-z, x) / len)), e = Math.min(1, (Math.hypot(x, z) - r0) / (r1 - r0));

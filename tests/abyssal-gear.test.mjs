@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as THREE from '../lib/three.module.js';
 // Real Three object graph, actual ownership helpers and cosmetic module; no DOM/GPU.
-const strip=s=>s.replace(/^import .*;.*$/gm,'').replace(/\bexport (?=(?:const|function|let))/g,'').replace(/^export \{.*$/gm,'');
+const strip=s=>s.replace(/^import \{([^}]*)\} from '[^']*\/skill-fx\.js';.*$/gm,(_,n)=>'var '+n.split(',').map(x=>x.trim()).filter(Boolean).map(x=>x+'='+(x==='stickyZone'?"()=>{const g=typeof THREE!=='undefined'?new THREE.Group():{add(){},scale:{setScalar(){}},rotation:{y:0}};const m=()=>({material:{opacity:1},position:{y:0}});g.userData={disc:m(),rim:m(),hot:m(),wall:m(),halo:m()};return g;}":'()=>{}')).join(',')+';').replace(/^import .*;.*$/gm,'').replace(/\bexport (?=(?:const|function|let))/g,'').replace(/^export \{.*$/gm,'');
 const env=vm.createContext({THREE,scene:new THREE.Scene(),mergeVertices:g=>g});
 vm.runInContext(strip(fs.readFileSync(new URL('../src/render/toon.js',import.meta.url),'utf8'))+';this.helpers={mk,toon,shareGeo,disposeObj};',env);
 const cosmetic=vm.createContext({THREE,...env.helpers});

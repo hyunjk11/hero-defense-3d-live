@@ -16,6 +16,7 @@ import { G, later, heroFx, asSkill } from '../core/state.js';
 import { scene } from '../render/scene.js';
 import { disposeOwned, glow } from '../render/toon.js';
 import { P, PB, debris, emit, ringFx } from '../render/vfx.js';
+import { tickSkillFx, groundMark, pillar, streak } from '../render/skill-fx.js';
 import { play } from '../render/characters.js';
 import { makeArrow } from '../combat/projectiles.js';
 import { hurt as hurt0 } from '../monsters/enemy.js';
@@ -129,6 +130,10 @@ function impactProc(t, s, attack) {
   }
   if (targets.length) {
     ringFx(t.g.position, s.radius || .8, s.color, .25);
+    // 잘 보이게 (2026-12-09): 바닥 충격파 + 맞은 적마다 빛기둥 + 직선형(관통·장미)은 영웅→대상 광선
+    groundMark(t.g.position, Math.max(1.5, (s.radius || .8) * 1.2), s.color, .4);
+    for (const e of targets) pillar(e.g.position, .6, 2.8, s.color, .35);
+    if (hero.lsk === 'pierce' || hero.lsk === 'rosebarrage') streak(hero.g.position.clone().setY(1.3), t.g.position, s.color, { w: .35, dur: .3, y: 1.3 });
     if (mobileApp) Snd.play('zap', { pos: t.g.position, vol: .35, rate: 1.5 });
     else Snd.combatCue?.('gear_' + hero.lsk,t.g.position);
   }
@@ -264,6 +269,7 @@ function smash(c, s) {
 export function updLegend(dt) {
   if (hero) { hero.eCastT = Math.max(0, (hero.eCastT || 0) - dt); hero.lcd = Math.max(0, (hero.lcd || 0) - dt); hero.licd = Math.max(0, (hero.licd || 0) - dt); }
   for (let i = FX.length - 1; i >= 0; i--) if (!FX[i](dt)) FX.splice(i, 1);
+  tickSkillFx(dt); // render/skill-fx.js 연출
   updGun(dt); updateKnockback(dt); updFtFx(dt);
 }
 // 파티의 다른 영웅(조작 영웅 아닌): 영웅별 부분만 (이펙트 목록은 updLegend 가 한 번만 돌림)

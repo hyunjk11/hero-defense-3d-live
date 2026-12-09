@@ -11,7 +11,7 @@ import * as H from '../src/data/hero-growth.js';
 import * as geometry from '../src/monsters/endgame-geometry.js';
 import {endgameIcon} from '../src/ui/endgame-icons.js';
 const read=f=>fs.readFileSync(new URL('../src/'+f,import.meta.url),'utf8');
-const strip=s=>s.replace(/^import .*;.*$/gm,'').replace(/\bexport (?=(?:const|function|let))/g,'');
+const strip=s=>s.replace(/^import \{([^}]*)\} from '[^']*\/skill-fx\.js';.*$/gm,(_,n)=>'var '+n.split(',').map(x=>x.trim()).filter(Boolean).map(x=>x+'='+(x==='stickyZone'?"()=>{const g=typeof THREE!=='undefined'?new THREE.Group():{add(){},scale:{setScalar(){}},rotation:{y:0}};const m=()=>({material:{opacity:1},position:{y:0}});g.userData={disc:m(),rim:m(),hot:m(),wall:m(),halo:m()};return g;}":'()=>{}')).join(',')+';').replace(/^import .*;.*$/gm,'').replace(/\bexport (?=(?:const|function|let))/g,'');
 let cases=0;const check=(name,fn)=>{fn();cases++;console.log('PASS '+name);};
 check('12 stage definitions and 14 distinct roster roles',()=>{
  const forms=[];for(const ch of [9,10]){const roster=ROSTERS[ch];for(const type of [...roster.pool.map(p=>p[0]),roster.miniboss,roster.boss]){const e=ETYPES[type];assert.equal(e.proc,'endgame');assert.ok(e.desc&&e.icon);forms.push(e.form);if(e.endgame)assert.ok(e.endgame.windup>=1.4);}

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import * as THREE from '../lib/three.module.js';
 import {towerAvailable} from '../src/data/towers.js';
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
-const strip=s=>s.replace(/^import .*;.*$/gm,'').replace(/\bexport (?=function|const)/g,'');
+const strip=s=>s.replace(/^import \{([^}]*)\} from '[^']*\/skill-fx\.js';.*$/gm,(_,n)=>'var '+n.split(',').map(x=>x.trim()).filter(Boolean).map(x=>x+'='+(x==='stickyZone'?"()=>{const g=typeof THREE!=='undefined'?new THREE.Group():{add(){},scale:{setScalar(){}},rotation:{y:0}};const m=()=>({material:{opacity:1},position:{y:0}});g.userData={disc:m(),rim:m(),hot:m(),wall:m(),halo:m()};return g;}":'()=>{}')).join(',')+';').replace(/^import .*;.*$/gm,'').replace(/\bexport (?=function|const)/g,'');
 function fixture(beamVisible=true){
  const towerVisible=k=>k!=='guardian'||beamVisible;
  class Element {

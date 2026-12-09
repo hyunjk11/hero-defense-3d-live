@@ -17,9 +17,12 @@ import { mobileApp } from '../ui/mobile-mode.js';
 import { banner } from '../ui/hud.js';
 import { catFlight, stepCatFlight } from '../data/cat-flight.js';
 import { createCatSpirit, animateCatSpirit } from '../render/cat-spirit.js';
+import { fanSlash, groundMark, pillar, streak } from '../render/skill-fx.js';
 
 // One owned group and callback per cast. No equipment proc calls or independent timers.
 const skillCues=createSkillCues(scene);
+// 일반 혼합용 진한 색 (2026-12-09 · 옅은 COLORS 는 밝은 바닥에서 묻힘)
+const VIVID={paladin:0xffb81a,berserk:0xff1f3f,hawk:0xffb21a,duel:0xff3f95,thorn:0xff1f5f,tiger:0xff7a10,wind:0x1fd8a0,flame:0xff5a10,frost:0x3ac8ff,dragon:0x2ab8ff};
 const COLORS={wind:0x85ffd5,hawk:0xffdf67,flame:0xff6a22,frost:0x90eaff,paladin:0xffe8a1,berserk:0xff4260,duel:0xff83be,thorn:0xf73179,tiger:0xffac66,dragon:0x78e8ff};
 const live=e=>!e.dead&&e.dying===undefined;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -67,11 +70,11 @@ export function castAdvanceE(s,target,FX){
   const g=new THREE.ConeGeometry(s.b==='frost'?.16:.45,s.b==='frost'?.8:4.8,6),mat=mesh(g,color,.65).material;
   for(let i=0;i<(s.b==='frost'?24:9);i++){const m=new THREE.Mesh(g,mat),a=i*2.4,r=(.3+(i%5)/5)*s.area*radius;m.position.set(Math.sin(a)*r,s.b==='frost'?1+(i%4)*.65:1.2,Math.cos(a)*r);field.add(m);}
  }else if(s.kind==='shield'){
-  shell=mesh(new THREE.SphereGeometry(2.3,24,16),color,.16);root.add(shell);ring(root,origin,s.area*radius,color);
+  shell=new THREE.Mesh(new THREE.SphereGeometry(2.3,28,18),new THREE.MeshBasicMaterial({color:VIVID.paladin,transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));root.add(shell);ring(root,origin,s.area*radius,color);
+  const edge=new THREE.Mesh(new THREE.TorusGeometry(2.3,.07,6,48),new THREE.MeshBasicMaterial({color:0xfff1b0,transparent:true,opacity:.9,depthWrite:false,toneMapped:false}));edge.rotation.x=Math.PI/2;shell.add(edge); // 방벽 허리띠 (잘 보이게)
   const crest=mesh(new THREE.CircleGeometry(.7,6),color,.8);crest.position.set(0,0,2.25);shell.add(crest);
  }else if(s.kind==='cone'){
-  blades=new THREE.Group();root.add(blades);
-  for(let i=0;i<3;i++){const m=mesh(new THREE.TorusGeometry(s.area*radius*(.65+i*.13),.05,5,32,s.arc*2),color,.7);m.rotation.set(Math.PI/2,0,Math.PI/2-s.arc);m.position.y=1+i*.18;blades.add(m);}
+  // 예전 얇은 도넛 3개(0.14초) → 타격마다 굵은 초승달 베기 (fire 안 fanSlash · render/skill-fx.js)
  }else if(s.kind==='volley'){
   beam=mesh(new THREE.CylinderGeometry(.05,.08,1,6),color);beam.geometry.rotateX(Math.PI/2);beam.geometry.translate(0,0,.5);beam.visible=false;root.add(beam);ring(root,aim,s.area*radius,color);
  }else{const m=ring(root,origin,1.6,color);m.userData.charge=true;}
@@ -84,20 +87,25 @@ export function castAdvanceE(s,target,FX){
    else cue('pulse',h.g.position,s.kind==='cone'?1.8:1.25,.32);
   }
   if(s.kind==='fan')for(const k of [-1,0,1])shoot(angle+k*s.spread*radius,sharedHits,99);
-  else if(s.kind==='line'){if(s.b==='thorn')thornShotFeedback(h);if(roseJudgment)cue('aim',origin,1.35,.24,angle,reach);shoot(angle);}
+  else if(s.kind==='line'){if(s.b==='thorn')thornShotFeedback(h);if(roseJudgment)cue('aim',origin,1.35,.24,angle,reach);shoot(angle);
+   const o=h.g.position,first=eligible().map(e=>{const dx=e.g.position.x-o.x,dz=e.g.position.z-o.z,al=dx*dir.x+dz*dir.z;return {al,d2:dx*dx+dz*dz-al*al};}).filter(x=>x.al>0&&x.al<=reach&&x.d2<=(s.width*radius+.4)**2).sort((a,b)=>a.al-b.al)[0];
+   const len=first?first.al+.6:reach,vc=VIVID[s.b]||color,end=o.clone().addScaledVector(dir,len);
+   streak(o.clone().setY(1.3),end,vc,{w:s.b==='hawk'?.8:.6,dur:.45,y:1.3});groundMark(o,2,vc,.3);if(first){groundMark(end,2.2,vc,.4);pillar(end,.7,4,vc,.4);G.shake=Math.max(G.shake||0,.3);}}
   else if(s.kind==='paw'){
    cat=createCatSpirit();cat.scale.setScalar(1.9*radius);root.add(cat);flight=giantCat?{x:origin.x,z:origin.z,dx:dir.x,dz:dir.z,time:0,dist:0,done:false,left:AWAKENING_CAT_LIMIT}:catFlight(origin,dir,s);
    cat.position.set(origin.x,groundY(origin.x,origin.z)+1.2,origin.z);cat.rotation.y=angle;stopVoice=Snd.meow?.(origin)||null;
   }
   else if(s.kind==='field')fieldHit();
-  else if(s.kind==='shield'){shield=grantEShield(h,s,G.t);if(shieldShare){shared=shareAwakeningShield(h,G.heroes||[],s,G.t);if(shared){if(!mobileApp)Snd.combatCue?.('awakening_twin_shield',shared.ally.g.position);allyShell=mesh(new THREE.SphereGeometry(1.8,16,10),color,.14);root.add(allyShell);}}for(const e of eligible())if(distance(e.g.position,h.g.position)<=s.area*radius)hit(e);}
+  else if(s.kind==='shield'){shield=grantEShield(h,s,G.t);pillar(h.g.position,1.6,6,VIVID.paladin,.6);groundMark(h.g.position,s.area*radius,VIVID.paladin,.5);if(shieldShare){shared=shareAwakeningShield(h,G.heroes||[],s,G.t);if(shared){if(!mobileApp)Snd.combatCue?.('awakening_twin_shield',shared.ally.g.position);allyShell=mesh(new THREE.SphereGeometry(1.8,16,10),color,.14);root.add(allyShell);}}for(const e of eligible())if(distance(e.g.position,h.g.position)<=s.area*radius)hit(e);}
   else if(s.kind==='cone'){
-   const center=h.g.position;
+   const center=h.g.position,vc=VIVID[s.b]||color,last=fired===s.ticks-1;
+   fanSlash(center,angle,s.area*radius*1.05,Math.min(Math.PI*1.9,s.arc*2*radius+.3),vc,{dur:.32,y:1,dir:fired%2?-1:1,sweep:.9,inner:.25});
+   if(last){groundMark(center,s.area*radius,vc,.45);G.shake=Math.max(G.shake||0,.25);}
    for(const e of eligible()){const dx=e.g.position.x-center.x,dz=e.g.position.z-center.z,d=Math.hypot(dx,dz),dot=d?Math.max(-1,Math.min(1,(dx*dir.x+dz*dir.z)/d)):1;
     if(d<=s.area*radius&&Math.acos(dot)<=Math.min(Math.PI*.9,s.arc*radius)){hit(e);if(live(e)&&s.knockBase&&fired===s.ticks-1&&!e.E.boss){knock(e,center.x,center.z,s.knockBase*(s.knock||1),.6);}}}
   }else if(s.kind==='volley'){
    const target=eligible().filter(e=>distance(e.g.position,h.g.position)<=reach&&distance(e.g.position,aim)<=s.area*radius).sort((a,b)=>distance(a.g.position,aim)-distance(b.g.position,aim))[0];
-   if(target){const k=fired%2,ch=h.ch;ch.aimWeapons?.(h.face);h.g.updateMatrixWorld(true);const muzzle=ch.muz?.[k]?.getWorldPosition(new THREE.Vector3()),f=ch.flashes?.[k];if(f){f.t=.07*1.5;f.big=1.5;f.g.visible=true;f.g.rotation.y=angle;}ch.gunKick?.(k);h.gunT=Math.max(h.gunT||0,.2);Snd.gun(muzzle||h.g.position,{rate:k?1.04:.97,vol:.85,skill:true});const a=h.g.position.clone().setY(groundY(h.g.position.x,h.g.position.z)+1.3),b=target.g.position.clone().setY(target.g.position.y+1.3);beam.position.copy(a);beam.lookAt(b);beam.scale.z=a.distanceTo(b);beam.visible=true;beam.material.opacity=1;hit(target);}else beam.visible=false;
+   if(target){const k=fired%2,ch=h.ch;ch.aimWeapons?.(h.face);h.g.updateMatrixWorld(true);const muzzle=ch.muz?.[k]?.getWorldPosition(new THREE.Vector3()),f=ch.flashes?.[k];if(f){f.t=.07*1.5;f.big=1.5;f.g.visible=true;f.g.rotation.y=angle;}ch.gunKick?.(k);h.gunT=Math.max(h.gunT||0,.2);Snd.gun(muzzle||h.g.position,{rate:k?1.04:.97,vol:.85,skill:true});const a=h.g.position.clone().setY(groundY(h.g.position.x,h.g.position.z)+1.3),b=target.g.position.clone().setY(target.g.position.y+1.3);beam.position.copy(a);beam.lookAt(b);beam.scale.z=a.distanceTo(b);beam.visible=true;beam.material.opacity=1;streak(a,b,VIVID.duel,{w:.5,dur:.28,y:1.3});groundMark(target.g.position,1.9,VIVID.duel,.35);pillar(target.g.position,.6,3,VIVID.duel,.3);hit(target);}else beam.visible=false;
   }
  };
  FX.push(dt=>{
@@ -110,7 +118,7 @@ export function castAdvanceE(s,target,FX){
 
   if(closingRing){const left=s.cast+s.duration-time;closingRing.visible=left>0&&left<=.55;if(closingRing.visible){const f=left/.55;closingRing.scale.set(f,f,1);closingRing.material.opacity=.85;}}
   if(allyShell){const a=shared.ally;allyShell.visible=!!a.g.parent&&a.hp>0&&a.eShield===shared.shield&&shared.shield.until>G.t;if(allyShell.visible)allyShell.position.set(a.g.position.x,a.g.position.y+1.25,a.g.position.z);}
-  if(shell){shell.visible=!shieldShare||!shield||h.eShield===shield;shell.position.copy(h.g.position);shell.position.y+=1.4;shell.rotation.y=time*.35;shell.material.opacity=shield?.value?Math.max(.07,.2*shield.value/shield.initial):.12;}
+  if(shell){shell.visible=!shieldShare||!shield||h.eShield===shield;shell.position.copy(h.g.position);shell.position.y+=1.4;shell.rotation.y=time*.35;shell.material.opacity=shield?.value?Math.max(.12,.32*shield.value/shield.initial):.2;}
   if(blades){blades.position.copy(h.g.position);blades.rotation.y=angle;const strike=Math.max(0,Math.floor((time-s.cast)/s.interval)),age=time-s.cast-strike*s.interval;
    blades.visible=time>=s.cast&&strike<s.ticks&&age<.14;blades.rotation.y=angle+(strike%2?1:-1)*(.25-age*3);blades.scale.setScalar(.82+Math.min(1,age/.14)*.18);
    for(const m of blades.children)m.material.opacity=.75*Math.max(0,1-age/.16);}

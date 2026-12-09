@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as THREE from '../lib/three.module.js';
 const read=f=>fs.readFileSync(new URL('../src/'+f,import.meta.url),'utf8');
-const strip=s=>s.replace(/^import .*;.*$/gm,'').replace(/^export \{.*$/gm,'');
+const strip=s=>s.replace(/^import \{([^}]*)\} from '[^']*\/skill-fx\.js';.*$/gm,(_,n)=>'var '+n.split(',').map(x=>x.trim()).filter(Boolean).map(x=>x+'='+(x==='stickyZone'?"()=>{const g=typeof THREE!=='undefined'?new THREE.Group():{add(){},scale:{setScalar(){}},rotation:{y:0}};const m=()=>({material:{opacity:1},position:{y:0}});g.userData={disc:m(),rim:m(),hot:m(),wall:m(),halo:m()};return g;}":'()=>{}')).join(',')+';').replace(/^import .*;.*$/gm,'').replace(/^export \{.*$/gm,'');
 const no=()=>{},scene=new THREE.Scene();
 const toon=vm.createContext({THREE,scene,mergeVertices:g=>g});
 vm.runInContext(strip(read('render/toon.js'))+'\nthis.api={mk,toon,glow,shareGeo,shareMat,disposeObj,disposeOwned};',toon);

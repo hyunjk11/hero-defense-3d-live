@@ -13,7 +13,7 @@ import {ARTILLERY,artilleryTargets,equipProc} from '../../src/data/gear-proc-pc.
 import { eSkillFor, eKeyFor, grantEShield } from '../../src/data/hero-e.js';
 import { procTargets } from '../../src/data/legend-procs.js';
 import {catFlight,stepCatFlight} from '../../src/data/cat-flight.js';
-const strip=s=>s.replace(/^import .*;.*$/gm,'').replace(/\bexport (?=(?:const|function|let))/g,'');
+const strip=s=>s.replace(/^import \{([^}]*)\} from '[^']*\/skill-fx\.js';.*$/gm,(_,n)=>'var '+n.split(',').map(x=>x.trim()).filter(Boolean).map(x=>x+'='+(x==='stickyZone'?"()=>{const g=typeof THREE!=='undefined'?new THREE.Group():{add(){},scale:{setScalar(){}},rotation:{y:0}};const m=()=>({material:{opacity:1},position:{y:0}});g.userData={disc:m(),rim:m(),hot:m(),wall:m(),halo:m()};return g;}":'()=>{}')).join(',')+';').replace(/^import .*;.*$/gm,'').replace(/\bexport (?=(?:const|function|let))/g,'');
 const cueContext=vm.createContext({THREE});
 vm.runInContext(strip(fs.readFileSync(new URL('../../src/render/skill-cues.js',import.meta.url),'utf8'))+';this.create=createSkillCues;',cueContext);
 export const createSkillCues=cueContext.create;
