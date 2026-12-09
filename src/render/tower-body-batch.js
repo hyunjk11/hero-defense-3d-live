@@ -22,7 +22,7 @@ function geometryCache(shareGeometry, source) {
 export function batchTowerBodies(root, { excludeMeshes = new Set(), shareGeometry } = {}) {
   const parents = [];
   root.traverse(o => { if (!o.isMesh) parents.push(o); });
-  let bodiesRemoved = 0, batches = 0;
+  let bodiesRemoved = 0, batches = 0, outlinesRemoved = 0;
   for (const parent of parents) {
     const groups = [];
     for (const m of parent.children) {
@@ -78,6 +78,46 @@ export function batchTowerBodies(root, { excludeMeshes = new Set(), shareGeometr
       }
       parent.add(merged); batches++; bodiesRemoved += parts.length - 1;
     }
+    outlinesRemoved += mergeOutlines(parent, shareGeometry);
   }
-  return { batches, bodiesRemoved };
+  return { batches, bodiesRemoved, outlinesRemoved };
+}
+
+// Outlines moved up by the body batch share one material per thickness: merge them
+// too (tower draw calls were ~60% outlines). Only rigid transforms (no scale), so the
+// shader's normal extrusion keeps exactly the same thickness.
+const rigid = m => { const e = m.elements; for (let c = 0; c < 3; c++) { const l = Math.hypot(e[c * 4], e[c * 4 + 1], e[c * 4 + 2]); if (Math.abs(l - 1) > 1e-6) return false; } return m.determinant() > 0; };
+function mergeOutlines(parent, shareGeometry) {
+  const byMat = new Map();
+  for (const o of parent.children) {
+    if (!o.isMesh || !o.userData.ol || o.isSkinnedMesh || o.isInstancedMesh || o.children.length || !o.visible || Array.isArray(o.material)) continue;
+    if (o.matrixAutoUpdate) o.updateMatrix();
+    if (!rigid(o.matrix)) continue;
+    let list = byMat.get(o.material); if (!list) byMat.set(o.material, list = []); list.push(o);
+  }
+  let removed = 0;
+  for (const [material, parts] of byMat) {
+    if (parts.length < 2) continue;
+    const cache = geometryCache(shareGeometry, parts[0].geometry);
+    const signature = cache ? 'ol;' + parts.map(m => m.geometry.uuid + ':' + m.matrix.elements.join(',')).join(';') : null;
+    let geometry = cache?.entries.get(signature);
+    if (!geometry) {
+      const copies = [];
+      try {
+        for (const m of parts) { const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) if (m.geometry.attributes[k]) g.setAttribute(k, m.geometry.attributes[k].clone()); if (m.geometry.index) g.setIndex(m.geometry.index.clone()); copies.push(g.applyMatrix4(m.matrix)); }
+        geometry = mergeGeometries(copies, false);
+      } finally { for (const g of copies) g.dispose(); }
+      if (!geometry) continue;
+      geometry.computeBoundingBox(); geometry.computeBoundingSphere();
+      if (cache && cache.entries.size < PER_SOURCE_LIMIT && cache.state.count < TOTAL_LIMIT) {
+        try { shareGeometry(geometry); } catch (error) { geometry.dispose(); throw error; }
+        cache.entries.set(signature, geometry); cache.state.count++;
+      }
+    }
+    const o = new THREE.Mesh(geometry, material); o.name = 'tower-static-outlines';
+    o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; o.raycast = () => {}; o.userData.ol = true; o.userData.towerBodyBatch = true;
+    for (const m of parts) parent.remove(m);
+    parent.add(o); removed += parts.length - 1;
+  }
+  return removed;
 }
