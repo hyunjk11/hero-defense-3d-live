@@ -10,7 +10,7 @@ import { useAutoSkill } from '../heroes/autoskill.js';
 import { nextStep } from '../world/pathfinding.js';
 
 // HUNT: 코어가 안전하면 영웅이 적 진입로로 나가 먼저 처치한다(웨이브 단축).
-const THINK=.45, SEP=2.4, SLACK=.24, AIM_REACH=28, HUNT=20, DANGER_HOLD=3;
+const THINK=.45, SEP=2.4, SLACK=.24, AIM_REACH=72, HUNT=60, DANGER_HOLD=3;
 const d2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
 const dist=(a,b)=>Math.sqrt(d2(a,b));
 const pos=o=>o.g.position;
@@ -81,11 +81,28 @@ function routeTiles(){
   active.routes={D:G.D,ver:G.pathVer,pts};
   return pts;
 }
-// 사냥 대기 지점: 가장 가까이 오는 적 쪽 경로 위, 사냥 반경 안쪽.
-function huntPosts(zone,lead,slot){
-  const core=active.core,want=zone.enter*.7,t=lead?pos(lead):null;
+// 영웅이 지금 위치에서 걸어서 갈 수 있는 칸 (흙·숲 미로 안의 칸은 제외).
+function reachableFrom(p){
+  const [sc,sr]=toTile(p.x,p.z),seen=new Uint8Array(GW*GH);
+  if(!inGrid(sc,sr))return seen;
+  const q=[sc*GH+sr];seen[q[0]]=1;
+  for(let i=0;i<q.length;i++){
+    const k=q[i],c=Math.floor(k/GH),r=k%GH;
+    for(const [dx,dz] of DIRS){
+      const nc=c+dx,nr=r+dz;if(!inGrid(nc,nr))continue;
+      const n=nc*GH+nr;if(seen[n])continue;
+      const x=xy([nc,nr]);if(!passAt(x.x,x.z))continue;
+      seen[n]=1;q.push(n);
+    }
+  }
+  return seen;
+}
+const reachOK=(seen,p)=>{const [c,r]=toTile(p.x,p.z);return inGrid(c,r)&&seen[c*GH+r]===1;};
+// 사냥 대기 지점: 가장 가까이 오는 적 쪽 경로 위, 사냥 반경 안쪽, 걸어서 갈 수 있는 칸.
+function huntPosts(zone,lead,slot,from){
+  const core=active.core,want=zone.enter*.7,t=lead?pos(lead):null,seen=reachableFrom(from);
   const score=p=>t?d2(p,t):Math.abs(dist(p,core)-want);
-  const pts=routeTiles().filter(p=>inside(p,core,zone.enter-.4)&&dist(p,core)>=3);
+  const pts=routeTiles().filter(p=>inside(p,core,zone.enter-.4)&&dist(p,core)>=3&&reachOK(seen,p));
   pts.sort((a,b)=>score(a)-score(b));
   return pts.slice(slot?2:0,(slot?2:0)+4);
 }
@@ -234,7 +251,7 @@ function allowDefenseCast(h,zone,key,skill,target){
 }
 function defend(){
   const heroes=active.pair?G.heroes:[G.hero],core=active.core;
-  const enemies=[],aim=[],eligibleRadius=Math.min(active.mapLimit,HUNT),sampleLane=G.t>=active.laneAt+1.35;
+  const enemies=[],aim=[],eligibleRadius=HUNT+12,sampleLane=G.t>=active.laneAt+1.35;
   let approach=null,approachScore=Infinity,lead=null,leadRange=Infinity;
   for(const e of G.enemies){
     if(!tickable(e))continue;
@@ -282,7 +299,8 @@ function defend(){
       const hunt=coreSafe&&!o.rest&&G.wave>log.banUntil&&hpK>(o.hunt?.6:.8);
       o.hunt=hunt;
       const zone=o.zone=hunt?huntZone(base,active.mapLimit):base;
-      const local=enemies.filter(p=>p.range<=zone.outer);
+      // 사냥 중에는 반경 경계에 서서 사거리 안의 바깥 적도 공격한다(경계에서 멍하니 서 있던 문제).
+      const local=enemies.filter(p=>p.range<=zone.outer+(hunt?Math.max(1.5,range*.9):0));
       // A fresh incoming threat can be intercepted at the perimeter, but a
       // contact that just left must cross the inner band before reacquisition.
       if(o.foe&&!inside(pos(o.foe),core,zone.outer))(o.edge??=new WeakSet()).add(o.foe);
@@ -301,12 +319,16 @@ function defend(){
       const side=active.pair?(i===0?-1:1):0,ally=active.pair?heroes[1-i]:null;
       if(h.hardHold){stopPath(h);}
       else if(o.state==='DEFEND'&&hunt){
-        const posts=huntPosts(zone,lead,i);
+        const posts=huntPosts(zone,lead,i,pos(h));
         order(h,o,posts.length?posts:homes(active,ranged,zone,side));
       }
       else if(o.state==='RETURN'||o.state==='DEFEND')order(h,o,homes(active,ranged,zone,side));
       else{
-        order(h,o,engagePoints(h,ally,foe,ranged,o.reach,core,zone,side));
+        let points=engagePoints(h,ally,foe,ranged,o.reach,core,zone,side);
+        if(hunt&&points.length){const seen=reachableFrom(pos(h));points=points.filter(q=>reachOK(seen,q));}
+        // 적이 영웅이 못 들어가는 곳(파는 중인 흙길 등)에 있으면 걸어서 갈 수 있는 가장 가까운 경로 칸으로.
+        const blocked=hunt&&!points.length&&!inside(pos(h),pos(foe),o.reach*.93);
+        order(h,o,blocked?huntPosts(zone,foe,i,pos(h)):points);
       }
       if(o.state!=='RETURN')useAutoSkill(h,{
         enemies:[...local,...aim.filter(t=>t.range>zone.outer)].map(t=>t.e),

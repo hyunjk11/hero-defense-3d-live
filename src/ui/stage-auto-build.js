@@ -206,6 +206,60 @@ function siteOptions(field,live,gold,allowed=TYPES) {
   const sort=(a,b)=>b.score-a.score||a.clear-b.clear||a.c-b.c||a.r-b.r||TYPES.indexOf(a.type)-TYPES.indexOf(b.type);
   return {good:good.sort(sort),dig:dig.sort(sort),fallback:fallback.sort(sort),ctx};
 }
+// 영웅 출구: 코어에서 걸어서 적 경로(코어에서 6칸 이상 떨어진 지점)까지 나갈 수 있어야
+// 자동 전투의 사냥이 의미가 있다. 타워·바리케이드·흙·숲·바위는 영웅이 못 지나간다.
+const heroTile=t=>(t.t===T.GRASS||t.t===T.CARVED||t.t===T.SPAWN||t.t===T.CORE)&&!t.tower&&!t.bar;
+function exitGoals(field) {
+  const goal=new Set();
+  for(const p of field.flow?.points||[])if(p.steps>=6)goal.add(key(p.x,p.z));
+  return goal;
+}
+function heroExit(field,skip=-1) {
+  const goal=exitGoals(field);if(!goal.size)return true;
+  const start=key(CORE[0],CORE[1]),seen=new Uint8Array(GW*GH),q=[start];seen[start]=1;
+  for(let i=0;i<q.length;i++){
+    const k=q[i];if(goal.has(k))return true;
+    const c=Math.floor(k/GH),r=k%GH;
+    for(const [dc,dr] of DIRS){
+      const x=c+dc,z=r+dr;if(!inGrid(x,z))continue;
+      const n=key(x,z);if(seen[n]||n===skip)continue;
+      seen[n]=1;if(heroTile(tileAt(x,z)))q.push(n);
+    }
+  }
+  return false;
+}
+// 막혀 있으면 개간 비용 합이 가장 적은 길을 찾아 그 위의 블록만 개간한다 (최대 4칸·골드의 40%).
+function openHeroExit(field) {
+  if(!towerAvailable('clear',G)||heroExit(field))return 0;
+  const goal=exitGoals(field),N=GW*GH,cost=new Float64Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1),done=new Uint8Array(N);
+  const start=key(CORE[0],CORE[1]);cost[start]=0;
+  const stepCost=t=>heroTile(t)?0:isBlock(t.t)&&!t.hellSeal&&!t.tower&&!t.bar?clearCost(t):Infinity;
+  let end=-1;
+  for(;;){
+    let k=-1,best=Infinity;
+    for(let i=0;i<N;i++)if(!done[i]&&cost[i]<best){best=cost[i];k=i;}
+    if(k<0)break;
+    done[k]=1;
+    if(goal.has(k)&&heroTile(tileAt(Math.floor(k/GH),k%GH))){end=k;break;}
+    const c=Math.floor(k/GH),r=k%GH;
+    for(const [dc,dr] of DIRS){
+      const x=c+dc,z=r+dr;if(!inGrid(x,z))continue;
+      const n=key(x,z),w=stepCost(tileAt(x,z));
+      if(done[n]||!Number.isFinite(w))continue;
+      if(best+w<cost[n]){cost[n]=best+w;prev[n]=k;}
+    }
+  }
+  if(end<0)return 0;
+  const blocks=[];
+  for(let k=end;k!==start&&k>=0;k=prev[k]){const c=Math.floor(k/GH),r=k%GH;if(!heroTile(tileAt(c,r)))blocks.push([c,r]);}
+  if(!blocks.length||blocks.length>4||cost[end]>G.gold*.4)return 0;
+  let cleared=0;
+  for(const [c,r] of blocks.reverse()){
+    if(!canBuild(c,r,'clear')||!use('clear',c,r))break;
+    cleared++;
+  }
+  return cleared;
+}
 function use(tool,c,r) {
   const previous=G.tool;
   try { G.tool=tool;return build(c,r); }
@@ -213,6 +267,7 @@ function use(tool,c,r) {
 }
 function tryPlace(field,live,budget,gold,allowed) {
   const rejected=new Set(),party=new Set(),{good,dig,fallback,ctx}=siteOptions(field,live,gold,allowed);
+  const exitOpen=heroExit(field);
   for(const h of G.heroes||[])if(h?.g&&h.dead<=0){
     const [c,r]=toTile(h.g.position.x,h.g.position.z);if(inGrid(c,r))party.add(key(c,r));
   }
@@ -223,6 +278,8 @@ function tryPlace(field,live,budget,gold,allowed) {
       if(budget.probes>=MAX_PROBES||checks>=7)break;
       const {c,r,clear,type,affordable}=site,k=key(c,r);
       if(affordable===unaffordable||rejected.has(k)||party.has(k)||occupied(c,r))continue;
+      // 영웅이 나갈 마지막 길을 타워로 막지 않는다.
+      if(exitOpen&&!heroExit(field,k)){rejected.add(k);continue;}
       if(best&&site.score<best.score-6)break;
       if(!checked.has(k)){budget.probes++;checks++;checked.add(k);}
       const flow=prospect(field,site);
@@ -377,6 +434,8 @@ export function autoBuildStage() {
   if(!G.stage?.id||G.phase!=='build'||G.practice||G.practiceSandbox||G.dungeon||G.coreHp<=0||G.paused||G.navigating||!G.D)return out;
   let field=battlefield(),points=field.flow?.points||[],live=G.towers.filter(liveTower),spend=0;
   if(protectTower(live,null,0)){out.repaired++;spend++;}
+  const opened=openHeroExit(field);
+  if(opened){out.cleared+=opened;field=battlefield();points=field.flow?.points||[];}
   while(out.specialized<MAX_ACTIONS&&selectSpec(live))out.specialized++;
   for(;spend<MAX_ACTIONS;spend++){
     const cash=G.gold-(live.length>=2?cashReserve(live):0);
