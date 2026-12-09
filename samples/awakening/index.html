@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>각성 변신 샘플 · 판타지 디펜스</title>
+<script type="importmap">{"imports":{"three":"../../lib/three.module.js","three/addons/":"../../lib/addons/"}}</script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#05060c;font-family:'Pretendard','Malgun Gothic',system-ui,sans-serif;color:#f2ecff}
+#app{position:fixed;inset:0}#flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:5}
+.panel{position:fixed;z-index:10;background:linear-gradient(160deg,rgba(26,22,52,.82),rgba(10,10,24,.82));border:1px solid rgba(255,214,120,.28);border-radius:14px;backdrop-filter:blur(6px);box-shadow:0 8px 30px rgba(0,0,0,.45)}
+#side{left:18px;top:18px;width:230px;padding:14px}
+#side h1{margin:0 0 2px;font-size:15px;letter-spacing:.5px;color:#ffd970}#side p{margin:0 0 12px;font-size:11.5px;color:#a9a3c8;line-height:1.45}
+.card{display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#fff;cursor:pointer;transition:.15s}
+.card small{display:block;font-size:11px;color:#b8b0da}.card b{font-size:15px;letter-spacing:.3px}
+.card:hover{border-color:rgba(255,214,120,.55);transform:translateX(2px)}.card.on{background:linear-gradient(90deg,rgba(255,196,80,.25),rgba(255,120,200,.08));border-color:#ffd56a;box-shadow:0 0 18px rgba(255,200,90,.25)}
+#info{right:18px;top:18px;width:330px;padding:16px 18px}
+#tag{font-size:11px;letter-spacing:3px;color:#ff9fd2;font-weight:800}#title{margin:2px 0 2px;font-size:30px;font-weight:900;letter-spacing:1px;background:linear-gradient(90deg,#fff3c4,#ffc35a 45%,#ff7ac8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(255,190,90,.35))}
+#who{font-size:12px;color:#c9c1ee;margin-bottom:10px}#desc{font-size:13px;line-height:1.55;color:#e6e0ff;margin:0 0 12px}
+.sk{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;margin-top:6px;line-height:1.45}.sk i{flex:none;font-style:normal;font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:5px;background:#3a3466;color:#ffe7a8}.sk.sp i{background:#7a2a5a;color:#ffd0ee}
+#bar{left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:10px;padding:10px}
+#bar button{min-width:96px;padding:11px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font-size:14px;font-weight:800;cursor:pointer;letter-spacing:.5px;transition:.15s}
+#bar button:hover{transform:translateY(-2px);border-color:#ffd56a}#bar button kbd{font-size:10px;opacity:.6;margin-left:6px}
+#bTrans{background:linear-gradient(135deg,#ffcf5a,#ff7ac0)!important;color:#2a1030!important;border:none!important;box-shadow:0 0 22px rgba(255,170,120,.45)}
+#bSp{background:linear-gradient(135deg,rgba(255,120,200,.35),rgba(120,90,255,.3))!important}
+#bar button.on{border-color:#7fe8ff;box-shadow:0 0 12px rgba(127,232,255,.35)}
+#loading{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:11;font-size:14px;color:#ffe7a8;letter-spacing:2px}.hidden{display:none}
+#hint{position:fixed;left:18px;bottom:18px;z-index:10;font-size:11px;color:#8d87ad}
+</style></head><body>
+<div id="app"></div><div id="flash"></div>
+<div id="side" class="panel"><h1>⚡ 각성 변신 샘플</h1><p>게임에는 아직 넣지 않은 미리보기예요. 형태를 고르면 변신 연출부터 보여 줘요.</p><div id="cards"></div></div>
+<div id="info" class="panel"><div id="tag"></div><div id="title"></div><div id="who"></div><p id="desc"></p>
+  <div class="sk"><i>공격</i><span id="atk"></span></div><div class="sk sp"><i>필살기</i><span id="sp"></span></div></div>
+<div id="bar" class="panel"><button id="bTrans">변신<kbd>T</kbd></button><button id="bAtk">공격<kbd>1</kbd></button><button id="bSp">필살기<kbd>2</kbd></button><button id="bCmp">크기 비교</button><button id="bRot">자동 회전</button></div>
+<div id="loading" class="hidden">모델 불러오는 중…</div>
+<div id="hint">끌어서 회전 · 휠로 확대/축소</div>
+<script type="module" src="./main.js"></script>
+</body></html>

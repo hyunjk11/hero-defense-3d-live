@@ -1,0 +1,215 @@
+// 로즈 각성 — 미래 여전사 (결투가: 트윈 블래스터 · 저격수: 네온 레일건)
+import { THREE, toon, neon, glowMat, GEO, bladeGeo, part, grp, loadHero, attachToBone, stripBoneProp, ease, easeOut, easeIn, backOut, seg, clamp01, TEX } from './common.js';
+
+const PAL = {
+  duel: { main: 0xff3fa4, sub: 0x3ff0ff, armor: 0xf4f5fa, dark: 0x23263a, flame: 0xff6ad0 },
+  thorn: { main: 0xff2050, sub: 0xa8fbff, armor: 0x2a2d3c, dark: 0x14151e, flame: 0xff3a6a },
+};
+
+export async function buildRose(variant, fx) {
+  const P = PAL[variant], duel = variant === 'duel';
+  // 원래 쌍권총은 지우고(손뼈에서 먼 정점 접기) 레이저 무기로 바꿈
+  const hero = await loadHero('gunner_meshy', 2.1, r => { for (const b of ['LeftHand', 'RightHand']) stripBoneProp(r, b, .13); });
+  const root = new THREE.Group(); root.add(hero.holder);
+  const mArmor = toon(P.armor), mDark = toon(P.dark), mMain = neon(P.main), mSub = neon(P.sub);
+  const gear = [], glows = [], flames = [];
+  const add = (bone, pos, rot, y, build, dir) => { const g = new THREE.Group(); build(g); const w = attachToBone(hero, bone, g, { pos, rot, dir }); gear.push({ g, y, w }); return g; };
+
+  // 머리: 헤드셋 + 반투명 바이저
+  add('Head', [0, .3, .02], [0, 0, 0], 1.65, g => {
+    for (const s of [-1, 1]) {
+      part(g, GEO.cyl(.14, .14, .09, 20), mDark, { p: [s * .43, 0, 0], r: [0, 0, Math.PI / 2], ol: .008 });
+      const r = part(g, GEO.tor(.12, .018, 6, 32), mMain, { p: [s * .48, 0, 0], r: [0, Math.PI / 2, 0], ol: 0 }); glows.push(r);
+      part(g, bladeGeo(.07, .42, .03, .5), mArmor, { p: [s * .45, .05, -.05], r: [-.9, 0, s * -.35], ol: .006 });
+      const f = part(g, bladeGeo(.025, .36, .035, .5), mMain, { p: [s * .46, .08, -.05], r: [-.9, 0, s * -.35], ol: 0 }); glows.push(f);
+    }
+    const vis = new THREE.Mesh(new THREE.CylinderGeometry(.46, .46, .13, 32, 1, true, -1.15, 2.3), glowMat(P.main, .38)); vis.position.y = -.04; g.add(vis);
+    const top = part(g, GEO.tor(.465, .01, 4, 48, 2.3), mMain, { p: [0, .025, 0], r: [Math.PI / 2, 0, Math.PI / 2 - 1.15 + Math.PI], ol: 0 }); top.rotation.set(-Math.PI / 2, 0, Math.PI / 2 - 1.15 - 2.3 + 2.3); glows.push(top);
+  });
+  // 어깨 장갑
+  for (const [b, s] of [['LeftArm', 1], ['RightArm', -1]]) add(b, [s * .04, .1, 0], [0, 0, s * -.35], 1.3, g => {
+    part(g, GEO.rbox(.3, .08, .34, .03), mArmor, { ol: .008 });
+    part(g, GEO.rbox(.24, .06, .28, .02), mDark, { p: [s * .03, .05, 0], ol: .006 });
+    const e = part(g, GEO.box(.02, .02, .3), mMain, { p: [s * .15, 0, 0], ol: 0 }); glows.push(e);
+  });
+  // 가슴 장갑 + 코어
+  add('Spine02', [0, .05, .17], [-.15, 0, 0], 1.15, g => {
+    part(g, GEO.rbox(.4, .2, .08, .03), mArmor, { ol: .008 });
+    const c = part(g, GEO.oct(.045), mSub, { p: [0, 0, .05], ol: 0 }); glows.push(c);
+    for (const s of [-1, 1]) { const l = part(g, GEO.box(.13, .015, .02), mMain, { p: [s * .11, -.06, .045], r: [0, 0, s * .4], ol: 0 }); glows.push(l); }
+  });
+  // 등: 제트팩 + 빛의 날개
+  const wingGroups = [];
+  add('Spine02', [0, .08, -.22], [0, 0, 0], 1.2, g => {
+    part(g, GEO.rbox(.36, .4, .16, .05), mDark, { ol: .008 });
+    part(g, GEO.rbox(.28, .3, .06, .03), mArmor, { p: [0, .02, -.09], ol: .006 });
+    const ln = part(g, GEO.box(.03, .26, .02), mMain, { p: [0, .02, -.125], ol: 0 }); glows.push(ln);
+    for (const s of [-1, 1]) {
+      const tg = grp(g, [s * .14, -.2, -.04], [.25, 0, 0]);
+      part(tg, GEO.cyl(.06, .08, .16, 14), mArmor, { ol: .006 });
+      const fl = new THREE.Mesh(GEO.cone(.065, .55, 14), glowMat(P.flame, .8, { map: TEX.fadeUp })); fl.position.y = -.35; fl.rotation.x = Math.PI; tg.add(fl); flames.push(fl);
+      const w = grp(g, [s * .14, .1, -.06]); wingGroups.push({ g: w, s });
+      for (let i = 0; i < 4; i++) {
+        const fg = grp(w, [0, 0, 0], [-.25, s * .5, s * -(.55 + i * .33)]);
+        const L = 1.55 - i * .22, col = i % 2 ? P.sub : P.main;
+        part(fg, bladeGeo(.3, L, .01, .45), glowMat(col, .38), { p: [0, .05, 0], ol: 0 });
+        const e = part(fg, bladeGeo(.05, L * .97, .03, .5), neon(col), { p: [s * -.1, .06, 0], ol: 0 }); glows.push(e);
+        part(fg, GEO.oct(.04), mSub, { p: [0, L + .08, 0], ol: 0 });
+      }
+      part(w, GEO.sph(.07, 12, 10), mSub, { ol: 0 });
+    }
+  });
+  // 허리 홀로그램 고리
+  const hipRing = add('Hips', [0, -.22, -.02], [0, 0, 0], .8, g => {
+    const r = part(g, GEO.tor(.46, .012, 4, 64), mSub, { r: [Math.PI / 2, 0, 0], ol: 0 }); glows.push(r);
+    part(g, GEO.tor(.46, .04, 6, 64), glowMat(P.sub, .14), { r: [Math.PI / 2, 0, 0], ol: 0 });
+    for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; const b = part(g, GEO.box(.06, .06, .06), mMain, { p: [Math.cos(a) * .46, 0, Math.sin(a) * .46], ol: 0 }); glows.push(b); }
+  });
+  // 정강이 · 발 부스터
+  for (const [b, s] of [['LeftLeg', 1], ['RightLeg', -1]]) add(b, [0, -.15, .07], [0, 0, 0], .35, g => {
+    part(g, GEO.rbox(.15, .24, .07, .02), mArmor, { ol: .008 });
+    const e = part(g, GEO.box(.02, .18, .02), mMain, { p: [0, 0, .04], ol: 0 }); glows.push(e);
+  });
+  for (const b of ['LeftFoot', 'RightFoot']) add(b, [0, -.1, -.02], [0, 0, 0], .1, g => {
+    const d = part(g, GEO.cyl(.09, .09, .02, 18), mSub, { ol: 0 }); glows.push(d);
+    const f = new THREE.Mesh(GEO.cone(.09, .3, 14), glowMat(P.sub, .6, { map: TEX.fadeUp })); f.position.y = -.16; f.rotation.x = Math.PI; g.add(f); flames.push(f);
+  });
+
+  // ---------- 무기 ----------
+  const muzzles = [];
+  if (duel) {
+    // 쉬는 자세에서 권총이 가리키던 방향 (손뼈 → 총구) 그대로
+    for (const [b, s, d] of [['LeftHand', 1, [.33, .41, .15]], ['RightHand', -1, [-.31, .45, .14]]]) add(b, [0, 0, 0], [0, 0, 0], 1.1, g => {
+      part(g, GEO.rbox(.11, .2, .14, .03), mDark, { p: [0, -.06, .02], ol: .008 });
+      part(g, GEO.rbox(.15, .16, .46, .04), mArmor, { p: [0, .04, .2], ol: .008 });
+      part(g, GEO.rbox(.1, .07, .36, .02), mDark, { p: [0, .14, .18], ol: .006 });
+      part(g, GEO.rbox(.17, .05, .2, .02), mDark, { p: [0, -.02, .32], ol: .006 });
+      const ln = part(g, GEO.box(.02, .02, .4), mMain, { p: [s * .08, .05, .2], ol: 0 }); glows.push(ln);
+      part(g, GEO.cyl(.04, .04, .34, 12), mDark, { p: [0, .04, .52], r: [Math.PI / 2, 0, 0], ol: .006 });
+      for (let i = 0; i < 3; i++) { const c = part(g, GEO.tor(.058, .014, 6, 20), i % 2 ? mSub : mMain, { p: [0, .04, .42 + i * .09], ol: 0 }); glows.push(c); }
+      const m = grp(g, [0, .04, .72]); muzzles.push(m);
+      part(m, GEO.plane(.4, .4), glowMat(P.main, .7, { map: TEX.dot }), { ol: 0 });
+    }, d);
+  } else {
+    add('Spine02', [-.5, .5, -.1], [0, .04, -.2], 1.6, g => {
+      part(g, GEO.rbox(.22, .22, .5, .05), mDark, { p: [0, 0, -.15], ol: .008 });
+      part(g, GEO.rbox(.16, .12, .36, .03), mArmor, { p: [0, .13, -.12], ol: .006 });
+      for (const x of [-.07, .07]) part(g, GEO.box(.04, .05, 1.55), mArmor, { p: [x, 0, .62], ol: .006 });
+      const core = part(g, GEO.box(.025, .025, 1.45), mMain, { p: [0, 0, .62], ol: 0 }); glows.push(core);
+      part(g, GEO.plane(.16, 1.5), glowMat(P.main, .35, { map: TEX.beam }), { p: [0, 0, .62], r: [Math.PI / 2, 0, 0], ol: 0 });
+      for (let i = 0; i < 4; i++) { const c = part(g, GEO.tor(.1, .016, 6, 24), i % 2 ? mSub : mMain, { p: [0, 0, .25 + i * .3], ol: 0 }); glows.push(c); }
+      const m = grp(g, [0, 0, 1.42]); muzzles.push(m);
+      part(m, GEO.plane(.3, .3), glowMat(P.main, .5, { map: TEX.dot }), { ol: 0 });
+    });
+  }
+  // 드론
+  const drones = [];
+  for (let i = 0; i < (duel ? 3 : 2); i++) {
+    const d = new THREE.Group(); root.add(d);
+    part(d, GEO.oct(.14), mDark, { s: [1, .55, 1], ol: .01 });
+    const r = part(d, GEO.tor(.19, .02, 6, 32), mMain, { r: [Math.PI / 2, 0, 0], ol: 0 }); glows.push(r);
+    const eye = part(d, GEO.sph(.045, 10, 8), mSub, { p: [0, 0, .12], ol: 0 }); glows.push(eye);
+    part(d, GEO.plane(.6, .6), glowMat(P.main, .35, { map: TEX.dot }), { ol: 0 });
+    drones.push({ g: d, a: i / (duel ? 3 : 2) * Math.PI * 2, eye });
+  }
+  // 발밑 오라
+  const aura = part(root, GEO.ring(1.05, 1.12, 96), glowMat(P.main, .7), { r: [-Math.PI / 2, 0, 0], p: [0, .03, 0], ol: 0 });
+  const auraDisc = part(root, GEO.plane(3, 3), glowMat(P.main, .22, { map: TEX.dot }), { r: [-Math.PI / 2, 0, 0], p: [0, .02, 0], ol: 0 });
+
+  // ---------- 애니메이션 ----------
+  const { mixer, clips } = hero, A = {};
+  const sub = THREE.AnimationUtils.subclip(clips.Shoot, 'ShootLoop', 33, 81, 30);
+  const act = (c, loop = true) => { const a = mixer.clipAction(c); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce); a.clampWhenFinished = !loop; return a; };
+  A.idle = act(clips.Idle); A.shoot = act(sub); A.charged = act(clips.ShootCharged, false); A.flourish = act(clips.Flourish, false);
+  let cur = A.idle; cur.play();
+  const to = (a, f = .18) => { if (a === cur) { a.reset().play(); return; } a.reset().play(); cur.crossFadeTo(a, f, false); cur = a; };
+
+  const wp = (o, v = new THREE.Vector3()) => o.getWorldPosition(v);
+  const fwd = () => new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion);
+  const ahead = (d, y = 1.2) => wp(root).add(fwd().multiplyScalar(d)).setY(y);
+  let state = null, time = 0, lit = 1, hover = 0, transform = null;
+  const fireBolt = (from, to, col) => fx.bolt(from, to, col, { onHit: p => { fx.sparks(p, col, { n: 10, speed: 4, up: 2, dur: .4, size: .15 }); fx.disc(p.clone().setY(0), col, { r: .7, dur: .25 }); } });
+
+  function play(name) {
+    if (name === 'attack') {
+      if (duel) { to(A.shoot); state = { name, t: 0, dur: 1.4, next: 0, k: 0 }; }
+      else state = { name, t: 0, dur: 1.5, fired: false };
+    } else if (name === 'special') {
+      if (duel) { to(A.charged); state = { name, t: 0, dur: Math.min(3.2, clips.ShootCharged.duration + .2), next: 0, k: 0 }; }
+      else state = { name, t: 0, dur: 3.6, fired: false };
+    }
+  }
+  function startTransform() {
+    transform = { t: 0 }; state = null; lit = 0; to(A.flourish);
+    for (const g of gear) { g.g.scale.setScalar(0.0001); g.done = false; }
+    for (const d of drones) d.g.visible = false;
+    const ring = new THREE.Mesh(GEO.tor(.85, .03, 6, 64), glowMat(P.sub, .9)); ring.rotation.x = Math.PI / 2; ring.userData.keepGeo = true;
+    const ring2 = new THREE.Mesh(GEO.ring(.6, .95, 64), glowMat(P.main, .35)); ring2.rotation.x = -Math.PI / 2; ring2.userData.keepGeo = true;
+    const grpR = new THREE.Group(); grpR.add(ring, ring2);
+    fx.add(grpR, 1.5, k => { const y = .05 + easeOut(k) * 2.1; grpR.position.copy(wp(root)).setY(y); ring.material.opacity = .9 * (1 - k * k); ring2.material.opacity = .35 * (1 - k); transform.scanY = y; });
+    fx.pillar(wp(root), P.main, { r: .9, h: 6, dur: 1.4, op: .45 });
+  }
+
+  function update(dt) {
+    time += dt; mixer.update(dt);
+    const p = wp(root);
+    // 공중 부양 (필살기)
+    const hv = state?.name === 'special' && !duel ? Math.sin(Math.PI * seg(state.t, 0, state.dur)) * .5 : 0;
+    hover += (hv - hover) * Math.min(1, dt * 6); hero.holder.position.y = hover + Math.sin(time * 2) * .015;
+    if (state) {
+      state.t += dt; const t = state.t;
+      if (state.name === 'attack' && duel) {
+        state.next -= dt;
+        if (state.next <= 0 && t < 1.25) { state.next = .1; const m = muzzles[state.k++ % 2]; const from = wp(m); const tgt = ahead(9 + Math.random() * 3, .6 + Math.random() * 1.2); tgt.x += (Math.random() - .5) * 2.2; fireBolt(from, tgt, state.k % 2 ? P.main : P.sub); }
+        if (Math.floor(t * 4) !== Math.floor((t - dt) * 4) && t < 1.2) for (const d of drones) fx.beam(wp(d.g), ahead(10, .5).add(new THREE.Vector3((Math.random() - .5) * 3, 0, 0)), P.sub, { w: .03, dur: .15 });
+      } else if (state.name === 'special' && duel) {
+        state.next -= dt;
+        if (state.next <= 0 && t > .2 && t < state.dur - .4) { state.next = .045; const m = muzzles[state.k++ % 2], from = wp(m), a = Math.random() * Math.PI * 2, r = 6 + Math.random() * 5; fireBolt(from, p.clone().add(new THREE.Vector3(Math.cos(a) * r, .3 + Math.random(), Math.sin(a) * r)), state.k % 3 ? P.main : P.sub); }
+        if (t > state.dur - .45 && !state.burst) { state.burst = true; fx.ring(p, P.main, { r1: 9, dur: .7, w: .5 }); fx.ring(p, P.sub, { r1: 6, dur: .55 }); fx.flash('#ffd0ec', .45, .35); fx.shake(.5); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; fx.beam(p.clone().setY(1.2), p.clone().add(new THREE.Vector3(Math.cos(a) * 12, .4, Math.sin(a) * 12)), i % 2 ? P.main : P.sub, { w: .12, dur: .35 }); } }
+      } else if (state.name === 'attack') { // 저격: 충전 → 레일건
+        const m = muzzles[0];
+        if (t < .05 && !state.cv) { state.cv = true; fx.converge(() => wp(m), P.main, { n: 40, r: 1.6, dur: .7, size: .14 }); }
+        if (t >= .7 && !state.fired) { state.fired = true; const a = wp(m), b = a.clone().add(fwd().multiplyScalar(26)).setY(.8); fx.beam(a, b, P.main, { w: .22, dur: .45 }); fx.ring(a, P.sub, { r0: .1, r1: 1.4, dur: .3, y: a.y }); fx.sparks(b, P.main, { n: 40, speed: 7 }); fx.ring(b, P.main, { r1: 3, dur: .5 }); fx.shake(.35); hero.holder.position.z = -.18; }
+      } else if (state.name === 'special') { // 오버차지 레일캐논
+        const m = muzzles[0];
+        if (!state.rings) { state.rings = []; fx.converge(() => wp(m), P.main, { n: 90, r: 3, dur: 1.6, size: .2 }); for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(GEO.tor(.35 + i * .12, .025, 6, 48), glowMat(i % 2 ? P.sub : P.main, .9)); r.userData.keepGeo = true; const i0 = i; fx.add(r, 2.0, k => { const a = wp(m), f = fwd(); r.position.copy(a).addScaledVector(f, .5 + i0 * .55); r.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), f); r.rotateZ(time * (i0 % 2 ? -6 : 6)); r.scale.setScalar(easeOut(clamp01(k * 3 - i0 * .3)) * (1 + .15 * Math.sin(time * 20))); r.material.opacity = k < .85 ? .9 : (1 - k) / .15 * .9; }); state.rings.push(r); } }
+        if (t >= 1.75 && !state.fired) {
+          state.fired = true; const a = wp(m), b = a.clone().add(fwd().multiplyScalar(30)).setY(.6);
+          fx.flash('#ffc0d0', .8, .5); fx.shake(1.0); fx.beam(a, b, P.main, { w: .75, dur: 1.1, core: .4 }); fx.beam(a, b, P.sub, { w: .25, dur: 1.2, core: .5 });
+          for (let i = 0; i < 4; i++) setTimeout(() => fx.ring(a.clone().lerp(b, .2 + i * .2), P.main, { r1: 2.5, dur: .5, y: .1 }), i * 70);
+          fx.scar(p.clone().add(fwd().multiplyScalar(2)), p.clone().add(fwd().multiplyScalar(30)), P.main, { w: 1.2, dur: 2 });
+          fx.sparks(b, P.main, { n: 120, speed: 12, up: 6, size: .3, dur: 1.4 }); fx.ring(b, P.main, { r1: 7, dur: .8, w: .6 }); fx.pillar(b, P.main, { r: 1.6, h: 10, dur: .9 });
+        }
+        if (state.fired && t < 2.8) hero.holder.position.z = -.25 * (1 - seg(t, 1.75, 2.8));
+      }
+      if (t >= state.dur) { if (state.name !== 'attack' || duel) to(A.idle, .3); state = null; }
+    }
+    hero.holder.position.z *= Math.pow(.02, dt);
+    if (!state && cur !== A.idle && !transform && !cur.isRunning()) to(A.idle, .3);
+    // 변신: 스캔 고리가 지나가는 높이부터 장비가 생김
+    if (transform) {
+      transform.t += dt; const tt = transform.t;
+      for (const g of gear) { if (!g.done && (transform.scanY ?? 0) >= g.y * .95) { g.done = true; g.born = tt; const q = wp(g.g); fx.sparks(q, P.sub, { n: 8, speed: 2, up: 1, dur: .35, size: .1 }); } if (g.done) g.g.scale.setScalar(Math.max(.0001, backOut(seg(tt, g.born, g.born + .3)))); }
+      for (const d of drones) d.g.visible = tt > 1.6;
+      lit = easeOut(seg(tt, 1.4, 2.1));
+      if (tt > 2.1 && !transform.boom) { transform.boom = true; for (const g of gear) g.g.scale.setScalar(1); fx.flash('#ffe0f4', .55, .4); fx.ring(p, P.main, { r1: 5, dur: .6 }); fx.pillar(p, P.main, { r: 1.2, h: 8, dur: .7, op: .6 }); fx.shake(.4); }
+      if (tt > 2.6) { transform = null; to(A.idle, .4); }
+    }
+    // 날개 · 드론 · 빛
+    const spread = state?.name === 'special' ? .25 : .06 * Math.sin(time * 2.2);
+    for (const w of wingGroups) { w.g.rotation.z = w.s * -spread; w.g.scale.setScalar(lit < 1 ? Math.max(.0001, lit) : 1); }
+    const R = duel ? .95 : .85;
+    drones.forEach((d, i) => {
+      const fast = state ? 2.6 : .9, a = d.a + time * fast, y = 1.85 + Math.sin(time * 2 + i) * .1 + hover;
+      let pos = p.clone().add(new THREE.Vector3(Math.cos(a) * R, y, Math.sin(a) * R * .7 - .25));
+      if (transform) { const k = easeOut(seg(transform.t, 1.6 + i * .12, 2.3 + i * .12)); pos.lerp(p.clone().add(new THREE.Vector3(Math.cos(a) * 6, 4, Math.sin(a) * 6)), 1 - k); }
+      d.g.position.copy(pos); d.g.lookAt(p.clone().add(fwd().multiplyScalar(8)).setY(.8));
+    });
+    hipRing.rotation.y += dt * 1.5;
+    for (const f of flames) f.scale.set(1, (.7 + .3 * Math.random()) * (state ? 1.5 : 1) * lit, 1);
+    for (const g of glows) g.visible = lit > .05;
+    aura.rotation.z += dt * .6; aura.material.opacity = .7 * lit; auraDisc.material.opacity = (.18 + .06 * Math.sin(time * 4)) * lit;
+    for (const m of muzzles) m.children.forEach(c => { c.material.opacity = (state ? .9 : .45) * lit; });
+  }
+  return { root, update, play, assemble: startTransform, height: 2.4, center: 1.2, name: duel ? '트윈 블래스터' : '네온 레일건', color: P.main, busy: () => !!(state || transform) };
+}
