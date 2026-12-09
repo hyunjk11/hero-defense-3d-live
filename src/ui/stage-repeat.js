@@ -58,6 +58,7 @@ export function activateStageRepeat(id) {
   const status=document.createElement('span');status.setAttribute('role','status');status.textContent='자동 진행 중';
   control.appendChild(status);control.appendChild(stop);
   $('hud').appendChild(control);
+  G.repeatAuto = true; if (!G.paused) G.setSpeed?.(3); // 자동 진행은 ×3 으로 시작 (F 키·배속 버튼으로 ×1/×2/×3)
   return true;
 }
 export function stageManualOverride() {
@@ -67,6 +68,7 @@ export function stageManualOverride() {
 export const hasStageRepeat = () => !!loop;
 export function stopStageRepeat() {
   if(loop)clearStageAutoCombat();
+  if(G.repeatAuto){G.repeatAuto=false;if(G.speed>2)G.setSpeed?.(2);}
   loop=null;stop?.remove();stop=null;control?.remove();control=null;
 }
 export function updateStageRepeat(dt,clearBonus) {

@@ -172,6 +172,7 @@
 | `renderer` | main.js | 12 | main.js 가 노출하는 값/함수 |
 | `repairAll` | main.js | 0 | main.js 가 노출하는 값/함수 |
 | `repairTower` | main.js | 2 | main.js 가 노출하는 값/함수 |
+| `repeatAuto` | ui/stage-repeat.js | 0 |  |
 | `research` | core/state.js · dungeon/run.js · ui/flow.js | 5 | 기본 상태 (state.js 초기값) |
 | `ROSTER` | main.js | 0 | main.js 가 노출하는 값/함수 |
 | `ROSTERS` | main.js | 3 | main.js 가 노출하는 값/함수 |

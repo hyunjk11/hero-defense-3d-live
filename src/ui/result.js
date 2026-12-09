@@ -22,6 +22,7 @@ export function initResult(h) { H = h; }
 export function equipLine(eq) { const e = Object.entries(eq || {}).sort((a, b) => b[1] - a[1]); if (!e.length) return ''; return '⚔ 장비 · ' + e.slice(0, 3).map(([k, v]) => `${E.STAT[k]} +${v}%`).join(' · ') + (e.length > 3 ? ` 외 ${e.length - 3}개` : ''); }
 G.onStageClear = () => {
   if (G.practice || new URLSearchParams(location.search).get('practice') === '1') return;
+  repeatChain = Repeat.hasStageRepeat(); // 자동 진행으로 깬 판 → 결과 화면에서 자동으로 이어서 반복
   Repeat.stopStageRepeat();
   if(STAGE?.hard){hardClear();return;}
   if(directGearEnabled()){void directReturn('clear');return;}
@@ -41,6 +42,31 @@ function normalClearActions(pending){
   retry.onclick=()=>H.departStage(STAGE.id);
   next.hidden=!nx;next.title=nx?`${ST.stageNo(nx)} ${ST.getStage(nx)?.n||''}`:'';
   next.onclick=()=>{if(nx)H.departStage(nx);};
+  if(!pending)chainRepeat(retry,town,next);
+}
+// ---- 자동 진행 연속 반복 (2026-12-09) ----
+// 예전: 자동 진행은 한 판만 돌고 끝 → 매번 마을 → 지도 → 자동 진행을 다시 눌러야 했음.
+// 이제: 자동 진행으로 클리어하면 결과 화면에서 5초 뒤 같은 스테이지를 자동 진행으로 다시 출정.
+// 다른 버튼(마을·다음·멈춤)을 누르거나 상자함이 차거나 저장이 밀리면 멈춘다.
+let repeatChain=false,chainTimer=0,chainLeft=0;
+const CHAIN_DELAY=5;
+function stopChain(retry){if(chainTimer>0)clearInterval(chainTimer);chainTimer=-1;repeatChain=false;$('scStopAuto')?.remove();
+  if(retry?.isConnected){retry.textContent='↻ 재도전';retry.title='같은 스테이지 다시';retry.onclick=()=>H.departStage(STAGE.id);}}
+function chainRepeat(retry,town,next){
+  if(!repeatChain||chainTimer<0||!retry)return;
+  const id=STAGE.id,label=()=>{retry.textContent=`⏩ 자동 진행 계속 (${chainLeft})`;};
+  const fire=async()=>{if(chainTimer>0)clearInterval(chainTimer);chainTimer=-1;repeatChain=false;$('scStopAuto')?.remove();
+    if(!Repeat.repeatAvailable(id)){stopChain(retry);const r=$('directReward');if(r)r.insertAdjacentHTML('beforeend','<br><span class="scAutoWhy">자동 진행을 이어갈 수 없어요 (상자 보관함이 가득 찼거나 저장 중이에요)</span>');return;}
+    retry.disabled=true;retry.textContent='⏩ 출정 중…';
+    if(!await H.departStage(id,true)&&retry.isConnected){retry.disabled=false;stopChain(retry);}};
+  retry.title='같은 스테이지를 자동 진행으로 바로 다시';retry.onclick=()=>fire();
+  const t0=town.onclick,n0=next.onclick;town.onclick=()=>{stopChain(retry);t0?.();};next.onclick=()=>{stopChain(retry);n0?.();};
+  if(!$('scStopAuto')){const b=document.createElement('button');b.id='scStopAuto';b.className='gbtn';b.textContent='⏸ 자동 멈춤';b.title='이번 판에서 자동 반복을 멈춰요';
+    b.onclick=()=>{Snd.play('ui');stopChain(retry);};retry.after(b);}
+  if(chainTimer>0){label();return;} // 저장 완료로 다시 불려도 카운트다운은 한 번만
+  chainLeft=CHAIN_DELAY;label();
+  chainTimer=setInterval(()=>{if(!retry.isConnected||G.phase!=='over'){clearInterval(chainTimer);chainTimer=-1;return;}
+    if(--chainLeft<=0)fire();else label();},1000);
 }
 function renderNormalClear({got=0,loot=[],info={souls:0,unlocked:[]},stars,pending=false,hard=false}){
   Snd.setMusic('none'); Snd.play('victory', { force: true, exact: true });
@@ -69,6 +95,7 @@ const sumKills = () => Object.values(G.stats.kills || {}).reduce((a, b) => a + b
 // 판 종료(패배/귀환) → 보상 저장 후 마을로
 export function onRunEnd(reason) {
   if (G.practice || new URLSearchParams(location.search).get('practice') === '1') return;
+  if (reason !== 'clear') repeatChain = false; // 패배·귀환이면 반복을 멈춘다
   Repeat.stopStageRepeat();
   if(STAGE?.hard){hardEnd(reason);return;}
   if(directGearEnabled()){void directReturn(reason);return;}
@@ -142,7 +169,7 @@ ${HELL_MATERIAL.name} +${reward.hellMaterial}${reward.skin?' · 균열 포탑 �
 HG.onGrowth(refreshRunXP);
 
 function hardClear(){
-  if(G.runSaved)return;G.runSaved=true;G.phase='over';const stars=ST.starsFor(G.coreHp,G.coreMax);
+  if(G.runSaved)return;G.runSaved=true;G.phase='over';const stars=STAGE?.inferno?infernoStars(G.xpRun?.heat??heatOf(G.pacts),true):ST.starsFor(G.coreHp,G.coreMax);
   G.xpPendingWrite=HG.checkpoint(G.xpRun,G.completedWaves||0,true,true,stars,sumKills(),G.runBossKills||[]);
   renderNormalClear({stars,hard:true});
 
