@@ -9,7 +9,7 @@ import { getStage, stars } from '../data/stages.js';
 import { autoBuildStage, autoMaintainStageTowers } from './stage-auto-build.js';
 import { runStageAutoCombat, clearStageAutoCombat } from './stage-auto-combat.js';
 import { repeatHandoff, REPEAT_QUERY } from '../core/stage-repeat.js';
-let loop=null, stop=null, control=null, manualRun=null, speedTag=null;
+let loop=null, stop=null, control=null, manualRun=null, speedTag=null, once=null, statusText=null;
 const auth = () => !!Acc.A.user?.id && Acc.ready() && Acc.A.sb?.serverEconomy === true && directGearEnabled();
 const actor = () => Acc.A.user?.id;
 const disk = () => repeatHandoff(globalThis.sessionStorage);
@@ -54,14 +54,19 @@ export function activateStageRepeat(id) {
     }
     stopStageRepeat();
   };
+  // 반복 중지: 이번 판은 끝까지 자동으로 하고, 다음 판으로 이어서 반복하지 않음 (다시 누르면 반복 재개)
+  once=document.createElement('button');once.id='repeatOnce';once.type='button';once.className='gbtn sm';
+  once.onpointerdown=e=>e.stopPropagation();
+  once.onclick=e=>{e.stopPropagation();if(loop!==opened)return;loop.last=!loop.last;showRepeatOnce();};
   control=document.createElement('div');control.id='repeatControl';
-  const status=document.createElement('span');status.setAttribute('role','status');status.textContent='자동 진행 중';
+  const status=document.createElement('span');status.setAttribute('role','status');
+  statusText=document.createTextNode('자동 진행 중');status.appendChild(statusText);
   speedTag=document.createElement('b');speedTag.className='repeatSpeed';speedTag.title='배속 (F 키·배속 버튼)';
   status.appendChild(speedTag);
-  control.appendChild(status);control.appendChild(stop);
+  control.appendChild(status);control.appendChild(once);control.appendChild(stop);
   $('hud').appendChild(control);
   G.repeatAuto = true; if (!G.paused) G.setSpeed?.(3); // 자동 진행은 ×3 으로 시작 (F 키·배속 버튼으로 ×1/×2/×3/×4)
-  showRepeatSpeed();
+  showRepeatSpeed();showRepeatOnce();
   return true;
 }
 export function stageManualOverride() {
@@ -69,6 +74,16 @@ export function stageManualOverride() {
     Acc.sessionId()===manualRun.session&&G.xpRun?.token===manualRun.token&&G.stage?.id===manualRun.stage;
 }
 export const hasStageRepeat = () => !!loop;
+// 판을 깼을 때 다음 판으로 이어서 반복할지 ('반복 중지'를 눌렀으면 이번 판까지만)
+export const repeatContinues = () => !!loop && !loop.last;
+function showRepeatOnce(){
+  if(!once||!loop)return;const last=!!loop.last;
+  once.textContent=last?'반복 재개':'반복 중지';
+  once.title=last?'이번 판이 끝나면 다시 같은 스테이지를 자동으로 반복':'이번 판은 끝까지 자동으로 하고, 다음 판은 반복하지 않음';
+  once.setAttribute('aria-pressed',String(last));
+  if(statusText)statusText.textContent=last?'이번 판까지만 자동':'자동 진행 중';
+  control?.classList.toggle('repeatLast',last);
+}
 // 배지 '자동 진행 중 ×3' — 배속이 바뀔 때만 글자를 고친다
 function showRepeatSpeed(){
   if(!speedTag)return;const v='×'+(G.speed||1);
@@ -77,7 +92,7 @@ function showRepeatSpeed(){
 export function stopStageRepeat() {
   if(loop)clearStageAutoCombat();
   if(G.repeatAuto){G.repeatAuto=false;if(G.speed>2)G.setSpeed?.(2);}
-  loop=null;stop?.remove();stop=null;control?.remove();control=null;speedTag=null;
+  loop=null;stop?.remove();stop=null;once?.remove();once=null;control?.remove();control=null;speedTag=null;statusText=null;
 }
 export function updateStageRepeat(dt,clearBonus) {
   const l=loop;if(!l)return false;

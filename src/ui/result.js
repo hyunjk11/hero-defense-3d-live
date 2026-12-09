@@ -22,7 +22,7 @@ export function initResult(h) { H = h; }
 export function equipLine(eq) { const e = Object.entries(eq || {}).sort((a, b) => b[1] - a[1]); if (!e.length) return ''; return '⚔ 장비 · ' + e.slice(0, 3).map(([k, v]) => `${E.STAT[k]} +${v}%`).join(' · ') + (e.length > 3 ? ` 외 ${e.length - 3}개` : ''); }
 G.onStageClear = () => {
   if (G.practice || new URLSearchParams(location.search).get('practice') === '1') return;
-  repeatChain = Repeat.hasStageRepeat(); // 자동 진행으로 깬 판 → 결과 화면에서 자동으로 이어서 반복
+  repeatChain = Repeat.repeatContinues(); // 자동 진행으로 깬 판 → 결과 화면에서 자동으로 이어서 반복 ('반복 중지'를 눌렀으면 멈춤)
   Repeat.stopStageRepeat();
   if(STAGE?.hard){hardClear();return;}
   if(directGearEnabled()){void directReturn('clear');return;}
