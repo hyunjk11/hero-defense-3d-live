@@ -14,6 +14,7 @@ import { makeArrow, shoot } from '../combat/projectiles.js';
 import { hurt } from '../monsters/enemy.js';
 import { banner } from '../ui/hud.js';
 import { hero, stat } from './hero.js';
+import { makeSpinFx, startSpinFx, spinBurst } from '../render/spin-fx.js';
 import { gunSkill, ricochet, bloom, muzzle, flash, petals, tracer } from './gunner.js';
 
 const FX = heroFx(); // 만든 영웅 문맥으로 실행 (파티)
@@ -142,8 +143,8 @@ export function advSkill(tgt, mul, base) { const A = hero.adv, k = A && A.skill;
     hero.sanct.scale.setScalar(qr); hero.sanct.visible = true; ringFx(hp, 4.2, 0xffe9a0, .5); emit(PB, hp.x, 1, hp.z, 20, 0xfff0b0, 4, .8, -2, 2); Snd.play('levelUp', { pos: hp, vol: .5, force: true }); Snd.play('magic', { pos: hp, rate: .7 }); return true; }
   if (k === 'bloodspin') { // 피의 회오리: 4초 · 반경 +20% · 이동 +30%
     hero.spinT = 4*qd; hero.spinR = 3.6 * 1.2; hero.spinSpd = 1.3; hero.spinCol = ['#ff6a6a', 0xff3a3a]; banner('피의 회오리!', A.c, 900); play(hero.ch, '2H_Melee_Attack_Spinning', { speed: 1.4 });
-    if (!hero.swirl) { hero.swirl = new THREE.Mesh(new THREE.TorusGeometry(2.8, .25, 8, 40), ADD(0xff2a3a, .6)); hero.swirl.rotation.x = Math.PI / 2; hero.swirl.position.y = 1.2; hero.swirl.scale.setScalar(1.2); hero.g.add(hero.swirl); }
-    hero.swirl.visible = true; hero.spinTick = 0; Snd.whoosh(hp, .6, 300, 1400, .6); for (let j = 0; j < 6; j++) Snd.play('sword', { pos: hp, delay: j * .3, force: true, rate: 1.2 }); return true; }
+    if (!hero.swirl) { hero.swirl = makeSpinFx(0xe0102a, hero.spinR); hero.g.add(hero.swirl); }
+    startSpinFx(hero.swirl); hero.spinTick = 0; spinBurst(hp, hero.spinR, 0xff3a4a); Snd.whoosh(hp, .6, 300, 1400, .6); for (let j = 0; j < 6; j++) Snd.play('sword', { pos: hp, delay: j * .3, force: true, rate: 1.2 }); return true; }
   if (k === 'rose+') { gunSkill(mul, base, 1.4, 1.4 / 1.3); banner('로즈 피니시+!', A.c, 1000); return true; } // 지속 +40% · 탄 수 +30%
   if (k === 'pierceshot') return pierceShot(tgt, mul, base); // 관통 저격: 0.6초 조준 → 직선 600% 관통
   return false;

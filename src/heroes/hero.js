@@ -23,6 +23,7 @@ import { G, later, asSkill } from '../core/state.js';
 import { newMeter, meterTaken } from '../combat/meter.js';
 import { cam, scene } from '../render/scene.js';
 import { P, emit, ringFx } from '../render/vfx.js';
+import { tickSpinFx } from '../render/spin-fx.js';
 import { hpBar } from '../render/hpbars.js';
 import { flashMats, makeHeroModel, play } from '../render/characters.js';
 import { tileAt } from '../world/terrain.js';
@@ -190,8 +191,8 @@ function updHero(dt) {
         if (h.ch.hitAt) hitD = h.ch.hitAt / spd; } // Meshy 전사: 칼 휘두름 정점에 타격
       const t0 = tgt; later(hitD, () => { if (!t0.dead && hero.dead <= 0 && !practiceRest(hero)) { attack(t0); if (hero.lsk) legendProc(t0); } }); } }
   if (h.spinT > 0) { h.spinT -= dt; h.spinTick -= dt; h.g.rotation.y += dt * 9;
-    if (h.spinTick <= 0) { h.spinTick = .25; G.mK = 1; aoe(h.g.position, h.spinR || 3.6, stat.dmg(h.skillFocus) * 1.3 * stat.skillMul(h.skillFocus)*(h.treeMods?.qMul||1), h.spinCol ? h.spinCol[0] : '#ffb07a', { groundOnly: true }); G.mK = 0; emit(P, h.g.position.x, 1.2, h.g.position.z, 20, h.spinCol ? h.spinCol[1] : 0xffa04a, 7, .4, 0, 4); }
-    h.swirl.rotation.z += dt * 15; if (h.spinT <= 0) { h.swirl.visible = false; play(h.ch, 'Idle'); } }
+    if (h.spinTick <= 0) { h.spinTick = .25; G.mK = 1; aoe(h.g.position, h.spinR || 3.6, stat.dmg(h.skillFocus) * 1.3 * stat.skillMul(h.skillFocus)*(h.treeMods?.qMul||1), h.spinCol ? h.spinCol[0] : '#ffb07a', { groundOnly: true }); G.mK = 0; emit(P, h.g.position.x, 1.2, h.g.position.z, 20, h.spinCol ? h.spinCol[1] : 0xffa04a, 7, .4, 0, 4); if ((h.spinN = (h.spinN || 0) + 1) % 2) ringFx(h.g.position, (h.spinR || 3.6) * .95, h.spinCol ? h.spinCol[1] : 0xffa04a, .3); }
+    tickSpinFx(h.swirl, dt, h.spinT); if (h.spinT <= 0) { h.swirl.visible = false; play(h.ch, 'Idle'); const p = h.g.position, c = h.spinCol ? h.spinCol[1] : 0xffa04a; ringFx(p, (h.spinR || 3.6) * 1.25, c, .4); emit(P, p.x, .6, p.z, 30, c, 8, .45, -8, 2); } } // 끝맺음 충격파 (연출만)
   else { let d = h.face - h.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); h.g.rotation.y += d * Math.min(1, dt * 14); }
   if (h.cls === 'gunner' && h.eCastT > 0) play(h.ch, moving ? 'ShootWalk' : 'ShootStand', { speed: moving ? 1.3 : 1, fade: .12 });
   else if (h.eCastT > 0) { /* Preserve E cast clip; movement above is unchanged. */ }

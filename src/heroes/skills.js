@@ -8,6 +8,7 @@ import { G, later, asSkill } from '../core/state.js';
 import { scene } from '../render/scene.js';
 import { glow } from '../render/toon.js';
 import { ringFx } from '../render/vfx.js';
+import { makeSpinFx, startSpinFx, spinBurst } from '../render/spin-fx.js';
 import { play } from '../render/characters.js';
 import { makeArrow } from '../combat/projectiles.js';
 import { hero, stat } from './hero.js';
@@ -49,8 +50,8 @@ function castSkill0(at) { // at: 목표 지점(Vector3, 던전 AI). 없으면(�
   } else if (hero.cls === 'gunner') { gunSkill(mul, base);
   } else {
     hero.spinT = 2.5; banner('회오리 베기!', '#ffaa7a', 900); play(hero.ch, '2H_Melee_Attack_Spinning', { speed: 1.3 });
-    if (!hero.swirl) { hero.swirl = new THREE.Mesh(new THREE.TorusGeometry(2.8, .25, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffa04a, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); hero.swirl.rotation.x = Math.PI / 2; hero.swirl.position.y = 1.2; hero.g.add(hero.swirl); }
-    hero.swirl.visible = true; hero.spinTick = 0;
+    if (!hero.swirl) { hero.swirl = makeSpinFx(0xff7a1a, hero.spinR || 3.6); hero.g.add(hero.swirl); } // 칼날 궤적 3겹 + 타격 반경 원 (render/spin-fx.js)
+    startSpinFx(hero.swirl); hero.spinTick = 0; spinBurst(hp, hero.spinR || 3.6, 0xffb05a);
   }
   if (hero.cls === 'archer') { Snd.play('draw', { pos: hp }); Snd.whoosh(tgt, .9, 300, 3000, .35); for (let k = 1; k < 7; k++) Snd.play('arrow', { pos: tgt, delay: k * .12, force: true, vol: .7 }); }
   else if (hero.cls === 'mage') { Snd.play('meteorCast', { pos: hp, rate: .8 }); Snd.whoosh(tgt, 1.1, 150, 900, .5); }

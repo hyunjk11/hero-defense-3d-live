@@ -1255,6 +1255,9 @@ body.drawn-game-icons .hcard .heroBadge.level svg{background:var(--drawn-level-s
 body.drawn-game-icons .hcard .heroBadge.level svg path{opacity:0}
 
 #repeatControl{position:absolute;left:50%;bottom:calc(108px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:var(--z-hud);display:flex;align-items:center;gap:10px;padding:4px 5px 4px 11px;border:1px solid #c9a24a;border-radius:12px;background:#191428f5;box-shadow:0 3px 12px #0009;color:#ffe08a;font-size:13px;font-weight:700;white-space:nowrap}
+#repeatControl .repeatSpeed{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:7px;background:#ffd24a;color:#2a1a08;font-size:13px;font-weight:900;letter-spacing:.5px;min-width:30px;text-align:center}
+#repeatControl .repeatSpeed[data-speed="4"]{background:#ff8a3a;color:#fff}
+#repeatControl .repeatSpeed[data-speed="1"]{background:#6a6a8a;color:#fff}
 #repeatControl #repeatStop{margin:0;min-height:36px;padding:5px 10px;border-color:#c9a24a;color:#fff2dc}
 #repeatControl #repeatStop:hover,body:not(.mobileApp) #repeatControl #repeatStop:focus-visible{border-color:#ffddaa;background:#492c31;color:#fff2dc}
 @media(max-width:600px){

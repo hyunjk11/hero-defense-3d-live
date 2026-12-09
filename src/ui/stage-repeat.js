@@ -9,7 +9,7 @@ import { getStage, stars } from '../data/stages.js';
 import { autoBuildStage, autoMaintainStageTowers } from './stage-auto-build.js';
 import { runStageAutoCombat, clearStageAutoCombat } from './stage-auto-combat.js';
 import { repeatHandoff, REPEAT_QUERY } from '../core/stage-repeat.js';
-let loop=null, stop=null, control=null, manualRun=null;
+let loop=null, stop=null, control=null, manualRun=null, speedTag=null;
 const auth = () => !!Acc.A.user?.id && Acc.ready() && Acc.A.sb?.serverEconomy === true && directGearEnabled();
 const actor = () => Acc.A.user?.id;
 const disk = () => repeatHandoff(globalThis.sessionStorage);
@@ -56,9 +56,12 @@ export function activateStageRepeat(id) {
   };
   control=document.createElement('div');control.id='repeatControl';
   const status=document.createElement('span');status.setAttribute('role','status');status.textContent='자동 진행 중';
+  speedTag=document.createElement('b');speedTag.className='repeatSpeed';speedTag.title='배속 (F 키·배속 버튼)';
+  status.appendChild(speedTag);
   control.appendChild(status);control.appendChild(stop);
   $('hud').appendChild(control);
   G.repeatAuto = true; if (!G.paused) G.setSpeed?.(3); // 자동 진행은 ×3 으로 시작 (F 키·배속 버튼으로 ×1/×2/×3/×4)
+  showRepeatSpeed();
   return true;
 }
 export function stageManualOverride() {
@@ -66,14 +69,20 @@ export function stageManualOverride() {
     Acc.sessionId()===manualRun.session&&G.xpRun?.token===manualRun.token&&G.stage?.id===manualRun.stage;
 }
 export const hasStageRepeat = () => !!loop;
+// 배지 '자동 진행 중 ×3' — 배속이 바뀔 때만 글자를 고친다
+function showRepeatSpeed(){
+  if(!speedTag)return;const v='×'+(G.speed||1);
+  if(speedTag.textContent!==v){speedTag.textContent=v;speedTag.dataset.speed=String(G.speed||1);}
+}
 export function stopStageRepeat() {
   if(loop)clearStageAutoCombat();
   if(G.repeatAuto){G.repeatAuto=false;if(G.speed>2)G.setSpeed?.(2);}
-  loop=null;stop?.remove();stop=null;control?.remove();control=null;
+  loop=null;stop?.remove();stop=null;control?.remove();control=null;speedTag=null;
 }
 export function updateStageRepeat(dt,clearBonus) {
   const l=loop;if(!l)return false;
   if(G.phase==='over'||!same(l)||!auth()||navigator.onLine===false){stopStageRepeat();return false;}
+  showRepeatSpeed();
   if(G.paused||G.navigating||G.chooseWait||!G.hero)return true;
   if(G.phase==='wave'){
     autoMaintainStageTowers(dt);
