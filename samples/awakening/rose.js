@@ -62,7 +62,7 @@ export async function buildRose(variant, fx) {
   });
 
   // ---------- 무기 ----------
-  const muzzles = [];
+  const muzzles = [], W = { cores: [], coils: [] }; let deploy = 0;
   if (duel) {
     // 쉬는 자세에서 권총이 가리키던 방향 (손뼈 → 총구) 그대로
     for (const [b, s] of [['LeftHand', 1], ['RightHand', -1]]) add(b, [0, 0, 0], [0, 0, 0], .75, g => {
@@ -77,15 +77,64 @@ export async function buildRose(variant, fx) {
       part(m, GEO.plane(.4, .4), glowMat(P.main, .7, { map: TEX.dot }), { ol: 0 });
     }, restDir(b.replace('Hand', '')), [0, 0, 1]);
   } else {
-    add('Spine02', [-.42, .26, -.02], [0, .03, -.25], 1.5, g => {
-      part(g, GEO.rbox(.22, .22, .5, .05), mDark, { p: [0, 0, -.15], ol: .008 });
-      part(g, GEO.rbox(.16, .12, .36, .03), mArmor, { p: [0, .13, -.12], ol: .006 });
-      for (const x of [-.07, .07]) part(g, GEO.box(.04, .05, 1.55), mArmor, { p: [x, 0, .62], ol: .006 });
-      const core = part(g, GEO.box(.025, .025, 1.45), mMain, { p: [0, 0, .62], ol: 0 }); glows.push(core);
-      part(g, GEO.plane(.16, 1.5), glowMat(P.main, .35, { map: TEX.beam }), { p: [0, 0, .62], r: [Math.PI / 2, 0, 0], ol: 0 });
-      for (let i = 0; i < 4; i++) { const c = part(g, GEO.tor(.1, .016, 6, 24), i % 2 ? mSub : mMain, { p: [0, 0, .25 + i * .3], ol: 0 }); glows.push(c); }
-      const m = grp(g, [0, 0, 1.42]); muzzles.push(m);
-      part(m, GEO.plane(.3, .3), glowMat(P.main, .5, { map: TEX.dot }), { ol: 0 });
+    // 어깨 거치 레일캐논: 평소엔 등 뒤로 곧추 접혀 있다가 공격 때 어깨 위로 내려와 정면 조준
+    add('Spine02', [-.2, .3, -.22], [0, 0, 0], 1.5, g => {
+      // 제트팩에서 뻗은 관절 팔
+      part(g, GEO.sph(.09, 14, 10), mDark, { ol: .008 });
+      const arm = grp(g, [0, 0, 0]); W.pivot = arm;
+      part(arm, GEO.rbox(.09, .09, .3, .03), mArmor, { p: [-.08, .06, .02], r: [0, 0, .6], ol: .008 });
+      const gun0 = grp(arm, [-.24, .24, .05]); gun0.scale.setScalar(1.3); const gun = grp(gun0); W.gun = gun;
+      // 뒤쪽 동력부
+      part(gun, GEO.rbox(.27, .3, .6, .06), mArmor, { p: [0, 0, -.12], ol: .01 });
+      part(gun, GEO.rbox(.3, .16, .44, .04), mDark, { p: [0, -.08, -.1], ol: .008 });
+      part(gun, GEO.rbox(.2, .12, .2, .04), mDark, { p: [0, .02, -.47], ol: .008 });
+      for (const sx of [-1, 1]) {
+        const win = part(gun, GEO.box(.02, .1, .3), mMain, { p: [sx * .14, .04, -.12], ol: 0 }); glows.push(win);
+        part(gun, GEO.box(.012, .03, .5), mSub, { p: [sx * .14, -.07, -.1], ol: 0 });
+        W.cores.push(part(gun, GEO.plane(.5, .3), glowMat(P.main, .35, { map: TEX.dot }), { p: [sx * .16, .04, -.12], r: [0, sx * Math.PI / 2, 0], ol: 0 }));
+      }
+      for (let i = 0; i < 4; i++) part(gun, GEO.rbox(.22, .1, .035, .01), mDark, { p: [0, .19, -.32 + i * .08], ol: .006 });
+      // 조준경
+      part(gun, GEO.rbox(.07, .07, .12, .02), mDark, { p: [0, .2, .06], ol: .006 });
+      part(gun, GEO.cyl(.045, .045, .36, 12), mArmor, { p: [0, .26, .12], r: [Math.PI / 2, 0, 0], ol: .006 });
+      const lens = part(gun, GEO.cyl(.04, .04, .01, 12), mSub, { p: [0, .26, .305], r: [Math.PI / 2, 0, 0], ol: 0 }); glows.push(lens);
+      // 손잡이 · 탄창 드럼
+      part(gun, GEO.rbox(.08, .2, .1, .02), mDark, { p: [0, -.24, -.02], r: [.3, 0, 0], ol: .006 });
+      part(gun, GEO.cyl(.08, .08, .16, 12), mArmor, { p: [0, -.2, .16], r: [0, 0, Math.PI / 2], ol: .006 });
+      // 두 갈래 레일 (사이에 에너지)
+      W.rails = [];
+      for (const sx of [-1, 1]) {
+        const rg = grp(gun, [sx * .085, 0, 0]); W.rails.push({ g: rg, sx });
+        part(rg, GEO.rbox(.065, .13, 1.45, .02), mArmor, { p: [0, 0, .88], ol: .008 });
+        part(rg, GEO.box(.02, .05, 1.4), mDark, { p: [sx * -.035, 0, .88], ol: 0 });
+        const st = part(rg, GEO.box(.012, .012, 1.3), mMain, { p: [sx * .035, .04, .86], ol: 0 }); glows.push(st);
+        part(rg, bladeGeo(.05, .26, .04, .6), mArmor, { p: [0, 0, 1.62], r: [Math.PI / 2, 0, sx * -.2], ol: .006 });
+        // 레일 겉 장갑 (뒤쪽 절반) + 측면 핀
+        part(rg, GEO.rbox(.1, .18, .62, .04), mArmor, { p: [sx * .02, 0, .45], ol: .008 });
+        part(rg, GEO.box(.012, .025, .5), mMain, { p: [sx * .075, .05, .45], ol: 0 });
+        part(rg, bladeGeo(.06, .3, .025, .6), mDark, { p: [sx * .08, -.02, .62], r: [Math.PI / 2 + .25, 0, sx * -1.3], ol: .006 });
+        for (let i = 0; i < 3; i++) { const n = part(rg, GEO.box(.03, .03, .03), mSub, { p: [sx * .04, .075, 1.0 + i * .18], ol: 0 }); glows.push(n); }
+      }
+      // 뒤쪽 배기구 · 배터리
+      for (const sx of [-1, 1]) { part(gun, GEO.cyl(.045, .06, .14, 10), mDark, { p: [sx * .09, .06, -.5], r: [Math.PI / 2, 0, 0], ol: .006 }); const v = part(gun, GEO.cyl(.035, .035, .01, 10), mMain, { p: [sx * .09, .06, -.575], r: [Math.PI / 2, 0, 0], ol: 0 }); glows.push(v); }
+      part(gun, GEO.rbox(.34, .1, .26, .03), mArmor, { p: [0, .15, -.2], ol: .008 });
+      W.vents = [grp(gun, [-.09, .06, -.6]), grp(gun, [.09, .06, -.6])];
+      const arc = part(gun, GEO.plane(.06, 1.42), glowMat(P.main, .8, { map: TEX.beam }), { p: [0, 0, .88], r: [Math.PI / 2, 0, 0], ol: 0 }); W.arc = arc;
+      const arc2 = part(gun, GEO.plane(.06, 1.42), glowMat(P.sub, .5, { map: TEX.beam }), { p: [0, 0, .88], r: [Math.PI / 2, Math.PI / 2, 0], ol: 0 }); W.arc2 = arc2;
+      // 가속 코일 (충전 때 회전)
+      for (let i = 0; i < 4; i++) {
+        const c = grp(gun, [0, 0, .32 + i * .3]);
+        part(c, GEO.tor(.17, .025, 6, 6), mArmor, { ol: .006 });
+        const ln = part(c, GEO.tor(.17, .012, 4, 24), i % 2 ? mSub : mMain, { ol: 0 }); glows.push(ln);
+        W.coils.push(c);
+      }
+      const m = grp(gun, [0, 0, 1.72]); muzzles.push(m);
+      part(m, GEO.plane(.35, .35), glowMat(P.main, .5, { map: TEX.dot }), { ol: 0 });
+      // 총구 섬광 (발사 순간 십자 빛)
+      const fl = grp(m); W.flash = fl; fl.scale.setScalar(.0001);
+      part(fl, GEO.plane(1.6, .22), glowMat(0xffffff, .9, { map: TEX.dot }), { ol: 0 });
+      part(fl, GEO.plane(.22, 1.6), glowMat(0xffffff, .9, { map: TEX.dot }), { ol: 0 });
+      part(fl, GEO.plane(1.4, 1.4), glowMat(P.main, .8, { map: TEX.dot }), { ol: 0 });
     });
   }
   // 드론
@@ -176,13 +225,13 @@ export async function buildRose(variant, fx) {
       } else if (state.name === 'attack') { // 저격: 충전 → 레일건
         const m = muzzles[0];
         if (t < .05 && !state.cv) { state.cv = true; fx.converge(() => wp(m), P.main, { n: 40, r: 1.6, dur: .7, size: .14 }); }
-        if (t >= .7 && !state.fired) { state.fired = true; const a = wp(m), b = a.clone().add(fwd().multiplyScalar(26)).setY(.8); fx.beam(a, b, P.main, { w: .22, dur: .45 }); fx.ring(a, P.sub, { r0: .1, r1: 1.4, dur: .3, y: a.y }); fx.sparks(b, P.main, { n: 40, speed: 7 }); fx.ring(b, P.main, { r1: 3, dur: .5 }); fx.shake(.35); hero.holder.position.z = -.18; }
+        if (t >= .7 && !state.fired) { state.fired = true; const a = wp(m), b = a.clone().add(fwd().multiplyScalar(26)).setY(.8); fx.beam(a, b, P.main, { w: .22, dur: .45 }); fx.ring(a, P.sub, { r0: .1, r1: 1.4, dur: .3, y: a.y }); fx.sparks(b, P.main, { n: 40, speed: 7 }); fx.ring(b, P.main, { r1: 3, dur: .5 }); fx.shake(.35); hero.holder.position.z = -.18; W.kick = 1; W.flashK = 1; W.big = false; for (const v of W.vents) fx.sparks(wp(v), P.main, { n: 14, speed: 3, up: 1, dur: .4, size: .12 }); }
       } else if (state.name === 'special') { // 오버차지 레일캐논
         const m = muzzles[0];
         if (!state.rings) { state.rings = []; fx.converge(() => wp(m), P.main, { n: 90, r: 3, dur: 1.6, size: .2 }); for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(GEO.tor(.35 + i * .12, .025, 6, 48), glowMat(i % 2 ? P.sub : P.main, .9)); r.userData.keepGeo = true; const i0 = i; fx.add(r, 2.0, k => { const a = wp(m), f = fwd(); r.position.copy(a).addScaledVector(f, .5 + i0 * .55); r.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), f); r.rotateZ(time * (i0 % 2 ? -6 : 6)); r.scale.setScalar(easeOut(clamp01(k * 3 - i0 * .3)) * (1 + .15 * Math.sin(time * 20))); r.material.opacity = k < .85 ? .9 : (1 - k) / .15 * .9; }); state.rings.push(r); } }
         if (t >= 1.75 && !state.fired) {
           state.fired = true; const a = wp(m), b = a.clone().add(fwd().multiplyScalar(30)).setY(.6);
-          fx.flash('#ffc0d0', .8, .5); fx.shake(1.0); fx.beam(a, b, P.main, { w: .75, dur: 1.1, core: .4 }); fx.beam(a, b, P.sub, { w: .25, dur: 1.2, core: .5 });
+          fx.flash('#ffc0d0', .55, .45); fx.shake(1.0); W.kick = 1.6; W.flashK = 1; W.big = true; for (const v of W.vents) { fx.sparks(wp(v), P.main, { n: 40, speed: 5, up: 2, dur: .8, size: .18 }); fx.pillar(wp(v), P.sub, { r: .15, h: 1.2, dur: .5 }); } fx.beam(a, b, P.main, { w: .75, dur: 1.1, core: .4 }); fx.beam(a, b, P.sub, { w: .25, dur: 1.2, core: .5 });
           for (let i = 0; i < 4; i++) setTimeout(() => fx.ring(a.clone().lerp(b, .2 + i * .2), P.main, { r1: 2.5, dur: .5, y: .1 }), i * 70);
           fx.scar(p.clone().add(fwd().multiplyScalar(2)), p.clone().add(fwd().multiplyScalar(30)), P.main, { w: 1.2, dur: 2 });
           fx.sparks(b, P.main, { n: 120, speed: 12, up: 6, size: .3, dur: 1.4 }); fx.ring(b, P.main, { r1: 7, dur: .8, w: .6 }); fx.pillar(b, P.main, { r: 1.6, h: 10, dur: .9 });
@@ -213,10 +262,32 @@ export async function buildRose(variant, fx) {
       d.g.position.copy(pos); d.g.lookAt(p.clone().add(fwd().multiplyScalar(8)).setY(.8));
     });
     hipRing.rotation.y += dt * 1.5;
+    if (W.pivot) {
+      const want = state ? 1 : 0; deploy += (want - deploy) * Math.min(1, dt * (want ? 9 : 3));
+      const k = easeOut(deploy);
+      W.pivot.rotation.set(-1.45 * (1 - k), 0, .35 * (1 - k));
+      const charging = state ? (state.name === 'special' ? clamp01(state.t / 1.75) : clamp01(state.t / .7)) : 0;
+      W.coils.forEach((c, i) => { c.rotation.z += dt * (1.5 + charging * 30) * (i % 2 ? -1 : 1); c.scale.setScalar(1 + charging * .15 * Math.sin(time * 30 + i)); });
+      const fl = .55 + .3 * Math.sin(time * 9) + charging * .6;
+      W.arc.material.opacity = Math.min(1, fl) * lit; W.arc2.material.opacity = Math.min(1, fl * .6) * lit; W.arc.scale.x = 1 + charging * 2.5; W.arc2.scale.x = 1 + charging * 2;
+      for (const c of W.cores) c.material.opacity = (.25 + charging * .6 + .1 * Math.sin(time * 6)) * lit;
+      // 필살기: 레일이 양옆으로 벌어짐
+      const open = state?.name === 'special' ? easeOut(seg(state.t, .3, 1.0)) * (1 - seg(state.t, 2.6, 3.2)) : 0;
+      for (const r of W.rails) r.g.position.x = r.sx * (.085 + open * .09);
+      W.arc.scale.x *= 1 + open * 2; W.arc2.scale.x *= 1 + open * 2;
+      // 충전 중 레일 사이 전기 방전
+      if (charging > .1 && charging < 1 && Math.random() < .25 + open * .5) {
+        const z = .3 + Math.random() * 1.3, a = W.rails[0].g.localToWorld(new THREE.Vector3(0, (Math.random() - .5) * .1, z)), b = W.rails[1].g.localToWorld(new THREE.Vector3(0, (Math.random() - .5) * .1, z + (Math.random() - .5) * .3));
+        fx.beam(a, b, Math.random() < .5 ? P.sub : 0xffffff, { w: .02 + open * .03, dur: .07 });
+      }
+      // 반동 · 섬광
+      W.kick = (W.kick || 0) * Math.pow(.004, dt); W.gun.position.z = -W.kick * .35; W.gun.rotation.x = -W.kick * .25;
+      W.flashK = (W.flashK || 0) * Math.pow(.0005, dt); W.flash.scale.setScalar(Math.max(.0001, W.flashK * (W.big ? 3 : 1.4))); W.flash.rotation.z += dt * 4;
+    }
     for (const f of flames) f.scale.set(1, (.7 + .3 * Math.random()) * (state ? 1.5 : 1) * lit, 1);
     for (const g of glows) g.visible = lit > .05;
     aura.rotation.z += dt * .6; aura.material.opacity = .7 * lit; auraDisc.material.opacity = (.18 + .06 * Math.sin(time * 4)) * lit;
-    for (const m of muzzles) m.children.forEach(c => { c.material.opacity = (state ? .9 : .45) * lit; });
+    for (const m of muzzles) m.children.forEach(c => { if (c.material) c.material.opacity = (state ? .9 : .45) * lit; });
   }
   return { root, update, play, assemble: startTransform, height: 2.4, center: 1.2, name: duel ? '트윈 블래스터' : '네온 레일건', color: P.main, busy: () => !!(state || transform) };
 }
