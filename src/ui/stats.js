@@ -98,7 +98,9 @@ function bindBattle() {
     const tag = document.activeElement && document.activeElement.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     const E = G.endStatsUI, endOn = G.phase === 'over' && E && E.kind(); // 결과 화면: C = 📊 통계 (ui/endstats.js)
     if (endOn && (e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) { E.toggle(); return; }
-    if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !$('hud').classList.contains('hidden') && G.phase !== 'select') toggleOv(); });
+    if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !$('hud').classList.contains('hidden') && G.phase !== 'select') toggleOv();
+    // 마을: 설명서·툴팁에 안내된 C = 영웅 능력치 (전에는 전투 중에만 반응했음)
+    else if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && G.screen === 'town' && $('hud').classList.contains('hidden')) { if (st.town) closeStats(); else $('twStats')?.click(); } });
   escLayer('endStats', 70, () => !!(G.endStatsUI && G.endStatsUI.isOpen()), () => G.endStatsUI.close()); escLayer('statOv', 15, () => st.ov, () => closeOv());
   G.statsUI = { townData, liveStats, openStats, closeStats, toggleOv, isOpen: () => st.ov, townOpen: () => st.town };
 }

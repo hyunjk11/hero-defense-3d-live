@@ -81,7 +81,7 @@ for (const [id, delta] of [['zoomIn', -6], ['zoomOut', 6]]) {
   button.addEventListener('keydown', e => { if (e.key === ' ') e.stopPropagation(); });
 }
 cvs.addEventListener('wheel', e => zoomCamera(e.deltaY * .03), { passive: true });
-addEventListener('keydown', e => { if (G.paused || typing(e)) return; const k = e.key.toLowerCase(); if(releaseKeys.has(k))return; keys[k] = true; if (k === 'q') castSkill(); if (k === 't' && !e.repeat && !G.dungeon) startWarp(); if (k === 'e' && !e.repeat) castLegend(); if (k === 'r' && !e.repeat) { if (G.sel && G.sel.kind === 'tower') repairTower(G.sel); else repairAll(); refreshHud(); } const tools = ['arrow', 'cannon', 'magic', 'barricade', 'clear', 'guardian']; if (e.key >= '1' && e.key <= '6') setTool(tools[+e.key - 1]); if (e.key === 'Escape') { setTool('move'); select(null); } if (e.key === ' ' && G.phase === 'build') { e.preventDefault(); startWave(); } });
+addEventListener('keydown', e => { if (G.paused || typing(e)) return; const k = e.key.toLowerCase(); if(releaseKeys.has(k))return; keys[k] = true; if (k === 'q') castSkill(); if (k === 't' && !e.repeat && !G.dungeon) startWarp(); if (k === 'e' && !e.repeat) castLegend(); if (k === 'r' && !e.repeat) { if (G.sel && G.sel.kind === 'tower') repairTower(G.sel); else repairAll(); refreshHud(); } const tools = ['arrow', 'cannon', 'magic', 'barricade', 'clear', 'guardian']; if (e.key >= '1' && e.key <= '6') setTool(tools[+e.key - 1]); if (e.key === 'Escape') { setTool('move'); select(null); } if (e.key === ' ') { const f = document.activeElement; if (f?.tagName === 'BUTTON') { e.preventDefault(); f.blur(); } /* 방금 누른 버튼이 Space로 한 번 더 눌리지 않게 (강화 이중 결제 방지) */ } if (e.key === ' ' && G.phase === 'build') { e.preventDefault(); startWave(); } });
 addEventListener('keyup', e => {const k=e.key.toLowerCase();keys[k]=false;releaseKeys.delete(k);});
 addEventListener('blur',()=>{resetControlInput();releaseKeys.clear();});
 $('rotL').onclick = () => { cam.theta += Math.PI / 4; Snd.play('ui'); }; $('rotR').onclick = () => { cam.theta -= Math.PI / 4; Snd.play('ui'); };
@@ -110,7 +110,7 @@ document.querySelectorAll('.tool').forEach(b => { const c = TOWERS[b.dataset.too
   const upd = () => { C.bgmOn = $('bgmOn').checked; C.sfxOn = $('sfxOn').checked; C.bgm = $('bgmVol').value / 100; C.sfx = $('sfxVol').value / 100; C.bgMute = $('bgMute').checked; Snd.apply(); Snd.bgSync(); Snd.save(); $('sndBtn').classList.toggle('muted', !C.bgmOn && !C.sfxOn); };
   ['bgmOn', 'sfxOn', 'bgmVol', 'sfxVol', 'bgMute'].forEach(id => $(id).addEventListener('input', upd)); $('sfxVol').addEventListener('change', () => Snd.play('coin', { force: true }));
   $('sndBtn').onclick = () => { sync(); Snd.unlock(); const box = $('sndPanel'), closed = box.classList.toggle('hidden'); if (!closed && document.body.classList.contains('mobileBattle')) box.scrollIntoView({block:'start'}); Snd.play('ui'); }; upd();
-  addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.repeat) { sync(); const on = !(C.bgmOn || C.sfxOn); $('bgmOn').checked = $('sfxOn').checked = on; upd(); } });
+  addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.repeat && !typing(e) && !e.ctrlKey && !e.metaKey && !e.altKey) { sync(); const on = !(C.bgmOn || C.sfxOn); $('bgmOn').checked = $('sfxOn').checked = on; upd(); } });
 })();
 $('repairAllBtn').onclick = () => { if (G.paused || G.navigating || G.dungeon || !['build', 'wave'].includes(G.phase)) return; repairAll(); refreshHud(); };
 $('wavePrev')?.addEventListener('toggle', () => refreshHud());

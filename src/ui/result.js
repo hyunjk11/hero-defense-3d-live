@@ -1,4 +1,5 @@
 import { HELL_MATERIAL } from '../data/hell.js';
+import { infernoStars, heatOf } from '../data/inferno.js';
 import * as Repeat from './stage-repeat.js';
 import { targetLabel } from '../data/repeat-target.js';
 // ================= 판 결과: 스테이지 클리어 화면 · 패배/귀환 보상 저장 · 마을 귀환 (C-9, ui/flow.js 에서 이동 — 동작 불변) =================
@@ -24,7 +25,7 @@ G.onStageClear = () => {
   Repeat.stopStageRepeat();
   if(STAGE?.hard){hardClear();return;}
   if(directGearEnabled()){void directReturn('clear');return;}
-  if (G.runSaved) return; G.runSaved = true; G.xpPendingWrite = HG.checkpoint(G.xpRun, G.completedWaves || 0, true, true); G.phase = 'over'; const wave = G.wave, kills = sumKills(), stars = ST.starsFor(G.coreHp, G.coreMax); let got = 0, loot = [], info = null, best = false;
+  if (G.runSaved) return; G.runSaved = true; G.xpPendingWrite = HG.checkpoint(G.xpRun, G.completedWaves || 0, true, true); G.phase = 'over'; const wave = G.wave, kills = sumKills(), stars = STAGE?.inferno ? infernoStars(G.xpRun?.heat ?? heatOf(G.pacts), true) : ST.starsFor(G.coreHp, G.coreMax); let got = 0, loot = [], info = null, best = false;
   Acc.update(d => { const [n, g, l] = P.applyRun(d, { wave, kills, drops: G.runDrops || [], hero: G.hero ? G.hero.cls : undefined, stage: true, ch: STAGE.ch, repeatTarget:G.xpRun?.repeat?G.xpRun.target:null, repeatStage:STAGE.id, repeatWin:true, bossKills: G.runBossKills || [] }); let [n2, inf] = P.applyStage(n, STAGE.id, stars, G.hero ? G.hero.cls : undefined); got = g; loot = [...l, ...inf.loot]; info = inf; return n2; }); Acc.flush();
   sessionStorage.setItem('hd3d_live_lastRun', JSON.stringify({ reason: 'clear', resultShown:true, wave, kills, got: got + info.souls, best: false, loot, stage: STAGE.id, stars, first: info.first, unlocked: info.unlocked }));
   renderNormalClear({wave,kills,got,loot,info,stars});
@@ -43,8 +44,8 @@ function normalClearActions(pending){
 }
 function renderNormalClear({got=0,loot=[],info={souls:0,unlocked:[]},stars,pending=false,hard=false}){
   Snd.setMusic('none'); Snd.play('victory', { force: true, exact: true });
-  const el = $('stageClear'); el.innerHTML = `<div class="scBox"><div class="scT">${hard?(STAGE.hell?'헬 클리어!':'하드 클리어!'):'스테이지 클리어!'}</div><div class="scS">${STAGE.no} · ${STAGE.n}</div><div class="scStars">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}" style="animation-delay:${(350 + i * 350) / 1000}s">★</i>`).join('')}</div>
-    <div class="scConds">${ST.STAR_D.map((d, i) => `<div class="${i < stars ? 'got' : ''}">${i < stars ? '✓' : '·'} ${d}</div>`).join('')}</div>
+  const el = $('stageClear'); el.innerHTML = `<div class="scBox"><div class="scT">${STAGE.inferno?'🔥 헬 클리어!':hard?(STAGE.hell?'헬 클리어!':'하드 클리어!'):'스테이지 클리어!'}</div><div class="scS">${STAGE.no} · ${STAGE.n}</div><div class="scStars">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}" style="animation-delay:${(350 + i * 350) / 1000}s">★</i>`).join('')}</div>
+    <div class="scConds">${(STAGE.inferno?['클리어','업화 6 이상','업화 10 이상']:ST.STAR_D).map((d, i) => `<div class="${i < stars ? 'got' : ''}">${i < stars ? '✓' : '·'} ${d}</div>`).join('')}</div>
     <div class="scRw" id="directReward" role="status" aria-live="polite">${hard?'<span id="runXP">보상 저장 중…</span>':pending?'저장 중…':normalClearReward({got,loot,info})}</div><div class="scBtns"><button class="gbtn" id="scRetry" title="같은 스테이지 다시">↻ 재도전</button><button class="gbtn" id="scNext">▶ 다음 스테이지</button><button class="gbtn main" id="scTown">🏡 마을로 귀환</button></div></div>`;
   el.classList.remove('hidden');normalClearActions(pending);
   // Schedule once when the card mounts. Save acknowledgements/retries only update rewards.

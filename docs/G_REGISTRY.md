@@ -12,7 +12,7 @@
 | 속성 | 설정하는 모듈 (src/) | 테스트 참조 수 | 설명 |
 |---|---|---:|---|
 | `adv` | ui/flow.js | 3 |  |
-| `advBar` | ui/flow.js | 1 |  |
+| `advBar` | ui/flow.js | 2 |  |
 | `advDmg` | heroes/advfx.js | 2 | 계측/카운터 (테스트·통계용) |
 | `advHeal` | heroes/advfx.js · heroes/fighter.js | 2 |  |
 | `advModelFail` | dungeon/run.js · heroes/hard-party.js · heroes/practice-party.js · ui/flow.js · ui/select.js | 1 |  |
@@ -22,12 +22,12 @@
 | `autoSkillLast` | heroes/autoskill.js | 7 | ⚡ 마지막 자동 시전 {cls, skill, why(cluster/boss/elite/line/hp), n, x, z, t} (테스트·디버그용) |
 | `autoSkillN` | heroes/autoskill.js | 6 | ⚡ 자동 시전 횟수 (계측/카운터, 테스트용) |
 | `autoSkillT` | heroes/autoskill.js | 2 | ⚡ 다음 자동 판단까지 남은 시간 (게임 시간, 0.25초 주기) |
-| `autoWaveAt` | ui/autowave.js | 0 | Q-13 다음 웨이브 자동 시작 시각 (G.t 기준, 0 = 꺼짐) |
+| `autoWaveAt` | ui/autowave.js · ui/stage-repeat.js | 0 | Q-13 다음 웨이브 자동 시작 시각 (G.t 기준, 0 = 꺼짐) |
 | `awakeningLevel` | heroes/hero.js · ui/flow.js | 0 |  |
 | `awakeningUseE` | heroes/hero.js · ui/flow.js | 0 |  |
 | `barRes` | ui/flow.js | 1 | 🧱 바리케이드 보강 연구 배수 (account/steel.js barMul, 판 시작 시 · 2026-10-24) |
 | `BARS` | main.js | 1 | main.js 가 노출하는 값/함수 |
-| `beamAttackResearch` | ui/flow.js · ui/practice.js | 0 | PC 출정 시 고정되는 광선탑 심화 공격력 가산치 |
+| `beamAttackResearch` | ui/flow.js | 0 | PC 출정 시 고정되는 광선탑 심화 공격력 가산치 |
 | `bgModels` | main.js | 0 | main.js 가 노출하는 값/함수 |
 | `blessTab` | ui/flow.js | 8 |  |
 | `BLK` | main.js | 1 | main.js 가 노출하는 값/함수 |
@@ -37,8 +37,9 @@
 | `carve` | main.js | 1 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `carved` | world/terrain.js | 4 |  |
 | `castLegend` | main.js | 2 | 함수 훅 (다른 모듈·테스트가 호출) |
+| `castleResearch` | core/state.js · ui/flow.js | 0 | 기본 상태 (state.js 초기값) |
 | `castSkill` | main.js | 9 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `choose` | main.js | 49 | main.js 가 노출하는 값/함수 |
+| `choose` | main.js | 51 | main.js 가 노출하는 값/함수 |
 | `chooseBranch` | main.js | 5 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `chooseWait` | ui/select.js | 0 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `CLASSES` | main.js | 0 | main.js 가 노출하는 값/함수 |
@@ -46,11 +47,11 @@
 | `closeBlessing` | ui/flow.js | 4 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `closeLab` | ui/flow.js | 3 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `coins` | core/state.js | 0 | 기본 상태 (state.js 초기값) |
-| `completedWaves` | core/waves.js · ui/flow.js | 1 |  |
+| `completedWaves` | core/waves.js · ui/flow.js | 5 |  |
 | `computeDist` | main.js | 5 | main.js 가 노출하는 값/함수 |
-| `CORE` | main.js | 21 | main.js 가 노출하는 값/함수 |
+| `CORE` | main.js | 22 | main.js 가 노출하는 값/함수 |
 | `coreHb` | world/terrain.js | 0 |  |
-| `coreHp` | core/state.js · monsters/enemy.js | 28 | 기본 상태 (state.js 초기값) |
+| `coreHp` | core/state.js · monsters/enemy.js | 34 | 기본 상태 (state.js 초기값) |
 | `coreMax` | core/state.js | 15 | 기본 상태 (state.js 초기값) |
 | `curHero` | heroes/hero.js | 0 |  |
 | `D` | core/state.js · world/pathfinding.js | 0 | 기본 상태 (state.js 초기값) |
@@ -79,39 +80,41 @@
 | `distT` | core/state.js · main.js | 0 | 기본 상태 (state.js 초기값) |
 | `dmOther` | heroes/hero.js | 7 |  |
 | `dmTowers` | heroes/hero.js | 4 |  |
-| `dropCh` | ui/flow.js | 1 |  |
+| `dropCh` | ui/flow.js | 2 |  |
 | `dungeon` | dungeon/run.js | 18 |  |
 | `endPractice` | ui/practice.js | 0 | 무보상 연습 종료 훅. 실전 보상 정산 대신 연습 결과만 표시 |
 | `endStats` | ui/endstats.js | 6 |  |
 | `endStatsShow` | ui/endstats.js | 0 |  |
 | `endStatsUI` | ui/endstats.js | 3 |  |
-| `enemies` | core/state.js | 197 | 기본 상태 (state.js 초기값) |
+| `enemies` | core/state.js | 199 | 기본 상태 (state.js 초기값) |
 | `enterCost` | main.js | 0 | main.js 가 노출하는 값/함수 |
 | `equip` | ui/flow.js | 1 |  |
 | `ETYPES` | main.js | 14 | main.js 가 노출하는 값/함수 |
 | `field` | main.js | 2 | main.js 가 노출하는 값/함수 |
 | `fieldInfo` | main.js | 2 | main.js 가 노출하는 값/함수 |
-| `focus` | dungeon/run.js · ui/flow.js | 0 |  |
+| `focus` | dungeon/run.js · ui/flow.js | 1 |  |
 | `frameN` | monsters/ai.js | 0 | 계측/카운터 (테스트·통계용) |
 | `ftN` | heroes/fighter.js | 48 | 계측/카운터 (테스트·통계용) |
 | `fxs` | core/state.js | 0 | 기본 상태 (state.js 초기값) |
 | `gear` | ui/flow.js | 253 | 장비 UI·세이브 핸들 (E·Acc·P·openInv…). 2026-10-24 📦 창고: 새 키 `G.gear.SG` = account/storage.js 모듈 (테스트용 · 새 최상위 G 속성 없음), `openInv('stor')` 로 창고 탭 |
 | `GH` | main.js | 23 | main.js 가 노출하는 값/함수 |
 | `GL` | main.js | 8 | main.js 가 노출하는 값/함수 |
-| `gold` | core/state.js · core/waves.js · dungeon/run.js · monsters/enemy.js · ui/flow.js · ui/input.js · world/towers.js | 66 | 기본 상태 (state.js 초기값) |
-| `grow` | core/state.js · dungeon/run.js · ui/flow.js · ui/practice.js | 6 | 기본 상태 (state.js 초기값) |
+| `gold` | core/state.js · core/waves.js · dungeon/run.js · monsters/enemy.js · ui/flow.js · ui/input.js · world/towers.js | 67 | 기본 상태 (state.js 초기값) |
+| `grow` | core/state.js · dungeon/run.js · ui/flow.js · ui/practice.js | 7 | 기본 상태 (state.js 초기값) |
 | `GROW` | main.js | 3 | main.js 가 노출하는 값/함수 |
-| `growthEnabled` | dungeon/run.js · ui/flow.js · ui/practice.js | 0 |  |
+| `growthEnabled` | dungeon/run.js · ui/flow.js · ui/practice.js | 1 |  |
 | `gunN` | heroes/gunner.js | 7 | 계측/카운터 (테스트·통계용) |
 | `GW` | main.js | 20 | main.js 가 노출하는 값/함수 |
 | `hardParty` | heroes/hard-party.js · ui/practice.js | 0 |  |
 | `hardPulseHits` | monsters/hard.js | 0 | 하드 예고 공격 완료 횟수 (계측) |
+| `hellFront` | world/hell-front.js | 4 |  |
+| `hellSkin` | ui/flow.js | 1 |  |
 | `help` | ui/help.js | 2 | Q-3 단축키 안내 { openHelp, closeHelp, helpOpen, HELP } |
-| `hero` | heroes/hero.js | 589 |  |
+| `hero` | heroes/hero.js | 591 |  |
 | `heroDamage` | main.js | 18 | main.js 가 노출하는 값/함수 |
 | `heroEN` | heroes/legend.js | 0 | 계측/카운터 (테스트·통계용) |
-| `heroes` | heroes/hero.js | 139 |  |
-| `heroGoTo` | main.js | 5 | 함수 훅 (다른 모듈·테스트가 호출) |
+| `heroes` | heroes/hero.js | 142 |  |
+| `heroGoTo` | main.js | 7 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `heroLevel` | ui/flow.js | 0 |  |
 | `heroShot` | main.js | 0 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `heroShotMode` | main.js | 2 | main.js 가 노출하는 값/함수 |
@@ -122,7 +125,7 @@
 | `hurt` | main.js | 83 | main.js 가 노출하는 값/함수 |
 | `labTab` | ui/lab.js | 2 |  |
 | `legend` | ui/flow.js | 1 | 전설 스킬 상태 |
-| `legendDmg` | heroes/advance-e.js · heroes/fighter.js · heroes/gunner.js · heroes/legend.js · heroes/mechanic.js | 16 | 계측/카운터 (테스트·통계용) |
+| `legendDmg` | heroes/advance-e.js · heroes/fighter.js · heroes/gunner.js · heroes/legend.js | 16 | 계측/카운터 (테스트·통계용) |
 | `legendDmgGun` | heroes/gunner.js | 0 | 계측/카운터 (테스트·통계용) |
 | `legendN` | heroes/legend.js | 32 | 계측/카운터 (테스트·통계용) |
 | `legendSeed` | heroes/legend.js | 4 | 전설 스킬 상태 |
@@ -130,8 +133,7 @@
 | `loadPlan` | main.js | 0 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `lowQ` | monsters/ai.js | 0 |  |
 | `makeEnemyModel` | main.js | 2 | main.js 가 노출하는 값/함수 |
-| `manual` | core/state.js | 76 | 기본 상태 (state.js 초기값) |
-| `mechN` | heroes/mechanic.js | 18 | 계측/카운터 (테스트·통계용) |
+| `manual` | core/state.js | 78 | 기본 상태 (state.js 초기값) |
 | `mK` | combat/projectiles.js · core/state.js · dungeon/run.js · heroes/hero.js | 0 | 기본 상태 (state.js 초기값) |
 | `mouseGround` | main.js | 24 | main.js 가 노출하는 값/함수 |
 | `mTw` | combat/projectiles.js · world/towers.js | 0 |  |
@@ -143,66 +145,67 @@
 | `nudgeN` | monsters/ai.js | 3 | 계측/카운터 (테스트·통계용) |
 | `onDungeonBossKilled` | dungeon/run.js | 0 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `onHeroDown` | dungeon/run.js | 0 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `onRunEnd` | ui/flow.js · ui/practice.js | 1 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `onStageClear` | ui/practice.js · ui/result.js | 2 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `onXPWave` | ui/flow.js · ui/practice.js | 1 | 함수 훅 (다른 모듈·테스트가 호출) |
+| `onRunEnd` | ui/flow.js · ui/practice.js | 2 | 함수 훅 (다른 모듈·테스트가 호출) |
+| `onStageClear` | ui/practice.js · ui/result.js | 3 | 함수 훅 (다른 모듈·테스트가 호출) |
+| `onXPWave` | ui/flow.js · ui/practice.js | 2 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `openBlessing` | ui/flow.js | 6 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `openDungeon` | ui/dungeon.js | 21 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `openLab` | ui/lab.js | 4 | 함수 훅 (다른 모듈·테스트가 호출) |
+| `pacts` | ui/flow.js | 0 |  |
 | `partyAI` | dungeon/run.js · heroes/hard-party.js · heroes/practice-party.js · ui/practice.js | 6 |  |
 | `pathStats` | main.js · world/pathfinding.js | 1 |  |
 | `pathVer` | world/pathfinding.js | 0 |  |
 | `paused` | dungeon/run.js · ui/speed.js | 19 |  |
 | `pendingSpawns` | main.js | 0 | main.js 가 노출하는 값/함수 |
 | `perm` | ui/flow.js | 4 |  |
-| `phase` | core/waves.js · dungeon/run.js · ui/flow.js · ui/practice.js · ui/result.js · ui/select.js | 142 |  |
+| `phase` | core/waves.js · dungeon/run.js · ui/flow.js · ui/practice.js · ui/result.js · ui/select.js | 155 |  |
 | `play` | main.js | 3 | main.js 가 노출하는 값/함수 |
 | `practice` | ui/practice.js | 0 | 저장소 격리된 무보상 연습 페이지 여부. 전투·결과 저장 가드 |
 | `practiceHard` | ui/practice.js | 0 | 샌드박스에서 활성 웨이브 정예 및 하드 전투 규칙. 정산 모드에는 영향 없음. |
 | `practiceParty` | heroes/practice-party.js | 0 | 연습장 5인 편성과 조작 영웅 기본 공격 및 동료 AI 설정. |
-| `practiceSandbox` | main.js · ui/practice.js | 0 | PC와 모바일 연습장의 맵·전투·건설·통계 전용 기능. |
+| `practiceSandbox` | main.js | 0 | PC와 모바일 연습장의 맵·전투·건설·통계 전용 기능. |
 | `practiceWavePlan` | ui/practice.js | 0 | 현재 샌드박스 웨이브의 소환 구성과 정예 제한. |
 | `projs` | core/state.js | 5 | 기본 상태 (state.js 초기값) |
 | `Q` | main.js | 14 | main.js 가 노출하는 값/함수 |
 | `ready` | core/state.js · main.js | 133 | 기본 상태 (state.js 초기값) |
 | `refreshTile` | main.js | 5 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `renderer` | main.js | 11 | main.js 가 노출하는 값/함수 |
+| `renderer` | main.js | 12 | main.js 가 노출하는 값/함수 |
 | `repairAll` | main.js | 0 | main.js 가 노출하는 값/함수 |
 | `repairTower` | main.js | 2 | main.js 가 노출하는 값/함수 |
-| `research` | core/state.js · dungeon/run.js · ui/flow.js | 4 | 기본 상태 (state.js 초기값) |
+| `research` | core/state.js · dungeon/run.js · ui/flow.js | 5 | 기본 상태 (state.js 초기값) |
 | `ROSTER` | main.js | 0 | main.js 가 노출하는 값/함수 |
 | `ROSTERS` | main.js | 3 | main.js 가 노출하는 값/함수 |
 | `route` | render/route.js | 17 |  |
 | `routes` | render/route.js | 10 |  |
-| `routeVis` | render/route.js | 1 |  |
-| `runBossKills` | dungeon/run.js · monsters/enemy.js · ui/flow.js | 1 | 계측/카운터 (테스트·통계용) |
-| `runDrops` | dungeon/run.js · monsters/enemy.js · ui/flow.js | 4 |  |
+| `routeVis` | render/route.js | 2 |  |
+| `runBossKills` | dungeon/run.js · monsters/enemy.js · ui/flow.js | 4 | 계측/카운터 (테스트·통계용) |
+| `runDrops` | dungeon/run.js · monsters/enemy.js · ui/flow.js | 5 |  |
 | `runSaved` | ui/result.js | 0 |  |
-| `runStart` | dungeon/run.js · ui/flow.js | 1 |  |
+| `runStart` | dungeon/run.js · ui/flow.js | 2 |  |
 | `scene` | main.js | 34 | main.js 가 노출하는 값/함수 |
-| `screen` | ui/flow.js | 188 |  |
+| `screen` | ui/flow.js | 191 |  |
 | `screenMusic` | ui/flow.js | 0 |  |
 | `seenMon` | core/waves.js | 2 |  |
 | `sel` | core/state.js · ui/input.js | 0 | 기본 상태 (state.js 초기값) |
 | `select` | main.js | 15 | main.js 가 노출하는 값/함수 |
 | `sellTower` | main.js | 5 | main.js 가 노출하는 값/함수 |
-| `setAutoSkill` | heroes/autoskill.js | 2 | ⚡ setAutoSkill(on, quiet) — 토글·저장·HUD/설정 칸 동기화 (함수 훅, 테스트도 사용) |
+| `setAutoSkill` | heroes/autoskill.js | 4 | ⚡ setAutoSkill(on, quiet) — 토글·저장·HUD/설정 칸 동기화 (함수 훅, 테스트도 사용) |
 | `setDungeonAuto` | dungeon/run.js | 0 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `setPaused` | ui/speed.js | 7 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `setSpeed` | ui/speed.js | 6 | 함수 훅 (다른 모듈·테스트가 호출) |
+| `setPaused` | ui/speed.js | 9 | 함수 훅 (다른 모듈·테스트가 호출) |
+| `setSpeed` | ui/speed.js | 7 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `setTool` | main.js | 5 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `shake` | combat/projectiles.js · core/state.js · dungeon/boss.js · dungeon/run.js · heroes/advfx.js · heroes/fighter.js · heroes/gunner.js · heroes/hero.js · heroes/legend.js · heroes/mechanic.js · main.js · monsters/abilities.js · monsters/ai.js · monsters/enemy.js · world/growth.js · world/terrain.js · world/towers.js | 1 | 기본 상태 (state.js 초기값) |
-| `shop` | ui/shop.js | 77 |  |
-| `sim` | main.js | 473 | main.js 가 노출하는 값/함수 |
-| `slowF` | heroes/fighter.js · heroes/mechanic.js | 0 |  |
-| `slowN` | heroes/mechanic.js | 0 | 계측/카운터 (테스트·통계용) |
-| `slowT` | heroes/fighter.js · heroes/mechanic.js · main.js | 2 |  |
-| `Snd` | main.js | 23 | main.js 가 노출하는 값/함수 |
+| `shake` | combat/projectiles.js · core/state.js · dungeon/boss.js · dungeon/run.js · heroes/advfx.js · heroes/fighter.js · heroes/gunner.js · heroes/hero.js · heroes/legend.js · main.js · monsters/abilities.js · monsters/ai.js · monsters/enemy.js · world/growth.js · world/terrain.js · world/towers.js | 1 | 기본 상태 (state.js 초기값) |
+| `shop` | ui/shop.js | 80 |  |
+| `sim` | main.js | 476 | main.js 가 노출하는 값/함수 |
+| `slowF` | heroes/fighter.js | 0 |  |
+| `slowT` | heroes/fighter.js · main.js | 2 |  |
+| `Snd` | main.js | 33 | main.js 가 노출하는 값/함수 |
 | `SPAWN` | main.js | 4 | 계측/카운터 (테스트·통계용) |
 | `spawnE` | core/waves.js · ui/practice.js | 7 |  |
 | `spawnEnemy` | main.js | 31 | main.js 가 노출하는 값/함수 |
 | `spawnIdx` | monsters/enemy.js | 0 |  |
-| `spawnQ` | core/state.js · core/waves.js · ui/practice.js | 48 | 기본 상태 (state.js 초기값) |
+| `spawnLane` | core/waves.js | 1 |  |
+| `spawnQ` | core/state.js · core/waves.js · ui/practice.js | 51 | 기본 상태 (state.js 초기값) |
 | `SPAWNS` | main.js | 8 | main.js 가 노출하는 값/함수 |
 | `spawnT` | core/waves.js · main.js · ui/practice.js | 0 |  |
 | `spClaim` | ui/spire.js | 6 | 🗼 마지막 주간 보상 받기 결과 {ok, week, rank, souls, medals, title} (T-9, 테스트 확인용) |
@@ -213,25 +216,25 @@
 | `spireDmgK` | dungeon/spire.js | 0 | 🗼 T-5 영웅 피해 배수 훅 (enemy.js hurt: 🔮마법·🏹원거리 저항) — 탑 판에서만 |
 | `spireE` | dungeon/spire.js | 1 | 🗼 탑 몬스터 정의 훅 (enemy.js spawnEnemy: 정예·보스 체력·가속·철갑) — 탑 판에서만 |
 | `spRank` | ui/spire.js | 2 | 🗼 T-8 마지막으로 불러온 랭킹 응답 (spRank: top·me) — 디버그·테스트용 |
-| `stage` | dungeon/run.js · ui/flow.js | 35 |  |
-| `STAGE_CFG` | main.js | 8 | main.js 가 노출하는 값/함수 |
+| `stage` | dungeon/run.js · ui/flow.js | 36 |  |
+| `STAGE_CFG` | main.js | 9 | main.js 가 노출하는 값/함수 |
 | `stageSel` | ui/flow.js | 31 |  |
 | `startWarp` | main.js | 6 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `startWave` | main.js | 47 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `stats` | core/state.js | 51 | 기본 상태 (state.js 초기값) |
+| `startWave` | main.js | 50 | 함수 훅 (다른 모듈·테스트가 호출) |
+| `stats` | core/state.js | 52 | 기본 상태 (state.js 초기값) |
 | `statsUI` | ui/stats.js | 8 |  |
 | `structVer` | world/pathfinding.js | 0 |  |
-| `t` | core/state.js · main.js | 20 | 기본 상태 (state.js 초기값) |
+| `t` | core/state.js · main.js | 22 | 기본 상태 (state.js 초기값) |
 | `T` | main.js | 9 | main.js 가 노출하는 값/함수 |
 | `THREE` | main.js | 15 | main.js 가 노출하는 값/함수 |
 | `tileAt` | main.js | 40 | main.js 가 노출하는 값/함수 |
 | `tiles` | core/state.js · world/terrain.js | 5 | 기본 상태 (state.js 초기값) |
-| `tileXZ` | main.js | 37 | 함수 훅 (다른 모듈·테스트가 호출) |
+| `tileXZ` | main.js | 39 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `timers` | core/state.js | 0 | 기본 상태 (state.js 초기값) |
-| `tool` | core/state.js · main.js · ui/input.js · ui/mobile-controls.js | 7 | 기본 상태 (state.js 초기값) |
+| `tool` | core/state.js · main.js · ui/input.js · ui/mobile-controls.js · ui/stage-auto-build.js | 7 | 기본 상태 (state.js 초기값) |
 | `toTile` | main.js | 22 | main.js 가 노출하는 값/함수 |
 | `towerRateK` | main.js | 10 | main.js 가 노출하는 값/함수 |
-| `towers` | core/state.js | 83 | 기본 상태 (state.js 초기값) |
+| `towers` | core/state.js | 84 | 기본 상태 (state.js 초기값) |
 | `TOWERS` | main.js | 10 | main.js 가 노출하는 값/함수 |
 | `towerXp` | main.js | 10 | Combat XP entry point |
 | `townGoal` | ui/flow.js | 7 | 함수 훅 (다른 모듈·테스트가 호출) |
@@ -248,9 +251,9 @@
 | `ups` | core/state.js | 6 | 기본 상태 (state.js 초기값) |
 | `wallsBroken` | world/terrain.js | 1 |  |
 | `warpN` | heroes/hero.js | 4 | 계측/카운터 (테스트·통계용) |
-| `wave` | core/state.js · core/waves.js · dungeon/run.js · ui/practice.js | 39 | 기본 상태 (state.js 초기값) |
+| `wave` | core/state.js · core/waves.js · dungeon/run.js · ui/practice.js | 46 | 기본 상태 (state.js 초기값) |
 | `waveLog` | heroes/hero.js | 5 | 계측/카운터 (테스트·통계용) |
-| `wavePrev` | ui/waveprev.js | 4 |  |
+| `wavePrev` | ui/waveprev.js | 6 |  |
 | `withHero` | heroes/hero.js | 4 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `xpPendingWrite` | ui/flow.js · ui/result.js | 0 |  |
 | `xpRun` | ui/flow.js · ui/practice.js | 0 |  |

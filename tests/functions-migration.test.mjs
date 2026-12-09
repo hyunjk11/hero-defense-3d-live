@@ -100,7 +100,7 @@ test('actual API start/reward retry and save CAS are unchanged across the Functi
 });
 test('deployment source contains exact dependency closure and preserves client/DB/gameplay config',()=>{
   const manifest=JSON.parse(fs.readFileSync(new URL('../cloud-functions/game-manifest.json',import.meta.url)));
-  assert.equal(Object.keys(manifest).length,65);
+  assert.equal(Object.keys(manifest).length,67); // +src/data/hell.js, +src/data/inferno.js (2026-12-08)
   for(const rel of ['server/loadouts.mjs','src/account/loadouts.js','src/data/awakening.js','src/data/dungeon.js','src/data/sortie-settings.js','src/data/endgame-research.js'])assert.ok(manifest[rel],rel);
   for(const [rel,expected] of Object.entries(manifest)){
     const source=fs.readFileSync(new URL('../'+rel,import.meta.url)),staged=fs.readFileSync(new URL('../cloud-functions/game/'+rel,import.meta.url));

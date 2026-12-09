@@ -80,6 +80,11 @@ test('server: Hell needs Hard 10-6, validates pacts, and pays heat-scaled souls 
  assert(begin.ok, JSON.stringify(begin));
  assert.deepEqual(begin.pacts, ['armor', 'haste', 'regen', 'enrage']);
  assert.equal(begin.heat, 11);
+ // A retried start (lost response) must return the same pacts and heat, so the run is played with its curses.
+ const again = await f.start('inferno-1', 'hot-run-01', { p_pacts: pacts });
+ assert(again.ok, JSON.stringify(again));
+ assert.deepEqual(again.pacts, begin.pacts);
+ assert.equal(again.heat, 11);
  // Same token with different pacts is not the same departure.
  assert.notEqual((await f.start('inferno-1', 'hot-run-01', { p_pacts: ['armor'] })).ok, true);
  f.tick();

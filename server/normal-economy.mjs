@@ -12,7 +12,10 @@ const int=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
 export function killLimit(run,wave,now){
  const seconds=Math.max(0,Math.floor((now-Date.parse(run.started_at))/1000));
  const s=STAGES[run.stage],base=4*(17*wave+3*wave*(wave+1)/2);
- return Math.min(1e9,base*((s?s.ch>=4:wave>=40)?1+seconds*32:1));
+ // Renewable spawns add at most 32 kills per elapsed second ON TOP of the fixed
+ // spawn budget. (Was base*(1+seconds*32): a run left open for an hour allowed
+ // ~1e9 kills = ~3e8 souls. Fixed 2026-12-09.)
+ return Math.min(1e9,base+((s?s.ch>=4:wave>=40)?seconds*32:0));
 }
 export async function settleNormal(store,user,name,a,options){
  return store.transaction(async tx=>{

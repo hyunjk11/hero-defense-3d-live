@@ -239,5 +239,5 @@ export function refreshGear() { renderInv(); renderSmith(); }
 function bind() {
   $('invClose').onclick = () => closeInv(); $('smClose').onclick = () => closeSmith();
   escLayer('reveal', 90, () => revealing(), () => {});
-  addEventListener('keydown', e => { if (e.key.toLowerCase() === 'i' && document.activeElement?.tagName !== 'INPUT' && !$('scr_town').classList.contains('hidden')) ui.inv ? closeInv() : openInv(); });
+  addEventListener('keydown', e => { if (e.key.toLowerCase() === 'i' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName) && !$('scr_town').classList.contains('hidden')) ui.inv ? closeInv() : ($('twBag') ? $('twBag').click() : openInv()); }); // 버튼과 같은 경로: 출정·상점·연구소 패널을 먼저 닫아 겹치지 않게
 }
