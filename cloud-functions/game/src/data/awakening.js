@@ -1,15 +1,19 @@
 // Awakening is a second progression track; it never changes base XP or level.
 import {advOf} from './advance.js';
 export const AWAKENING_VERSION=1, AWAKENING_MAX=50, AWAKENING_SKILL_VERSION=1;
-const branches=Object.freeze({warrior:'paladin',mage:'frost',fighter:'dragon',gunner:'thorn'});
-const skillNames=Object.freeze({paladin:'쌍성 방벽',frost:'빙결 수렴',dragon:'묘왕파',thorn:'장미 심판'});
-export const awakeningSkillName=(hero,branch=branches[hero]) =>
-  Object.hasOwn(branches,hero)&&branches[hero]===branch ? skillNames[branch] : null;
+// 2026-12-09: 모든 전직 분기에 각성 (각성 레벨은 영웅마다 하나 — 분기를 바꿔도 유지)
+const branches=Object.freeze({warrior:['paladin','berserk'],mage:['frost','flame'],fighter:['dragon','tiger'],gunner:['thorn','duel'],archer:['hawk','wind']});
+const skillNames=Object.freeze({paladin:'쌍성 방벽',frost:'빙결 수렴',dragon:'묘왕파',thorn:'장미 심판',
+  berserk:'혈마 난무',flame:'겁화 강림',tiger:'백호 난무',duel:'장미 폭풍',hawk:'천공의 심판',wind:'폭풍 질풍시'});
 const own=(o,k)=>!!o&&Object.hasOwn(o,k);
+const branchOf=adv=>typeof adv==='string'?adv:adv?.b??adv?.k;
+export const awakeningSkillName=(hero,branch) =>
+  own(branches,hero)&&branches[hero].includes(branch) ? skillNames[branch] : null;
 export const awakeningSupported=(hero,adv)=>{
-  const branch=typeof adv==='string'?adv:adv?.b??adv?.k;
-  return own(branches,hero)&&branches[hero]===branch&&!!advOf(hero,branch);
+  const branch=branchOf(adv);
+  return own(branches,hero)&&branches[hero].includes(branch)&&!!advOf(hero,branch);
 };
+export const awakeningHero=hero=>own(branches,hero);
 export const validAwakeningLevel=n=>Number.isSafeInteger(n)&&n>=0&&n<=AWAKENING_MAX;
 export function cleanAwakening(v){
   const out={};

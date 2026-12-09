@@ -1,7 +1,7 @@
 import * as HG from '../account/hero-growth.js';
 import * as Acc from '../account/account.js';
 import { heroOwned } from '../account/shop.js';
-import { awakeningSupported, awakeningLevel, awakeningQuote, awakeningMods, awakeningSkillName, AWAKENING_MAX } from '../data/awakening.js';
+import { awakeningHero, awakeningLevel, awakeningQuote, awakeningMods, awakeningSkillName, AWAKENING_MAX } from '../data/awakening.js';
 import { G } from '../core/state.js';
 
 const $ = id => document.getElementById(id);
@@ -43,13 +43,17 @@ async function toggleSkill() {
 export function renderAwakening(selected,save) {
   const host = $('awCard');
   if (!host) return;
-  if (!HG.awakeningEnabled() || !awakeningSupported(selected,save.adv?.[selected]) || !heroOwned(selected)) {
+  if (!HG.awakeningEnabled() || !awakeningHero(selected) || !heroOwned(selected)) {
     host.classList.add('hidden'); return;
   }
-  const g = HG.HG.growth;
-  const level = awakeningLevel(g,selected,save.adv?.[selected]);
+  const g = HG.HG.growth, adv = save.adv?.[selected], branch = typeof adv === 'string' ? adv : adv?.b ?? adv?.k;
+  const level = awakeningLevel(g,selected,adv);
   const unlock = awakeningQuote(g,save,selected,0);
-  if (level === null && !unlock.ok) { host.classList.add('hidden'); return; }
+  // 잠겨 있을 때도 무엇이 더 필요한지 보여 줌 (예전엔 카드가 통째로 숨어서 각성이 있는지조차 알 수 없었음)
+  const locked = level === null && !unlock.ok;
+  const lockText = !locked ? '' : unlock.reason === 'unsupported' ? '전직을 마치면 각성할 수 있어요.'
+    : unlock.reason === 'base_level' ? '영웅 Lv.50 에 각성할 수 있어요.'
+    : unlock.reason === 'permanent' ? '영구 강화 공격·체력 Lv.15 가 필요해요.' : '아직 각성할 수 없어요.';
   if (selected !== hero || current() !== owner || previous !== level) {
     hero = selected; owner = current(); target = Math.min(AWAKENING_MAX,(level ?? -1) + 1); previous = level; message = '';
   }
@@ -68,15 +72,19 @@ export function renderAwakening(selected,save) {
   const busy = pending?.owner === current() || !!Acc.serverSaveState();
   const disabled = busy || !HG.enabled();
   const skill = HG.awakeningSkill(hero);
-  $('awTitle').textContent = level === null ? '각성' : `각성 Lv.${level}`;
+  $('awTitle').textContent = level === null ? (locked ? '각성 · 잠김' : '각성') : `각성 Lv.${level}`;
   const stats = awakeningMods(level);
-  $('awBonus').textContent = level > 0 ? `공격 +${num(Math.round((stats.dmg-1)*1000)/10)}% · 체력 +${num(Math.round((stats.hp-1)*1000)/10)}%` : '';
+  const next = level !== null && level < AWAKENING_MAX ? awakeningMods(target) : null;
+  $('awBonus').textContent = locked ? lockText
+    : level === null ? `각성하면 E 스킬이 「${awakeningSkillName(hero,branch)}」(으)로 강화되고, 각성 레벨마다 공격 +0.6% · 체력 +0.4%`
+    : `공격 +${num(Math.round((stats.dmg-1)*1000)/10)}% · 체력 +${num(Math.round((stats.hp-1)*1000)/10)}%`
+      + (next ? ` → Lv.${target}: 공격 +${num(Math.round((next.dmg-1)*1000)/10)}% · 체력 +${num(Math.round((next.hp-1)*1000)/10)}%` : '');
   $('awSkill').classList.toggle('hidden',level === null);
-  $('awSkill').textContent = skill ? awakeningSkillName(hero) : '기본 스킬';
+  $('awSkill').textContent = skill ? awakeningSkillName(hero,branch) || '각성 스킬' : '기본 스킬';
   $('awSkill').setAttribute('aria-pressed',String(skill));
   $('awSkill').disabled = disabled || !HG.awakeningSkillServer();
   $('awUnlock').classList.toggle('hidden',level !== null);
-  $('awUnlock').disabled = disabled;
+  $('awUnlock').disabled = disabled || locked;
   $('awTrain').classList.toggle('hidden',level === null || level >= AWAKENING_MAX);
   $('awMessage').textContent = busy ? HG.HG.message || '저장 확인 중…' : message;
   if (level === null || level >= AWAKENING_MAX) return;
@@ -88,4 +96,10 @@ export function renderAwakening(selected,save) {
   $('awConfirm').textContent = `Lv.${target} 올리기`;
   $('awCost').textContent = [q.xp&&num(q.xp)+' XP',q.souls&&'영혼석 '+num(q.souls),q.steel&&'강철 '+num(q.steel),q.crystal&&'마력석 '+num(q.crystal)].filter(Boolean).join(' · ');
   $('awCost').classList.toggle('xpError',q.reason === 'poor');
+  // 무엇이 모자라 버튼이 꺼졌는지 알려 줌
+  if (!busy && !message && q.reason === 'poor') {
+    const short = [[q.xp,g.balance||0,'XP'],[q.souls,save.souls||0,'영혼석'],[q.steel,save.mat?.steel||0,'강철'],[q.crystal,save.mat?.crystal||0,'마력석']]
+      .filter(([need,have]) => need > have).map(([need,have,name]) => `${name} ${num(need-have)}`);
+    $('awMessage').textContent = short.length ? '부족: ' + short.join(' · ') : '';
+  }
 }

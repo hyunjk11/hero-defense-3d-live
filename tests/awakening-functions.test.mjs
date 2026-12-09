@@ -54,7 +54,9 @@ test('platform-neutral opt-in snapshots both Hard heroes, absent old client stay
  assert.ok(!Object.hasOwn(old,'awakeningLevel')&&!Object.hasOwn(old.loadouts.fighter,'awakeningLevel'));
  const opts={...party,p_awakeningVersion:1},pc=await f.launch('new-hard-a','mage',opts);
  assert.equal(pc.awakeningLevel,7);assert.equal(pc.loadouts.fighter.awakeningLevel,0);
- f.db.tables.hd3d_progress[0].data.adv.mage={b:'flame'};
+ f.db.tables.hd3d_progress[0].data.adv.mage={b:'flame'}; // 2026-12-09: 모든 분기 각성 — 분기를 바꿔도 각성 레벨 유지
+ const swapped=await f.launch('new-hard-c','mage',opts);assert.equal(swapped.awakeningLevel,7);
+ delete f.db.tables.hd3d_progress[0].data.adv.mage;
  const next=await f.launch('new-hard-b','mage',opts);assert.equal(next.awakeningLevel,null);
  assert.equal(next.loadouts.mage.awakeningLevel,null);assert.equal(next.growth.awakening.mage,7);
  assert.equal((await f.launch('new-hard-a','mage',opts)).awakeningLevel,7);
@@ -79,7 +81,7 @@ test('E preference defaults on, sanitizes strict booleans and only Functions adv
  const f=setup({walletEdit:w=>{w.awakening={mage:0,warrior:4};w.awakeningSkill={mage:false,warrior:'true',archer:true,fighter:true};}});
  const s=await f.rpc('status');
  assert.equal(s.features.awakeningSkill,1);
- assert.deepEqual(s.growth.awakeningSkill,{mage:false,fighter:true});
+ assert.deepEqual(s.growth.awakeningSkill,{mage:false,fighter:true,archer:true});
  assert.equal((await f.rpc('status',{},true)).features.awakeningSkill,undefined);
  assert.equal(A.awakeningSkillOn(s.growth,'warrior'),true);
  assert.equal(A.awakeningSkillOn(s.growth,'mage'),false);
@@ -100,7 +102,7 @@ test('authenticated toggle validates current supported awakening; receipts and C
  const retry=await skill(f,'pc-action','mage',false,0);
  assert.equal(retry.already,true);assert.equal(retry.growth.awakeningSkill.mage,true);
  assert.equal((await skill(f,'pc-action','mage',true,0)).reason,'id_reused');
- f.db.tables.hd3d_progress[0].data.adv.mage={b:'flame'};
+ delete f.db.tables.hd3d_progress[0].data.adv.mage;
  assert.equal((await skill(f,'wrong-branch','mage',false,2)).reason,'locked');
  assert.equal(f.wallet().awakeningSkill.mage,true);
 });
@@ -143,7 +145,7 @@ test('Rose ownership, threshold, save, branch gate and immutable PC sortie E pre
  const f=setup(eligible);
  assert.equal((await f.up('rose-not-owned','gunner',0,0)).reason,'invalid');
  giveRose(f);
- f.db.tables.hd3d_progress[0].data.adv.gunner={b:'duel'};
+ delete f.db.tables.hd3d_progress[0].data.adv.gunner;
  assert.equal((await f.up('rose-wrong-gate','gunner',0,0)).reason,'unsupported');
  f.db.tables.hd3d_progress[0].data.adv.gunner={b:'thorn'};
  f.db.tables.hd3d_progress[0].data.heroLv.gunner.hp=14;

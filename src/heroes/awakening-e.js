@@ -1,11 +1,22 @@
 import { grantEShield } from '../data/hero-e.js';
 import { awakeningSkillName, validAwakeningLevel } from '../data/awakening.js';
 export const AWAKENING_SHARE_RADIUS=7, AWAKENING_CAT_LIMIT=8;
+// 분기별 각성 E: 원래 E 를 한 단계 강하게 (모양은 같은 E 그대로)
+const AWAKENED_E={
+ dragon:()=>({width:1.65}),
+ thorn:()=>({priorityDamage:1.35}),
+ berserk:s=>({ticks:s.ticks+1,radius:(s.radius||1)*1.15}),          // 혈마 난무: 3연격 · 범위 +15%
+ flame:s=>({radius:(s.radius||1)*1.25,mul:s.mul*1.15}),              // 겁화 강림: 범위 +25% · 피해 +15%
+ tiger:s=>({ticks:s.ticks+1,knockBase:(s.knockBase||0)*1.3}),         // 백호 난무: 4연격 · 밀치기 +30%
+ duel:s=>({ticks:s.ticks+3}),                                         // 장미 폭풍: 9발
+ hawk:s=>({mul:s.mul*1.3,width:s.width*1.6}),                         // 천공의 심판: 피해 +30% · 판정 폭 +60%
+ wind:s=>({mul:s.mul*1.3,width:s.width*1.4,reachMul:(s.reachMul||1)*1.15}), // 폭풍 질풍시: 피해 +30% · 폭 +40% · 거리 +15%
+};
 export function awakeningESpec(hero,skill) {
  if(!skill||!validAwakeningLevel(hero?.awakeningLevel)||hero.awakeningUseE===false)return skill;
  const n=awakeningSkillName(skill.h,skill.b);
  if(!n)return skill;
- return {...skill,n,awakening:true,...(skill.b==='dragon'?{width:1.65}:skill.b==='thorn'?{priorityDamage:1.35}:{})};
+ return {...skill,n,awakening:true,...(AWAKENED_E[skill.b]?.(skill)||{})};
 }
 export function nearestAwakeningAlly(caster,team,radius=AWAKENING_SHARE_RADIUS) {
  let chosen=null,best=Infinity;const p=caster.g.position;

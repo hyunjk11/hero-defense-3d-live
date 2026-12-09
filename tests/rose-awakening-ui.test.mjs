@@ -34,9 +34,11 @@ test('PC growth menu hides noneligible Rose, offers Lv.0, and toggles the prior 
  const render=()=>env.render('gunner',save),shown=()=>!node('awCard').classes.has('hidden');
  owned=false;render();assert.equal(shown(),false);
  owned=true;online=false;render();assert.equal(shown(),false);
- online=true;save.adv.gunner.b='duel';render();assert.equal(shown(),false);
- save.adv.gunner.b='thorn';growth.xp.gunner--;render();assert.equal(shown(),false);
- growth.xp.gunner++;save.heroLv.gunner.atk=14;render();assert.equal(shown(),false);
+ // 2026-12-09: 잠겨 있어도 카드는 보이고 무엇이 필요한지 알려 줌 (각성 버튼만 꺼짐)
+ const lockedCard=()=>{render();assert.equal(shown(),true);assert.equal(node('awTitle').textContent,'각성 · 잠김');assert.equal(node('awUnlock').disabled,true);};
+ online=true;delete save.adv.gunner;lockedCard();assert.match(node('awBonus').textContent,/전직/);
+ save.adv.gunner={b:'thorn'};growth.xp.gunner--;lockedCard();assert.match(node('awBonus').textContent,/Lv\.50/);
+ growth.xp.gunner++;save.heroLv.gunner.atk=14;lockedCard();assert.match(node('awBonus').textContent,/Lv\.15/);
  save.heroLv.gunner.atk=15;render();assert.equal(shown(),true);
  assert.equal(node('awTitle').textContent,'각성');assert.equal(node('awUnlock').disabled,false);
  assert.equal(node('awSkill').classes.has('hidden'),true);
