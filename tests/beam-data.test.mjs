@@ -7,7 +7,10 @@ import * as P from '../src/account/progress.js';
 import { applyTown } from '../src/account/direct-town.js';
 const baseline=execFileSync('git',['show','d5271fb:src/data/towers.js'],{encoding:'utf8'});
 const old=await import('data:text/javascript;base64,'+Buffer.from(baseline).toString('base64'));
-for(const type of ['arrow','cannon','magic'])assert.deepEqual(TOWERS[type],old.TOWERS[type]);
+// The beam tower addition must not touch other towers. 2026-12-09 balance intentionally changed cannon rate and magic cost only.
+const sameExcept=(a,b,keys)=>assert.deepEqual(Object.fromEntries(Object.entries(a).filter(([k])=>!keys.includes(k))),Object.fromEntries(Object.entries(b).filter(([k])=>!keys.includes(k))));
+assert.deepEqual(TOWERS.arrow,old.TOWERS.arrow);sameExcept(TOWERS.cannon,old.TOWERS.cannon,['rate']);sameExcept(TOWERS.magic,old.TOWERS.magic,['cost']);
+assert.equal(TOWERS.magic.cost,85);assert.deepEqual(TOWERS.cannon.rate,[.52,.576,.624,.672,.72]);
 for(const key of ['cost','up','hp'])assert.deepEqual(TOWERS.guardian[key],old.TOWERS.guardian[key]);
 const currentGrowth=fs.readFileSync('src/data/growth.js','utf8').replaceAll('\r','');
 const oldGrowth=execFileSync('git',['show','d5271fb:src/data/growth.js'],{encoding:'utf8'}).replaceAll('\r','');

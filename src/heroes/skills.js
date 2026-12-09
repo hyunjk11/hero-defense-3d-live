@@ -41,7 +41,7 @@ function castSkill0(at) { // at: 목표 지점(Vector3, 던전 AI). 없으면(�
   if (hero.cls === 'archer') {
     ringFx(tgt, 4.2, 0x6aff8a, 1.4); banner('화살비!', '#8aff9a', 900); play(hero.ch, hero.ch.acts.Ranged_Skill ? 'Ranged_Skill' : '2H_Ranged_Shoot', { once: true, force: true, speed: 1.2 }); hero.atkT = .6;
     for (let i = 0; i < 36; i++) later(i * .038, () => { const a = rand() * 6.28, rr = Math.sqrt(rand()) * 4, p = new THREE.Vector3(tgt.x + Math.cos(a) * rr, 18, tgt.z + Math.sin(a) * rr);
-      const m = makeArrow(0x9affb0); m.position.copy(p); m.rotation.x = Math.PI / 2; scene.add(m); G.projs.push({ h:G.curHero, mk:1, kind: 'rain', m, dest: p.clone().setY(0), dmg: base * 1.3 * mul, spd: 40 }); });
+      const m = makeArrow(0x9affb0); m.position.copy(p); m.rotation.x = Math.PI / 2; scene.add(m); G.projs.push({ h:G.curHero, mk:1, kind: 'rain', m, dest: p.clone().setY(0), dmg: base * 2.6 * mul, spd: 40 }); }); // 2026-12-09 밸런스: 발당 130→260% (대상당 Q 피해가 회오리의 1/6이었음)
   } else if (hero.cls === 'mage') {
     ringFx(tgt, 4.8, 0xff6a2a, .9); banner('메테오!', '#ffaa5a', 900); play(hero.ch, 'Spellcast_Long', { once: true, force: true, speed: 1.4 }); hero.atkT = 1;
     const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.3, 1), glow(0xff6a1a, 5)); m.position.set(tgt.x - 8, 26, tgt.z - 4); scene.add(m);

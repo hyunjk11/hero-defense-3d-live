@@ -117,7 +117,7 @@ export function advSkill(tgt, mul, base) { const A = hero.adv, k = A && A.skill;
   if (k === 'storm') { // 폭풍 화살비: 반경 5.5 · 48발 · 1초 30% 둔화
     ringFx(tgt, 5.5*qr, A.col, 1.4); banner('폭풍 화살비!', A.c, 900); play(hero.ch, hero.ch.acts.Ranged_Skill ? 'Ranged_Skill' : '2H_Ranged_Shoot', { once: true, force: true, speed: 1.2 }); hero.atkT = .6;
     for (let i = 0; i < 48; i++) later(i * .03, () => { const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * 5.5*qr, p = new THREE.Vector3(tgt.x + Math.cos(a) * rr, 18, tgt.z + Math.sin(a) * rr);
-      const m = makeArrow(A.col); m.position.copy(p); m.rotation.x = Math.PI / 2; scene.add(m); G.projs.push({ h:G.curHero, mk:1, kind: 'rain', m, dest: p.clone().setY(0), dmg: base * 1.3 * mul, spd: 40, slowT: 1, slowAmt: .3 }); });
+      const m = makeArrow(A.col); m.position.copy(p); m.rotation.x = Math.PI / 2; scene.add(m); G.projs.push({ h:G.curHero, mk:1, kind: 'rain', m, dest: p.clone().setY(0), dmg: base * 3.4 * mul, spd: 40, slowT: 1, slowAmt: .3 }); }); // 발당 130→340%: 넓어진 반경 때문에 대상당 피해가 기본 화살비보다 낮던 문제
     Snd.play('draw', { pos: hp }); Snd.whoosh(tgt, 1.1, 300, 3400, .4); for (let j = 1; j < 9; j++) Snd.play('arrow', { pos: tgt, delay: j * .12, force: true, vol: .7 }); return true; }
   if (k === 'snipe') { // 일섬 저격: 직선 관통 600% (방어 무시, 공중 포함)
     const dir = new THREE.Vector3(tgt.x - hp.x, 0, tgt.z - hp.z); if (dir.lengthSq() < .01) dir.set(Math.sin(hero.face), 0, Math.cos(hero.face)); dir.normalize(); hero.face = Math.atan2(dir.x, dir.z);
@@ -152,7 +152,7 @@ function comet(d, dmg) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(
   FX.push(dt => { t += dt; const k = Math.min(1, t / .55); m.position.lerpVectors(s, d, k); m.rotation.x += dt * 9; if (Math.random() < .7) emit(P, m.position.x, m.position.y, m.position.z, 2, 0xcff6ff, 1.5, .4, 2, .4);
     if (k < 1) return true; scene.remove(m); disposeOwned(m); for (const e of near(d.x, d.z, 1.7)) hit(e, dmg, '#bff4ff', false); cnt('comet'); emit(P, d.x, .4, d.z, 24, 0xbff4ff, 5, .5, -6, 1); ringFx(d, 1.7, 0x8ae8ff, .3); Snd.play('glass', { pos: d, vol: .35, rate: 1.3 }); return false; }); }
 function updSanct(dt) { const h = hero, p = h.g.position; h.sanctT -= dt; h.sanctTick -= dt; h.hp = Math.min(h.max, h.hp + h.max * .03 * dt); G.advHeal = (G.advHeal || 0) + h.max * .03 * dt;
-  if (h.sanctTick <= 0) { h.sanctTick = .5; for (const e of near(p.x, p.z, h.sanctR||3.5)) { e.slowT = Math.max(e.slowT, .6); e.slowAmt = Math.max(e.slowAmt || 0, .4); hit(e, stat.dmg() * .5 * (h.sanctMul || 1), '#fff0b0'); cnt('sanctHit'); } emit(P, p.x, .3, p.z, 10, 0xfff0b0, 3, .6, 3, 3); }
+  if (h.sanctTick <= 0) { h.sanctTick = .5; for (const e of near(p.x, p.z, h.sanctR||3.5)) { e.slowT = Math.max(e.slowT, .6); e.slowAmt = Math.max(e.slowAmt || 0, .4); hit(e, stat.dmg() * 1.0 * (h.sanctMul || 1), '#fff0b0') /* 틱당 50→100% (2026-12-09) */; cnt('sanctHit'); } emit(P, p.x, .3, p.z, 10, 0xfff0b0, 3, .6, 3, 3); }
   if (h.sanct) { h.sanct.rotation.y += dt; h.sanct.children[1].material.opacity = .6 + Math.sin(G.t * 8) * .2; }
   if (h.sanctT <= 0 || h.dead > 0) { h.sanctT = 0; if (h.sanct) h.sanct.visible = false; } }
 export { css };

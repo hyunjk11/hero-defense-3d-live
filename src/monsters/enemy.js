@@ -83,7 +83,7 @@ function hurt0(e, dmg, color = '#fff', big = false, src = null, ignoreArmor = fa
 }
 // 방어력 (서리 골렘: 깨지기 전 피해 누적, 서리늑대: 무리 감소 포함). 능력 없는 몬스터는 기존 1 - E.armor 그대로
 // 방어 무시는 실제 입력 피해로 파괴 누적 후 방어 배율만 생략한다. 같은 타격의 장갑 파괴가 피해를 증폭하지 않는다.
-function armorDmg(e, dmg, ignoreArmor = false) { if (e.crackAcc !== undefined) crackHit(e, dmg); return ignoreArmor ? dmg : dmg * (1 - armorOf(e)); }
+function armorDmg(e, dmg, ignoreArmor = false) { if (e.crackAcc !== undefined) crackHit(e, dmg); return (ignoreArmor ? dmg : dmg * (1 - armorOf(e))) * (e.E.takenMul || 1); } // takenMul: 헬 '철갑' (방어 무시로도 못 넘김)
 function killEnemy(e) {
   e.dead = true; if (e.E.ab || e.E.swamp || e.E.desert || e.E.storm || e.E.machine || e.E.endgame) onKilled(e); e.hb.show(false); const p = enemyAim(e);
   emit(P, p.x, p.y, p.z, e.E.boss ? 160 : 22, e.E.deathColor || (e.E.fly ? 0xb08aff : 0xe8e0d0), e.E.boss ? 10 : 5, .8, -10, 1.5); emit(P, p.x, p.y, p.z, 10, 0xffe066, 4, .6);

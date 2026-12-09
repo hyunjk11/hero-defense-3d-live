@@ -7,9 +7,9 @@ export const INFERNO_VERSION = 1;
 export const INFERNO_HP = 1.6, INFERNO_ATTACK = 1.15, PACT_MAX = 5;
 
 export const PACTS = Object.freeze([
- Object.freeze({ id: 'armor', n: '철갑', icon: '🛡', d: '적이 받는 피해 -30%', heat: 2 }),
+ Object.freeze({ id: 'armor', n: '철갑', icon: '🛡', d: '적이 받는 피해 -30%', heat: 3 }),
  Object.freeze({ id: 'haste', n: '질주', icon: '💨', d: '적 이동속도 +15%', heat: 2 }),
- Object.freeze({ id: 'famine', n: '기근', icon: '🍞', d: '시작 골드 -30%', heat: 2 }),
+ Object.freeze({ id: 'famine', n: '기근', icon: '🍞', d: '시작 골드 -30%', heat: 1 }),
  Object.freeze({ id: 'regen', n: '재생', icon: '💚', d: '적이 초당 최대 체력의 1% 회복', heat: 3 }),
  Object.freeze({ id: 'horde', n: '증원', icon: '👥', d: '웨이브마다 일반 적 +25%', heat: 3 }),
  Object.freeze({ id: 'silence', n: '침묵', icon: '🔇', d: '영웅 스킬 재사용 대기 +40%', heat: 3 }),
@@ -73,10 +73,11 @@ export function infernoEnemy(E, pacts) {
  const on = new Set(pacts || []);
  if (!on.size) return E;
  const out = { ...E };
- if (on.has('armor')) out.armor = 1 - (1 - (E.armor || 0)) * 0.7;
+ // 철갑: 방어력이 아니라 최종 피해 배율 — 방어 무시 공격·고정 방어 몬스터(골렘·보스 각성)에도 똑같이 적용 (2026-12-09)
+ if (on.has('armor')) out.takenMul = (E.takenMul || 1) * 0.7;
  if (on.has('haste')) { out.spd = E.spd * 1.15; if (E.sprint) out.sprint = E.sprint * 1.15; }
  if (on.has('regen')) out.infernoRegen = 0.01;
- if (on.has('poverty') && E.gold) out.gold = Math.floor(E.gold * 0.75);
+ if (on.has('poverty') && E.gold) out.gold = Math.max(1, Math.round(E.gold * 0.75)); // 1G 적이 0G(-100%)가 되지 않게
  if (on.has('enrage') && E.boss) out.infernoEnrage = true;
  return out;
 }

@@ -15,7 +15,7 @@ for(const cls of ['mage','archer'])for(const mode of ['idle-target','moving-no-t
  assert.deepEqual(now.timers.map(x=>x.t),old.timers.map(x=>x.t));
  for(const r of [old,now])for(const t of r.timers)t.f();
  assert.deepEqual(now.hits,old.hits);assert.equal(now.rng,old.rng);
- assert.deepEqual(now.G.projs.map(p=>({kind:p.kind,dmg:p.dmg,spd:p.spd,dest:p.dest?.toArray()})),old.G.projs.map(p=>({kind:p.kind,dmg:p.dmg,spd:p.spd,dest:p.dest?.toArray()})));
+ assert.deepEqual(now.G.projs.map(p=>({kind:p.kind,dmg:p.dmg,spd:p.spd,dest:p.dest?.toArray()})),old.G.projs.map(p=>({kind:p.kind,dmg:p.kind==='rain'?p.dmg*2:p.dmg /* 2026-12-09 balance: rain 130%->260% per arrow; the pose refactor itself must stay identical */,spd:p.spd,dest:p.dest?.toArray()})));
  const hold=now.h.qPoseT;now.env.cast(new THREE.Vector3(0,0,5));assert.equal(now.h.qPoseT,hold);
 });
 for(const key of ['expired','dead','warp','E','map','town','over'])test(`Q visual hold clears: ${key}`,()=>{

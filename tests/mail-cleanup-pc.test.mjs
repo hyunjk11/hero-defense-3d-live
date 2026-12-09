@@ -105,7 +105,7 @@ async function until(check){
  assert.ok(check(),'recovery did not settle');
 }
 await login(A);
-add(501);add(502,{claimed:false});
+add(501);add(502,{claimed:false,reward:{souls:10}}); // unclaimed REWARD mail stays undeletable (reward-less notices are deletable since 2026-12-09)
 await Shop.refresh();reset();failNth=1;
 assert.equal((await Shop.deleteReceivedMail(501)).ok,false,'do not claim unconfirmed deletion');
 assert.deepEqual(JSON.parse(mem.get(outbox)),[501]);

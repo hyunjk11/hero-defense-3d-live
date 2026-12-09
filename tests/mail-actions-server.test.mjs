@@ -21,3 +21,11 @@ test('session changes stop remaining batch, revoked/archive entries never claime
 test('batch stops at capacity failure, leaving later mail untouched until explicit retry',async()=>{const save=P.empty();save.souls=1e9;const db=fixture([mail(1),mail(2,false,{reward:{crystal:1}})],save);const r=await createMailBatch()(db.tables.hd3d_mail,{claim:async id=>{const a=await rpc(db,'claim_mail',{p_mail_id:id});return {...a,msg:a.reason||''};}});assert.equal(r.stopped,true);assert.equal(r.failed[0].deferred,true);assert.equal(r.remaining,1);assert.ok(db.tables.hd3d_mail.every(m=>m.claimed===false));});
 test('claim versus archive race cannot discard reward or duplicate payout',async()=>{for(const archiveFirst of [true,false]){const db=fixture([mail(1)]);const claim=()=>rpc(db,'claim_mail',{p_mail_id:1}),archive=()=>rpc(db,'mail_archive',{p_ids:[1]});await Promise.all(archiveFirst?[archive(),claim()]:[claim(),archive()]);assert.equal(db.tables.hd3d_progress[0].data.souls,10);assert.equal(db.tables.hd3d_mail[0].claimed,true);await rpc(db,'mail_archive',{p_ids:[1],p_restore:true});assert.equal((await rpc(db,'claim_mail',{p_mail_id:1})).already,true);assert.equal(db.tables.hd3d_progress[0].data.souls,10);}});
 test('pending receipts run first in durable recovery order, before newer unclaimed mail',async()=>{const calls=[];const r=await createMailBatch()([mail(4),mail(3,true),mail(2,true),mail(1)],{pending:[2,3],claim:async id=>{calls.push(id);return {ok:true};}});assert.equal(r.received,4);assert.deepEqual(calls,[2,3,4,1]);});
+
+// 2026-12-09: reward-less notices / revoked mail can be archived; unclaimed reward mail cannot.
+import { archivable } from '../server/mail-actions.mjs';
+import assertArch from 'node:assert/strict';
+assertArch.equal(archivable({claimed:false,reward:null}),true);
+assertArch.equal(archivable({claimed:false,reward:{souls:5},revoked:true}),true);
+assertArch.equal(archivable({claimed:false,reward:{souls:5}}),false);
+assertArch.equal(archivable({claimed:true,reward:{souls:5}}),true);

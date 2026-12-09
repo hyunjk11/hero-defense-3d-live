@@ -35,7 +35,8 @@ export function canBuild(c, r, tool = G.tool) {
   if (TOWERS[tool]) {
     if (t.t !== T.GRASS || t.tower || t.bar || (!G.practiceSandbox && G.gold < TOWERS[tool].cost) || occupied(c, r)) return false;
     const D = dijkstra(t), reaches = ([x, z]) => Number.isFinite(D[x * GH + z]);
-    return SPAWNS.every(reaches) && (!G.practiceSandbox || G.enemies.every(e => e.dead || e.E.fly || (reaches(e.tile) && (!e.next || reaches(e.next)))));
+    // 살아 있는 적을 가두는 건설도 막는다 (예전엔 연습장만 검사 → 갇힌 적이 처치 골드 없이 곧바로 코어 피해)
+    return SPAWNS.every(reaches) && (G.enemies.every(e => e.dead || e.E.fly || (reaches(e.tile) && (!e.next || reaches(e.next)))));
   }
   if (tool === 'barricade') return (t.t === T.CARVED || t.t === T.GRASS) && !t.tower && !t.bar && (G.practiceSandbox || G.gold >= BARRICADE.cost) && !occupied(c, r);
   if (tool === 'clear') return isBlock(t.t) && G.gold >= clearCost(t);

@@ -242,7 +242,7 @@ export async function growth(c, name, a, {hardFirstBonus=false,awakening=false,s
           const slot=E.SLOT_KEYS[Math.floor(c.random()*E.SLOT_KEYS.length)];
           return {k:'gear',s:slot,...(slot==='weapon'?{h:r.hero}:{}),g:E.rollGrade(hardGearOdds(s.ch),c.random),c:s.ch};
         })};
-        const mail=await c.mail(c.uid,s.no+' 원정 보상','서버 저장 완료',reward,{claimed:true,claimed_at:c.iso,server_applied:true});
+        const mail=await c.mail(c.uid,s.no+' 원정 보상','서버 저장 완료',reward,{claimed:true,claimed_at:c.iso,server_applied:true,archived_at:c.iso /* 영수증: 보상은 이미 적용됨, 우편함에 쌓이지 않게 */});
         const [next,,loot]=applyMail(p.data,mail.id,reward);
         const data={...p.data,souls:next.souls,mat:next.mat,chests:next.chests,mailLog:next.mailLog,hardRewardSeq:(p.data.hardRewardSeq||0)+1};
         await c.put('progress',{...p,data:packSave(data),updated_at:new Date(Math.max(c.now,(Date.parse(p.updated_at)||0)+1)).toISOString()});
@@ -262,7 +262,7 @@ export async function growth(c, name, a, {hardFirstBonus=false,awakening=false,s
         const p=await c.get('progress',c.uid);if(!p) return failure('missing_save');
         let next=p.data,loot=[];
         if(reward.souls||reward.items?.length){
-          const mail=await c.mail(c.uid,s.no+' 원정 보상','서버 저장 완료',reward,{claimed:true,claimed_at:c.iso,server_applied:true});
+          const mail=await c.mail(c.uid,s.no+' 원정 보상','서버 저장 완료',reward,{claimed:true,claimed_at:c.iso,server_applied:true,archived_at:c.iso /* 영수증: 보상은 이미 적용됨, 우편함에 쌓이지 않게 */});
           [next,,loot]=applyMail(p.data,mail.id,reward);
         }
         r.reward={...r.reward,chests:loot.filter(x=>x.chest).length,steel:next.mat.steel-(p.data.mat?.steel||0),crystal:next.mat.crystal-(p.data.mat?.crystal||0)};
@@ -290,7 +290,7 @@ export async function growth(c, name, a, {hardFirstBonus=false,awakening=false,s
         const p=await c.get('progress',c.uid);if(!p) return failure('missing_save');
         let next=p.data,loot=[];
         if(reward.souls||reward.items?.length){
-          const mail=await c.mail(c.uid,s.no+' 원정 보상','서버 저장 완료',reward,{claimed:true,claimed_at:c.iso,server_applied:true});
+          const mail=await c.mail(c.uid,s.no+' 원정 보상','서버 저장 완료',reward,{claimed:true,claimed_at:c.iso,server_applied:true,archived_at:c.iso /* 영수증: 보상은 이미 적용됨, 우편함에 쌓이지 않게 */});
           [next,,loot]=applyMail(p.data,mail.id,reward);
         }
         r.reward={souls:reward.souls,chests:loot.filter(x=>x.chest).length,steel:next.mat.steel-(p.data.mat?.steel||0),crystal:next.mat.crystal-(p.data.mat?.crystal||0)};

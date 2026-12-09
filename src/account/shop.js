@@ -243,7 +243,7 @@ export async function verifyOwned(ms = 8000) { const to = new Promise(r => setTi
 
 const mailBatchToken=Symbol('mail batch'),mailBatch=createMailBatch();
 export const claimableCount=()=>claimableMail(S.mail,pendList()).length;
-export const canDeleteMail=id=>Number.isSafeInteger(id)&&S.mail.some(m=>m.id===id&&m.claimed===true)&&!pendList().includes(id);
+export const canDeleteMail=id=>Number.isSafeInteger(id)&&S.mail.some(m=>m.id===id&&(m.claimed===true||!m.reward||m.revoked===true))&&!pendList().includes(id);
 export const cleanupCount=()=>S.mail.filter(m=>m.claimed&&!pendList().includes(m.id)).length || (S.mail.length>=100?1:0);
 export function deleteReceivedMail(id){
  if(!canDeleteMail(id))return Promise.resolve({ok:false,msg:'받은 우편만 삭제할 수 있습니다.'});
@@ -304,8 +304,9 @@ const MAIL_ARCHIVE_BATCH=24;
 let lastCleanup=null;
 const cleanupSessionKey=()=>uid()+':'+sessionId();
 export function canUndoMailCleanup(){
- if(lastCleanup?.key===cleanupSessionKey())return lastCleanup.ids.size>0;
- return S.archivedIds.length>0;
+ // 이번 접속에서 방금 정리한 우편만 되돌린다. (예전: 보관된 우편이 하나라도 있으면 버튼이 남아
+ // 며칠 전 지운 우편까지 최대 100개를 되살렸음 — '지운 우편이 돌아온다' 원인)
+ return lastCleanup?.key===cleanupSessionKey()&&lastCleanup.ids.size>0;
 }
 async function cleanupAllReceived(restore,current,onlyId=null){
  const action={kind:restore?'restore':'archive',done:0,total:0};
@@ -319,7 +320,7 @@ async function cleanupAllReceived(restore,current,onlyId=null){
   if(restore){
    // Prefer the precise last cleanup from this session, including partial successes.
    // Old sessions keep their original bounded archived-mail undo behavior.
-   ids=lastCleanup?.key===key?[...lastCleanup.ids]:S.archivedIds.slice(0,100);
+   ids=lastCleanup?.key===key?[...lastCleanup.ids]:[];
   }else if(onlyId!==null){
    ids=canDeleteMail(onlyId)?[onlyId]:[];
   }else{
