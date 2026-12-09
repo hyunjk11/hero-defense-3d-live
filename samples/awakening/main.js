@@ -82,6 +82,7 @@ async function select(i, transform = true) {
   ui('title').textContent = def.title; ui('tag').textContent = def.tag; ui('who').textContent = `${def.hero} · ${def.branch} 각성`;
   ui('desc').textContent = def.desc; ui('atk').textContent = def.atk; ui('sp').textContent = def.sp; ui('loading').classList.remove('hidden');
   const f = await def.make(fx); if (my !== loading) return;
+  stopIntro();
   if (form) scene.remove(form.root); fx.clear(); form = f; scene.add(f.root); f.root.rotation.y = 0;
   const col = new THREE.Color(f.color); for (const m of [...runes, ...rune.children]) m.material.color.copy(col); dust.material.color.copy(col); accent.color.copy(col);
   cam.want = { dist: f.height * 2.25 + 2, y: f.center };
@@ -95,10 +96,13 @@ async function setCompare(on) {
   syncButtons();
 }
 // 변신 (로봇: 세라가 빛에 휩싸여 올라간 뒤 부품이 날아와 조립 · 로즈: 스캔 고리를 따라 장비 생성)
+let transTok = 0;
+function stopIntro() { transTok++; if (intro) { scene.remove(intro.h.holder); intro = null; if (form) form.root.visible = true; } }
 async function doTransform() {
   if (!form) return;
+  stopIntro(); const tok = transTok, f0 = form;
   if (def.base) {
-    const h = await loadHero(def.base, 2); h.mixer.clipAction(h.clips.Spin || h.clips.Idle).play(); scene.add(h.holder);
+    const h = await loadHero(def.base, 2); if (tok !== transTok || form !== f0) return; h.mixer.clipAction(h.clips.Spin || h.clips.Idle).play(); scene.add(h.holder);
     form.root.visible = false; intro = { t: 0, h };
     fx.pillar(new THREE.Vector3(), form.color, { r: 1.4, h: 16, dur: 1.4, op: .7 }); fx.converge(new THREE.Vector3(0, 1.2, 0), form.color, { n: 70, r: 4, dur: 1.0 });
   } else form.assemble();

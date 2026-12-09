@@ -26,6 +26,23 @@ export function buildMech(variant, fx) {
     part(hips, GEO.rbox(.45, .62, .1, .05), mC, { p: [s * .3, -.42, .52], r: [-.18, 0, s * -.05] });
     trim(hips, .06, .5, .02, [s * .86, -.3, .02], [0, 0, s * .16]);
   }
+  const tabards = [];
+  for (const [z, side] of [[.64, 1], [-.56, -1]]) {
+    const hg = grp(hips, [0, -.22, z]); const L1 = side > 0 ? 1.0 : 1.15, L2 = side > 0 ? .85 : 1.0;
+    part(hg, GEO.rbox(.62, L1, .07, .03), pal ? mC : toon(0x5a0d18), { p: [0, -L1 / 2, 0] });
+    trim(hg, .7, .09, .09, [0, -.02, side * .02]);
+    for (const x of [-1, 1]) part(hg, GEO.box(.05, L1, .09), mT, { p: [x * .31, -L1 / 2, 0], ol: 0 });
+    const h2 = grp(hg, [0, -L1, 0]);
+    if (pal) {
+      part(h2, shapeGeo([[-.31, 0], [.31, 0], [.31, -L2 + .25], [0, -L2], [-.31, -L2 + .25]], .06, .02), mC, { p: [0, 0, -.03] });
+      part(h2, shapeGeo([[-.36, .02], [.36, .02], [.36, -L2 + .22], [0, -L2 - .07], [-.36, -L2 + .22]], .03, .01), mT, { p: [0, 0, -side * .045] });
+      if (side > 0) { const em = part(hg, GEO.oct(.13), mGlow, { p: [0, -.45, .06], s: [1, 1.5, .5], ol: 0 }); glows.push(em); line(hg, .04, .5, .04, [0, -.45, .05]); line(hg, .32, .04, .04, [0, -.32, .05]); }
+    } else {
+      for (let k = 0; k < 3; k++) part(h2, shapeGeo([[-.1, 0], [.1, 0], [.06, -L2 + k * .2], [0, -L2 - .1 + k * .25], [-.07, -L2 + .1 + k * .2]], .06, .015), toon(0x5a0d18), { p: [(k - 1) * .2, 0, 0] });
+      if (side > 0) for (let k = 0; k < 3; k++) part(hg, GEO.cone(.06, .22, 4), mDark, { p: [(k - 1) * .2, -.25, .07], r: [Math.PI / 2, 0, 0], ol: .008 });
+    }
+    tabards.push({ g: hg, g2: h2, side });
+  }
   for (const s of [-1, 1]) {
     const n = s < 0 ? 'l' : 'r';
     const th = J(joints.hips, n + 'Thigh', [s * .52, -.15, 0], [s, -.4, .2]);
@@ -39,11 +56,15 @@ export function buildMech(variant, fx) {
     part(kn, GEO.rbox(.8, 1.2, .9, .16), mA, { p: [0, -.62, -.02] });
     part(kn, GEO.rbox(.62, .92, .18, .06), mC, { p: [0, -.55, .45], r: [.06, 0, 0] });
     line(kn, .3, .05, .05, [0, -.2, .56]);
+    if (pal) part(kn, bladeGeo(.14, .5, .05, .6), mT, { p: [s * .3, .12, .3], r: [-.4, 0, s * -.7], ol: .01 });
+    else part(kn, GEO.cone(.1, .42, 4), mDark, { p: [0, .1, .5], r: [.9, 0, 0], ol: .01 });
     part(kn, GEO.cyl(.2, .26, .5, 12), mB, { p: [0, -.75, -.5], r: [.3, 0, 0] });
     const nz = part(kn, GEO.cyl(.15, .15, .05, 16), neon(P.flame), { p: [0, -.98, -.58], r: [.3, 0, 0], ol: 0 }); glows.push(nz);
     const ft = J(joints[n + 'Knee'], n + 'Ankle', [0, -1.18, 0], [s * .5, -1, .5]);
     part(ft, GEO.rbox(.82, .38, 1.35, .12), mB, { p: [0, -.13, .16] });
     part(ft, GEO.rbox(.7, .25, .55, .08), mA, { p: [0, .02, .52], r: [-.25, 0, 0] });
+    if (pal) part(ft, bladeGeo(.12, .55, .05, .6), mT, { p: [s * .42, .05, -.15], r: [-1.3, 0, s * -.5], ol: .01 });
+    else part(ft, GEO.cone(.1, .4, 4), mDark, { p: [s * .2, .0, -.6], r: [-1.9, 0, 0], ol: .01 });
     trim(ft, .5, .08, .1, [0, -.18, .85]);
   }
   // ---------- 몸통 ----------
@@ -78,10 +99,14 @@ export function buildMech(variant, fx) {
   const visor = part(head, GEO.rbox(.52, .13, .1, .04), mEye, { p: [0, .25, .33], ol: 0 }); glows.push(visor);
   part(head, GEO.plane(1.2, .5), glowMat(P.eye, .5, { map: TEX.dot }), { p: [0, .25, .4], ol: 0 });
   part(head, GEO.rbox(.7, .1, .2, .04), mC, { p: [0, .38, .25] });
+  for (const s of [-1, 1]) part(head, GEO.rbox(.12, .34, .5, .04), mC, { p: [s * .36, .12, .08], r: [0, s * .25, 0], ol: .01 });
+  part(head, GEO.rbox(.3, .1, .12, .03), mT, { p: [0, -.04, .36], ol: .008 });
+  for (const s of [-1, 1]) part(head, GEO.box(.03, .1, .03), mB, { p: [s * .06, -.02, .42], ol: 0 });
   if (pal) { // V 뿔 + 이마 보석
     for (const s of [-1, 1]) part(head, bladeGeo(.1, .95, .05, .7), mT, { p: [s * .05, .46, .32], r: [-.15, 0, s * -.95], ol: .012 });
     part(head, GEO.oct(.09), mEye, { p: [0, .47, .35], ol: 0 });
     for (const s of [-1, 1]) part(head, bladeGeo(.14, .55, .05, .6), mA, { p: [s * .34, .3, -.05], r: [-1.2, s * .3, s * -.3], ol: .012 });
+    part(head, shapeGeo([[0, 0], [.12, .05], [.05, .55], [-.08, .75], [-.1, .1]], .05, .015), mT, { p: [0, .52, .15], r: [0, Math.PI / 2, -.5], ol: .012 });
   } else { // 뿔 두 개 (뒤로 휘어짐)
     for (const s of [-1, 1]) { const h1 = grp(head, [s * .3, .5, .05], [-.6, 0, s * -.5]); part(h1, GEO.cone(.11, .55, 6), mDark, { p: [0, .25, 0], ol: .012 }); part(h1, GEO.cone(.07, .4, 6), mC, { p: [0, .62, -.1], r: [-.6, 0, 0], ol: .012 }); }
     part(head, GEO.rbox(.12, .3, .5, .04), mC, { p: [0, .58, 0] });
@@ -96,6 +121,9 @@ export function buildMech(variant, fx) {
     part(pd, GEO.rbox(1.04, .14, 1.14, .05), mT, { p: [0, -.24, 0] });
     part(pd, GEO.rbox(.8, .42, .9, .12), mC, { p: [s * .05, .34, 0] });
     line(pd, .04, .04, .95, [s * .5, .05, 0]);
+    // 아래로 겹치는 장갑판 두 장
+    for (let k = 0; k < 2; k++) { part(pd, GEO.rbox(.9 - k * .1, .3, 1.0 - k * .08, .08), k ? mC : mA, { p: [s * (.12 + k * .08), -.48 - k * .24, 0], r: [0, 0, s * .12], ol: .012 }); part(pd, GEO.box(.92 - k * .1, .05, 1.02 - k * .08), mT, { p: [s * (.12 + k * .08), -.62 - k * .24, 0], r: [0, 0, s * .12], ol: 0 }); }
+    if (pal) for (let k = 0; k < 2; k++) part(pd, bladeGeo(.13, .55 - k * .12, .05, .6), mT, { p: [s * (.32 + k * .1), .42, .1 - k * .3], r: [-.3 - k * .3, 0, s * (-.75 - k * .25)], ol: .012 });
     if (pal) part(pd, bladeGeo(.16, .7, .06, .6), mT, { p: [s * .2, .5, -.15], r: [-.5, 0, s * -.5], ol: .012 });
     else for (let i = 0; i < 3; i++) part(pd, GEO.cone(.09, .45, 4), mDark, { p: [s * (.1 + i * .02), .55, -.3 + i * .28], r: [0, 0, s * -.35], ol: .012 });
     const ua = J(joints[n + 'Shoulder'], n + 'Arm', [0, -.25, 0], [s, 0, .5]);
@@ -124,13 +152,15 @@ export function buildMech(variant, fx) {
     const fl2 = new THREE.Mesh(GEO.cone(.09, 1.0, 12), glowMat(0xffffff, .9)); fl2.position.y = -1.0; fl2.rotation.x = Math.PI; tg.add(fl2); flames.push(fl2);
   }
   const wings = [];
-  for (const s of [-1, 1]) for (let i = 0; i < (pal ? 3 : 2); i++) {
-    const wg = grp(back, [s * .5, .35, -.2], [0, s * -.45, s * -(.45 + i * .42)]);
+  for (const s of [-1, 1]) for (let i = 0; i < (pal ? 4 : 2); i++) {
+    const wg = grp(back, [s * .5, .35, -.2], [0, s * (pal ? -.3 : -.45), s * -(pal ? .6 + i * .38 : .45 + i * .42)]);
     const wl = grp(wg);
     if (pal) {
-      part(wl, bladeGeo(.3 - i * .05, 2.1 - i * .35, .07, .35), mA, { p: [0, .05, 0], ol: .015 });
-      part(wl, bladeGeo(.1, 1.9 - i * .35, .08, .4), mT, { p: [s * -.12, .1, .03], ol: .01 });
-      const e = part(wl, GEO.box(.04, 1.7 - i * .35, .09), mGlow, { p: [s * .17, .9 - i * .17, 0], ol: 0 }); glows.push(e);
+      const L = 2.6 - i * .38;
+      part(wl, bladeGeo(.32 - i * .04, L, .07, .35), mA, { p: [0, .05, 0], ol: .015 });
+      part(wl, bladeGeo(.1, L - .2, .08, .4), mT, { p: [s * -.12, .1, .03], ol: .01 });
+      const e = part(wl, GEO.box(.04, L - .4, .09), mGlow, { p: [s * .17, (L - .4) / 2 + .05, 0], ol: 0 }); glows.push(e);
+      const hf = part(wl, bladeGeo(.55, L * 1.15, .01, .4), glowMat(P.glow, .22), { p: [s * .25, .1, -.04], ol: 0 }); glows.push(hf);
     } else {
       part(wl, bladeGeo(.35, 1.6 - i * .3, .08, .5), mDark, { p: [0, .05, 0], ol: .015 });
       const e = part(wl, GEO.box(.05, 1.2, .1), mGlow, { p: [s * .18, .65, 0], ol: 0 }); glows.push(e);
@@ -159,7 +189,7 @@ export function buildMech(variant, fx) {
   const W = {};
   if (pal) {
     // 왼팔: 탑 방패
-    const sg = grp(joints.lElbow.children[0], [-.42, -.6, .15], [Math.PI / 2, 0, -.25]);
+    const sg = grp(joints.lElbow.children[0], [-.2, -1.55, .05], [Math.PI / 2, 0, -.25]);
     const kite = [[0, 1.55], [.9, 1.05], [.8, -.55], [0, -1.7], [-.8, -.55], [-.9, 1.05]];
     part(sg, shapeGeo(kite.map(([x, y]) => [x * 1.08, y * 1.06]), .1, .05), mT, { p: [0, 0, -.06] });
     part(sg, shapeGeo(kite, .14, .05), mA, { p: [0, 0, .02] });
@@ -167,6 +197,7 @@ export function buildMech(variant, fx) {
     const cr1 = part(sg, GEO.box(.16, 1.9, .06), mGlow, { p: [0, -.05, .18], ol: 0 }), cr2 = part(sg, GEO.box(1.1, .16, .06), mGlow, { p: [0, .45, .18], ol: 0 }); glows.push(cr1, cr2);
     part(sg, GEO.plane(2.4, 2.8), glowMat(P.glow, .3, { map: TEX.dot }), { p: [0, .2, .24], ol: 0 });
     W.shield = sg;
+    joints.lHand.children[0].traverse(o => { if (o.isMesh) o.visible = false; }); // 방패 뒤에서 쥔 주먹은 숨김 (방패 앞으로 튀어나옴)
     // 오른손: 빛의 대검
     const sw = grp(joints.rHand.children[0], [0, -.1, .05], [Math.PI, 0, 0]);
     part(sw, GEO.cyl(.08, .08, .7, 10), mB, { p: [0, -.25, 0] });
@@ -219,16 +250,16 @@ export function buildMech(variant, fx) {
     lShoulder: [0, 0, 0], rShoulder: [0, 0, 0],
     lArm: [-.15, 0, -S], lElbow: [-.35, 0, 0], lHand: [0, 0, 0],
     rArm: [-.25, 0, S], rElbow: [-.9, 0, 0], rHand: [0, 0, 0],
-    lThigh: [.05, 0, -.06], lKnee: [-.1, 0, 0], lAnkle: [.05, 0, .06],
-    rThigh: [-.15, 0, .06], rKnee: [-.05, 0, 0], rAnkle: [.2, 0, -.06], back: [0, 0, 0],
+    lThigh: [-.05, 0, -.17], lKnee: [.12, 0, 0], lAnkle: [-.07, 0, .17],
+    rThigh: [-.2, 0, .15], rKnee: [.18, 0, 0], rAnkle: [.02, 0, -.15], back: [0, 0, 0], chest: [-.06, 0, 0], head: [.06, 0, 0],
   };
-  if (pal) Object.assign(base, { lArm: [-.55, .3, -.35], lElbow: [-1.1, .2, 0], rArm: [-.15, 0, .25], rElbow: [-.95, 0, 0] });
+  if (pal) Object.assign(base, { lArm: [-.55, .3, -.35], lElbow: [-1.1, .2, 0], rArm: [-.1, -.35, .5], rElbow: [-.55, 0, 0], rHand: [.35, 0, 0] });
   else Object.assign(base, { lArm: [-.35, 0, -.3], lElbow: [-.9, 0, 0], rArm: [-.2, 0, .35], rElbow: [-.7, 0, 0] });
   const crouch = { hips: -.45, lThigh: [-.6, 0, -.12], lKnee: [1.0, 0, 0], lAnkle: [-.4, 0, .1], rThigh: [-.6, 0, .12], rKnee: [1.0, 0, 0], rAnkle: [-.4, 0, -.1] };
   const poses = { idle: {} };
   if (pal) Object.assign(poses, {
     wind: { torso: [0, .55, 0], chest: [-.1, .2, 0], rArm: [-2.6, .3, .55], rElbow: [-.6, 0, 0], lArm: [-.9, .6, -.5], lElbow: [-1.2, 0, 0], hips: -.1, lThigh: [-.25, 0, -.1], rThigh: [.25, 0, .1] },
-    strike: { torso: [.15, -.7, 0], chest: [.2, -.3, 0], rArm: [-.6, -.2, -.9], rElbow: [-.2, 0, 0], lArm: [-.4, .2, -.6], lElbow: [-.7, 0, 0], hips: -.3, lThigh: [-.55, 0, -.1], lKnee: [.8, 0, 0], lAnkle: [-.3, 0, 0], rThigh: [.3, 0, .1], rKnee: [.2, 0, 0] },
+    strike: { torso: [.15, -.5, 0], chest: [.2, -.2, 0], rArm: [-.75, -.3, -.35], rElbow: [-.25, 0, 0], lArm: [-.3, .5, -1.15], lElbow: [-.9, 0, 0], hips: -.3, lThigh: [-.55, 0, -.1], lKnee: [.8, 0, 0], lAnkle: [-.3, 0, 0], rThigh: [.3, 0, .1], rKnee: [.2, 0, 0] },
     raise: { torso: [-.15, 0, 0], chest: [-.2, 0, 0], head: [-.3, 0, 0], rArm: [-3.0, 0, .1], rElbow: [-.05, 0, 0], lArm: [-.4, 0, -.9], lElbow: [-.4, 0, 0], hips: .15 },
     slam: { ...crouch, torso: [.45, 0, 0], chest: [.35, 0, 0], head: [-.2, 0, 0], rArm: [-.75, 0, .1], rElbow: [-.05, 0, 0], lArm: [-.3, 0, -.9], lElbow: [-.4, 0, 0] },
     flex: { ...crouch, hips: -.25, torso: [.1, 0, 0], chest: [-.15, 0, 0], head: [-.25, 0, 0], rArm: [-1.5, 0, .35], rElbow: [-.4, 0, 0], lArm: [-.9, .5, -.55], lElbow: [-1.3, 0, 0] },
@@ -306,6 +337,13 @@ export function buildMech(variant, fx) {
       root.position.y = Math.sin(Math.PI * seg(t, 1.55, 2.18)) * 2.2;
     } else if (act?.name === 'special' && pal) root.position.y = Math.sin(Math.PI * seg(t, .3, 2.0)) * .9;
     if (act && act.name === 'special' && act.spin0 === undefined) act.spin0 = root.rotation.y;
+    // 허리 천: 앞으로 내딛는 다리를 따라 밀려나고 바람에 살랑
+    const lx = joints.lThigh.rotation.x, rx = joints.rThigh.rotation.x;
+    for (const tb of tabards) {
+      const leg = tb.side > 0 ? Math.min(lx, rx, 0) * 1.05 : Math.max(lx, rx, 0) * .8;
+      const wind = Math.sin(time * 2.2 + tb.side) * .05 + (act?.name === 'special' ? Math.sin(time * 14) * .12 : 0);
+      tb.g.rotation.x = leg + tb.side * -.02 + wind; tb.g2.rotation.x = (leg * .35) + wind * 1.6 + tb.side * -.05;
+    }
     // 무기
     if (W.saw) { const fast = act ? 34 : 9; W.saw.rotation.z -= dt * fast; W.sawGlow.material.opacity = act ? .5 : .25; }
     if (W.giant) {
@@ -342,5 +380,5 @@ export function buildMech(variant, fx) {
   }
   ACTS.flex = { dur: 1.6, track: [[0, 'idle'], [.25, 'flex', easeOut], [1.1, 'flex'], [1.6, 'idle']], ev: [[.25, () => { fx.sparks(root.position.clone().setY(.3), P.glow, { n: 60, speed: 9, up: 3 }); fx.shake(.5); }]] };
 
-  return { root, update, play, assemble, height: 6.8, center: 3.3, name: pal ? '아이언 세라프' : '블러드 버스터', color: P.glow, busy: () => !!(act || build) };
+  return { root, W, update, play, assemble, height: 6.8, center: 3.3, name: pal ? '아이언 세라프' : '블러드 버스터', color: P.glow, busy: () => !!(act || build) };
 }
