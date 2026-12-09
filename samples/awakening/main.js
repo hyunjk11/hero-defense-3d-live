@@ -16,11 +16,11 @@ const FORMS = [
     title: '블러드 버스터', tag: 'BLOOD BUSTER',
     desc: '광전사 세라의 폭주 로봇. 뿔 달린 머리, 배기관 불꽃, 팔에 단 거대 회전 톱날.',
     atk: '톱날 강타', sp: '블러드 버스트 — 톱날 회오리 2회전 후 도약해 내려찍기' },
-  { id: 'twin', hero: '로즈', branch: '결투가', make: fx => buildRose('duel', fx), base: null,
+  { id: 'twin', hero: '로즈', branch: '결투가', make: fx => buildRose('duel', fx), base: null, cmp: 'gunner_meshy',
     title: '트윈 블래스터', tag: 'NEON DUELIST',
     desc: '미래 여전사 로즈. 빛의 날개 · 헤드셋 바이저 · 쌍 레이저 권총 · 전투 드론 3기.',
     atk: '연속 레이저 사격 (드론 지원 사격)', sp: '네온 스톰 — 회전하며 사방으로 레이저 난사 후 폭발' },
-  { id: 'rail', hero: '로즈', branch: '저격수', make: fx => buildRose('thorn', fx), base: null,
+  { id: 'rail', hero: '로즈', branch: '저격수', make: fx => buildRose('thorn', fx), base: null, cmp: 'gunner_meshy',
     title: '네온 레일건', tag: 'RAIL SNIPER',
     desc: '미래 저격수 로즈. 어깨에 단 레일캐논 · 진홍 빛의 날개 · 전투 드론 2기.',
     atk: '충전 레일 사격', sp: '오버차지 레일캐논 — 떠올라 충전 고리 3겹 → 거대 관통 광선' },
@@ -92,7 +92,7 @@ async function select(i, transform = true) {
 }
 async function setCompare(on) {
   compare = on; if (baseHero) { scene.remove(baseHero.holder); baseHero = null; }
-  if (on && def) { const h = await loadHero(def.base || 'warrior_meshy', 2); h.holder.position.set(def.base ? 4.6 : 2.2, 0, .5); h.holder.rotation.y = -.4; h.mixer.clipAction(h.clips.Idle).play(); baseHero = h; scene.add(h.holder); }
+  if (on && def) { const h = await loadHero(def.base || def.cmp || 'warrior_meshy', 2); h.holder.position.set(def.base ? 4.6 : 2.2, 0, .5); h.holder.rotation.y = -.4; h.mixer.clipAction(h.clips.Idle).play(); baseHero = h; scene.add(h.holder); }
   syncButtons();
 }
 // 변신 (로봇: 세라가 빛에 휩싸여 올라간 뒤 부품이 날아와 조립 · 로즈: 스캔 고리를 따라 장비 생성)

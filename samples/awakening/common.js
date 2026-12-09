@@ -205,10 +205,11 @@ export async function loadHero(name, height = 2, prep) {
   return { holder, root, bones, mixer, clips, scale: sc };
 }
 // 뼈에 장비 달기: 쉬는 자세(model space, 앞 = +Z)에서 원하는 위치·회전을 주면 뼈를 따라 움직이게 붙임
-export function attachToBone(hero, boneName, obj, { pos, rot = [0, 0, 0], relative = true, dir = null } = {}) {
+export function attachToBone(hero, boneName, obj, { pos, rot = [0, 0, 0], relative = true, dir = null, up = null } = {}) {
   const bone = hero.bones[boneName]; hero.holder.updateMatrixWorld(true);
   const bp = bone.getWorldPosition(new THREE.Vector3()); hero.holder.worldToLocal(bp);
-  const q = dir ? new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...dir).normalize()).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot))) : new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot));
+  const basis = (dir && up) ? (() => { const z = new THREE.Vector3(...dir).normalize(), y = new THREE.Vector3(...up).addScaledVector(z, -new THREE.Vector3(...up).dot(z)).normalize(), x = new THREE.Vector3().crossVectors(y, z); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); })() : null;
+  const q = basis ? basis.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot))) : dir ? new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...dir).normalize()).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot))) : new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot));
   const want = new THREE.Matrix4().compose(relative ? bp.clone().add(new THREE.Vector3(...pos)) : new THREE.Vector3(...pos), q, new THREE.Vector3(1, 1, 1));
   want.premultiply(hero.holder.matrixWorld);
   const local = bone.matrixWorld.clone().invert().multiply(want);

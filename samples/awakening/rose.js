@@ -1,49 +1,39 @@
 // 로즈 각성 — 미래 여전사 (결투가: 트윈 블래스터 · 저격수: 네온 레일건)
-import { THREE, toon, neon, glowMat, GEO, bladeGeo, part, grp, loadHero, attachToBone, stripBoneProp, ease, easeOut, easeIn, backOut, seg, clamp01, TEX } from './common.js';
+import { THREE, toon, neon, glowMat, GEO, bladeGeo, part, grp, loadHero, attachToBone, ease, easeOut, easeIn, backOut, seg, clamp01, TEX } from './common.js';
 
 const PAL = {
   duel: { main: 0xff3fa4, sub: 0x3ff0ff, armor: 0xf4f5fa, dark: 0x23263a, flame: 0xff6ad0 },
-  thorn: { main: 0xff2050, sub: 0xa8fbff, armor: 0x2a2d3c, dark: 0x14151e, flame: 0xff3a6a },
+  thorn: { main: 0xff2050, sub: 0xa8fbff, armor: 0xeef0f6, dark: 0x2a2d3c, flame: 0xff3a6a },
 };
 
 export async function buildRose(variant, fx) {
   const P = PAL[variant], duel = variant === 'duel';
-  // 원래 쌍권총은 지우고(손뼈에서 먼 정점 접기) 레이저 무기로 바꿈
-  const hero = await loadHero('gunner_meshy', 2.1, r => { for (const b of ['LeftHand', 'RightHand']) stripBoneProp(r, b, .13); });
+  // Meshy로 새로 만든 미래 여전사 로즈 (헤드셋 · 아머 슈트 · 제트팩은 모델에 포함)
+  const hero = await loadHero('rose_future_meshy', 2.2);
+  {
+    const { clips } = hero;
+    // 골반 이동(루트 모션) 중 앞뒤·좌우는 제자리로
+    const h0 = hero.bones.Hips.position.clone();
+    for (const c of Object.values(clips)) for (const tr of c.tracks) if (tr.name.endsWith('Hips.position') || tr.name === 'Hips.position') for (let i = 0; i < tr.values.length; i += 3) { tr.values[i] = h0.x; tr.values[i + 2] = h0.z; }
+    // 장비는 기본 대기 자세 첫 프레임 기준으로 붙임 (이 모델은 뼈 기본 자세와 동작 자세의 축이 다름)
+    hero.mixer.clipAction(clips.Idle).play(); hero.mixer.update(0); hero.holder.updateMatrixWorld(true);
+  }
   const root = new THREE.Group(); root.add(hero.holder);
   const mArmor = toon(P.armor), mDark = toon(P.dark), mMain = neon(P.main), mSub = neon(P.sub);
   const gear = [], glows = [], flames = [];
-  const add = (bone, pos, rot, y, build, dir) => { const g = new THREE.Group(); build(g); const w = attachToBone(hero, bone, g, { pos, rot, dir }); gear.push({ g, y, w }); return g; };
+  const add = (bone, pos, rot, y, build, dir, up) => { const g = new THREE.Group(); build(g); const w = attachToBone(hero, bone, g, { pos, rot, dir, up }); gear.push({ g, y, w }); return g; };
+  // 쉬는 자세(A포즈)에서 아래팔 → 손 방향 = 총신 방향
+  hero.holder.updateMatrixWorld(true);
+  const restDir = side => { const a = hero.bones[side + 'ForeArm'].getWorldPosition(new THREE.Vector3()), b = hero.bones[side + 'Hand'].getWorldPosition(new THREE.Vector3()); return b.sub(a).normalize().toArray(); };
 
-  // 머리: 헤드셋 + 반투명 바이저
-  add('Head', [0, .3, .02], [0, 0, 0], 1.65, g => {
-    for (const s of [-1, 1]) {
-      part(g, GEO.cyl(.14, .14, .09, 20), mDark, { p: [s * .43, 0, 0], r: [0, 0, Math.PI / 2], ol: .008 });
-      const r = part(g, GEO.tor(.12, .018, 6, 32), mMain, { p: [s * .48, 0, 0], r: [0, Math.PI / 2, 0], ol: 0 }); glows.push(r);
-      part(g, bladeGeo(.07, .42, .03, .5), mArmor, { p: [s * .45, .05, -.05], r: [-.9, 0, s * -.35], ol: .006 });
-      const f = part(g, bladeGeo(.025, .36, .035, .5), mMain, { p: [s * .46, .08, -.05], r: [-.9, 0, s * -.35], ol: 0 }); glows.push(f);
-    }
-    const vis = new THREE.Mesh(new THREE.CylinderGeometry(.46, .46, .13, 32, 1, true, -1.15, 2.3), glowMat(P.main, .38)); vis.position.y = -.04; g.add(vis);
-    const top = part(g, GEO.tor(.465, .01, 4, 48, 2.3), mMain, { p: [0, .025, 0], r: [Math.PI / 2, 0, Math.PI / 2 - 1.15 + Math.PI], ol: 0 }); top.rotation.set(-Math.PI / 2, 0, Math.PI / 2 - 1.15 - 2.3 + 2.3); glows.push(top);
-  });
-  // 어깨 장갑
-  for (const [b, s] of [['LeftArm', 1], ['RightArm', -1]]) add(b, [s * .04, .1, 0], [0, 0, s * -.35], 1.3, g => {
-    part(g, GEO.rbox(.3, .08, .34, .03), mArmor, { ol: .008 });
-    part(g, GEO.rbox(.24, .06, .28, .02), mDark, { p: [s * .03, .05, 0], ol: .006 });
-    const e = part(g, GEO.box(.02, .02, .3), mMain, { p: [s * .15, 0, 0], ol: 0 }); glows.push(e);
-  });
-  // 가슴 장갑 + 코어
-  add('Spine02', [0, .05, .17], [-.15, 0, 0], 1.15, g => {
-    part(g, GEO.rbox(.4, .2, .08, .03), mArmor, { ol: .008 });
-    const c = part(g, GEO.oct(.045), mSub, { p: [0, 0, .05], ol: 0 }); glows.push(c);
-    for (const s of [-1, 1]) { const l = part(g, GEO.box(.13, .015, .02), mMain, { p: [s * .11, -.06, .045], r: [0, 0, s * .4], ol: 0 }); glows.push(l); }
+  // 머리: 반투명 홀로 바이저
+  add('Head', [0, .2, .04], [0, 0, 0], 1.65, g => {
+    const vis = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .09, 32, 1, true, -1.0, 2.0), glowMat(P.sub, .32)); vis.position.y = -.02; g.add(vis);
+    const top = part(g, GEO.tor(.362, .008, 4, 48, 2.0), mSub, { p: [0, .025, 0], ol: 0 }); top.rotation.set(-Math.PI / 2, 0, Math.PI / 2 - 1.0); glows.push(top);
   });
   // 등: 제트팩 + 빛의 날개
   const wingGroups = [];
   add('Spine02', [0, .08, -.22], [0, 0, 0], 1.2, g => {
-    part(g, GEO.rbox(.36, .4, .16, .05), mDark, { ol: .008 });
-    part(g, GEO.rbox(.28, .3, .06, .03), mArmor, { p: [0, .02, -.09], ol: .006 });
-    const ln = part(g, GEO.box(.03, .26, .02), mMain, { p: [0, .02, -.125], ol: 0 }); glows.push(ln);
     for (const s of [-1, 1]) {
       const tg = grp(g, [s * .14, -.2, -.04], [.25, 0, 0]);
       part(tg, GEO.cyl(.06, .08, .16, 14), mArmor, { ol: .006 });
@@ -66,10 +56,6 @@ export async function buildRose(variant, fx) {
     for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; const b = part(g, GEO.box(.06, .06, .06), mMain, { p: [Math.cos(a) * .46, 0, Math.sin(a) * .46], ol: 0 }); glows.push(b); }
   });
   // 정강이 · 발 부스터
-  for (const [b, s] of [['LeftLeg', 1], ['RightLeg', -1]]) add(b, [0, -.15, .07], [0, 0, 0], .35, g => {
-    part(g, GEO.rbox(.15, .24, .07, .02), mArmor, { ol: .008 });
-    const e = part(g, GEO.box(.02, .18, .02), mMain, { p: [0, 0, .04], ol: 0 }); glows.push(e);
-  });
   for (const b of ['LeftFoot', 'RightFoot']) add(b, [0, -.1, -.02], [0, 0, 0], .1, g => {
     const d = part(g, GEO.cyl(.09, .09, .02, 18), mSub, { ol: 0 }); glows.push(d);
     const f = new THREE.Mesh(GEO.cone(.09, .3, 14), glowMat(P.sub, .6, { map: TEX.fadeUp })); f.position.y = -.16; f.rotation.x = Math.PI; g.add(f); flames.push(f);
@@ -79,7 +65,7 @@ export async function buildRose(variant, fx) {
   const muzzles = [];
   if (duel) {
     // 쉬는 자세에서 권총이 가리키던 방향 (손뼈 → 총구) 그대로
-    for (const [b, s, d] of [['LeftHand', 1, [.33, .41, .15]], ['RightHand', -1, [-.31, .45, .14]]]) add(b, [0, 0, 0], [0, 0, 0], 1.1, g => {
+    for (const [b, s] of [['LeftHand', 1], ['RightHand', -1]]) add(b, [0, 0, 0], [0, 0, 0], .75, g => {
       part(g, GEO.rbox(.11, .2, .14, .03), mDark, { p: [0, -.06, .02], ol: .008 });
       part(g, GEO.rbox(.15, .16, .46, .04), mArmor, { p: [0, .04, .2], ol: .008 });
       part(g, GEO.rbox(.1, .07, .36, .02), mDark, { p: [0, .14, .18], ol: .006 });
@@ -89,9 +75,9 @@ export async function buildRose(variant, fx) {
       for (let i = 0; i < 3; i++) { const c = part(g, GEO.tor(.058, .014, 6, 20), i % 2 ? mSub : mMain, { p: [0, .04, .42 + i * .09], ol: 0 }); glows.push(c); }
       const m = grp(g, [0, .04, .72]); muzzles.push(m);
       part(m, GEO.plane(.4, .4), glowMat(P.main, .7, { map: TEX.dot }), { ol: 0 });
-    }, d);
+    }, restDir(b.replace('Hand', '')), [0, 0, 1]);
   } else {
-    add('Spine02', [-.5, .5, -.1], [0, .04, -.2], 1.6, g => {
+    add('Spine02', [-.42, .26, -.02], [0, .03, -.25], 1.5, g => {
       part(g, GEO.rbox(.22, .22, .5, .05), mDark, { p: [0, 0, -.15], ol: .008 });
       part(g, GEO.rbox(.16, .12, .36, .03), mArmor, { p: [0, .13, -.12], ol: .006 });
       for (const x of [-.07, .07]) part(g, GEO.box(.04, .05, 1.55), mArmor, { p: [x, 0, .62], ol: .006 });
@@ -118,9 +104,8 @@ export async function buildRose(variant, fx) {
 
   // ---------- 애니메이션 ----------
   const { mixer, clips } = hero, A = {};
-  const sub = THREE.AnimationUtils.subclip(clips.Shoot, 'ShootLoop', 33, 81, 30);
   const act = (c, loop = true) => { const a = mixer.clipAction(c); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce); a.clampWhenFinished = !loop; return a; };
-  A.idle = act(clips.Idle); A.shoot = act(sub); A.charged = act(clips.ShootCharged, false); A.flourish = act(clips.Flourish, false);
+  A.idle = act(clips.Idle); A.shoot = act(clips.Shoot, false); A.charged = act(duel ? clips.SpinJump : clips.Charge, false); A.flourish = act(clips.Victory, false);
   let cur = A.idle; cur.play();
   const to = (a, f = .18) => { if (a === cur) { a.reset().play(); return; } a.reset().play(); cur.crossFadeTo(a, f, false); cur = a; };
 
@@ -132,11 +117,11 @@ export async function buildRose(variant, fx) {
 
   function play(name) {
     if (name === 'attack') {
-      if (duel) { to(A.shoot); state = { name, t: 0, dur: 1.4, next: 0, k: 0 }; }
+      if (duel) state = { name, t: 0, dur: 1.4, next: 0, k: 0 };
       else state = { name, t: 0, dur: 1.5, fired: false };
     } else if (name === 'special') {
-      if (duel) { to(A.charged); state = { name, t: 0, dur: Math.min(3.2, clips.ShootCharged.duration + .2), next: 0, k: 0 }; }
-      else state = { name, t: 0, dur: 3.6, fired: false };
+      if (duel) { to(A.charged); state = { name, t: 0, dur: Math.min(3.2, clips.SpinJump.duration + .1), next: 0, k: 0 }; }
+      else { to(A.charged); state = { name, t: 0, dur: 3.6, fired: false }; }
     }
   }
   function startTransform() {
@@ -150,8 +135,30 @@ export async function buildRose(variant, fx) {
     fx.pillar(wp(root), P.main, { r: .9, h: 6, dur: 1.4, op: .45 });
   }
 
+  // 팔을 목표 방향으로 쭉 뻗어 조준 (애니메이션 위에 덮어씀)
+  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3();
+  function aimArm(side, target, w) {
+    if (w <= 0) return;
+    const arm = hero.bones[side + 'Arm'], fore = hero.bones[side + 'ForeArm'], hand = hero.bones[side + 'Hand'];
+    fore.quaternion.slerp(qa.identity(), w * .85); fore.updateMatrixWorld(true);
+    arm.updateMatrixWorld(true); hand.updateMatrixWorld(true);
+    const s0 = arm.getWorldPosition(va), cur = hand.getWorldPosition(vb).sub(s0).normalize(), want = target.clone().sub(s0).normalize();
+    const turn = qa.setFromUnitVectors(cur, want);
+    const armW = arm.getWorldQuaternion(qb), parW = arm.parent.getWorldQuaternion(new THREE.Quaternion());
+    const goal = parW.invert().multiply(turn.multiply(armW));
+    arm.quaternion.slerp(goal, w); arm.updateMatrixWorld(true);
+  }
+  let aimW = 0;
   function update(dt) {
     time += dt; mixer.update(dt);
+    const wantAim = duel && state && (state.name === 'attack' || (state.name === 'special' && state.t > .25 && state.t < state.dur - .5)) ? 1 : (!duel && state?.name === 'attack' && state.t < 1.2 ? 1 : 0);
+    aimW += (wantAim - aimW) * Math.min(1, dt * 12);
+    if (aimW > .01) {
+      hero.holder.updateMatrixWorld(true);
+      const base = wp(root), f = fwd();
+      if (duel && state?.name === 'special') { const a = time * 9; for (const [sd, o] of [['Left', 0], ['Right', Math.PI]]) aimArm(sd, base.clone().add(new THREE.Vector3(Math.cos(a + o) * 5, 1.4, Math.sin(a + o) * 5)), aimW); }
+      else { aimArm('Right', base.clone().addScaledVector(f, 6).add(new THREE.Vector3(-.5, 1.35, 0).applyQuaternion(root.quaternion)), aimW); if (duel) aimArm('Left', base.clone().addScaledVector(f, 6).add(new THREE.Vector3(.5, 1.35, 0).applyQuaternion(root.quaternion)), aimW); }
+    }
     const p = wp(root);
     // 공중 부양 (필살기)
     const hv = state?.name === 'special' && !duel ? Math.sin(Math.PI * seg(state.t, 0, state.dur)) * .5 : 0;
