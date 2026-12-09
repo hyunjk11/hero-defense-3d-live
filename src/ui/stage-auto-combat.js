@@ -7,8 +7,10 @@ import { dungeonRole } from '../data/dungeon.js';
 import { skillBusy } from '../core/autoskill.js';
 import { withHero, heroGoTo, passAt, stat } from '../heroes/hero.js';
 import { useAutoSkill } from '../heroes/autoskill.js';
+import { nextStep } from '../world/pathfinding.js';
 
-const THINK=.45, SEP=2.4, SLACK=.24, AIM_REACH=24;
+// HUNT: 코어가 안전하면 영웅이 적 진입로로 나가 먼저 처치한다(웨이브 단축).
+const THINK=.45, SEP=2.4, SLACK=.24, AIM_REACH=28, HUNT=20, DANGER_HOLD=3;
 const d2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
 const dist=(a,b)=>Math.sqrt(d2(a,b));
 const pos=o=>o.g.position;
@@ -17,6 +19,8 @@ const tickable=e=>!e.dead&&e.dying===undefined&&!(e.immT>G.t)&&e.state!=='spawn'
 const inside=(p,c,r)=>d2(p,c)<=r*r;
 const xy=([c,r])=>({x:tileX(c),y:0,z:tileZ(r)});
 let active=null;
+// 웨이브가 바뀌어도 유지되는 영웅별 사냥 기록 (판이 새로 시작되면 영웅 객체도 새로 만들어짐).
+const huntLog=new WeakMap();
 const wave=()=>G.phase==='wave'&&G.screen!=='town'&&!G.practice&&!G.dungeon&&!!G.stage;
 const pair=()=>G.stage?.hard&&G.hardParty&&G.heroes?.length===2&&G.heroes.includes(G.hero);
 const sameStage=a=>a&&a.stage===G.stage&&a.tiles===G.tiles;
@@ -55,6 +59,35 @@ function setupMap(){
 function zoneFor(range,hard,mapLimit){
   const outer=Math.min(mapLimit,hard?13:11,Math.max(6.6,4.8+range*.55+(hard?1.0:0)));
   return {outer,enter:Math.max(2.2,outer-1.65)};
+}
+function huntZone(base,mapLimit){
+  const outer=Math.max(base.outer,Math.min(mapLimit,HUNT));
+  return {outer,enter:Math.max(base.enter,outer-1.65)};
+}
+// 적이 실제로 걷는 경로 칸(영웅이 설 수 있는 칸만). 지형이 바뀔 때만 다시 계산.
+function routeTiles(){
+  if(active.routes?.D===G.D&&active.routes.ver===G.pathVer)return active.routes.pts;
+  const pts=[];
+  for(const [c0,r0] of G.stage.spawns||[]){
+    let c=c0,r=r0;const seen=new Set();
+    for(let i=0;i<GW*GH&&inGrid(c,r)&&!seen.has(c*GH+r);i++){
+      seen.add(c*GH+r);
+      const p=xy([c,r]);if(passAt(p.x,p.z))pts.push(p);
+      if(c===CORE[0]&&r===CORE[1])break;
+      const n=nextStep(c,r);if(!n)break;
+      [c,r]=n;
+    }
+  }
+  active.routes={D:G.D,ver:G.pathVer,pts};
+  return pts;
+}
+// 사냥 대기 지점: 가장 가까이 오는 적 쪽 경로 위, 사냥 반경 안쪽.
+function huntPosts(zone,lead,slot){
+  const core=active.core,want=zone.enter*.7,t=lead?pos(lead):null;
+  const score=p=>t?d2(p,t):Math.abs(dist(p,core)-want);
+  const pts=routeTiles().filter(p=>inside(p,core,zone.enter-.4)&&dist(p,core)>=3);
+  pts.sort((a,b)=>score(a)-score(b));
+  return pts.slice(slot?2:0,(slot?2:0)+4);
 }
 function homes(formation,ranged,zone,side){
   const {core,lane}=formation,lead=Math.min(zone.outer*(ranged?.61:.70),zone.enter*.86);
@@ -99,12 +132,13 @@ function updateDefenseLane(best){
   if(best){dx=lane.x*.25+dx*.75;dz=lane.z*.25+dz*.75;}
   l=Math.hypot(dx,dz);if(l>.1)active.lane={x:dx/l,z:dz/l};
 }
-function pick(h,available,other){
+function pick(h,available,other,hunt){
   let result=null,score=Infinity;
   for(const candidate of available){
     const {e,rank,range,approach}=candidate;
     if(h.cls==='warrior'&&e.E.fly)continue;
-    const v=range+dist(pos(h),pos(e))*.35-approach*.2+(rank>=2&&e===other?3.2:0);
+    // 사냥 중에는 가까운 적부터 — 코어 쪽 적은 타워가 맡는다.
+    const v=(hunt?dist(pos(h),pos(e))+range*.35:range+dist(pos(h),pos(e))*.35)-approach*.2+(rank>=2&&e===other?3.2:0);
     if(!result||rank<result.rank||rank===result.rank&&v<score){result=candidate;score=v;}
   }
   return result;
@@ -200,10 +234,12 @@ function allowDefenseCast(h,zone,key,skill,target){
 }
 function defend(){
   const heroes=active.pair?G.heroes:[G.hero],core=active.core;
-  const enemies=[],aim=[],eligibleRadius=Math.min(active.mapLimit,13),sampleLane=G.t>=active.laneAt+1.35;
-  let approach=null,approachScore=Infinity;
+  const enemies=[],aim=[],eligibleRadius=Math.min(active.mapLimit,HUNT),sampleLane=G.t>=active.laneAt+1.35;
+  let approach=null,approachScore=Infinity,lead=null,leadRange=Infinity;
   for(const e of G.enemies){
     if(!tickable(e))continue;
+    const far=dist(pos(e),core);
+    if(far<leadRange&&!e.E.fly){lead=e;leadRange=far;}
     const local=inside(pos(e),core,eligibleRadius);
     if(!local&&!inside(pos(e),core,AIM_REACH))continue;
     const t=threat(e,core,active.seen.get(e),G.t);
@@ -219,6 +255,9 @@ function defend(){
     }
   }
   if(sampleLane)updateDefenseLane(approach);
+  // 코어 근처 위협이 있으면 잠시 방어 반경으로 복귀(바로 다시 나가며 왕복하지 않게 유지).
+  if(enemies.some(t=>t.rank<=1))active.dangerUntil=G.t+DANGER_HOLD;
+  const coreSafe=!(active.dangerUntil>G.t);
   let previous=null;
   heroes.forEach((h,i)=>{
     if(!alive(h)||h.warpT>0)return;
@@ -229,7 +268,20 @@ function defend(){
       const role=dungeonRole(h.cls,h.adv),ranged=role==='ranged'||role==='caster';
       const dragon=h.cls==='fighter'&&h.adv?.k==='dragon';
       const simpleRange=stat.range(),range=dragon?FT.jpRange:simpleRange;
-      const zone=o.zone=zoneFor(range,!!G.stage.hard,active.mapLimit);
+      const base=zoneFor(range,!!G.stage.hard,active.mapLimit);
+      // 체력 관리: 35% 아래면 교전을 멈추고 코어 쪽에서 회복(적이 4칸 밖이면 초당 3%), 65% 회복 후 복귀.
+      // 사냥은 체력 80% 이상에서 나가고 60% 아래면 방어 반경으로 돌아온다.
+      const hpK=h.hp/h.max;
+      o.rest=o.rest?hpK<.65:hpK<.35;
+      // 적응형: 사냥 중 체력이 60% 아래로 떨어지면 이 영웅에겐 버거운 판 → 3웨이브 사냥 금지, 두 번째면 이 스테이지 끝까지 금지.
+      // 강한 영웅은 계속 앞에서 끊어 웨이브가 빨리 끝나고, 약한 영웅은 예전처럼 타워 곁에서 싸운다.
+      const log=huntLog.get(h)||{strikes:0,banUntil:0,stage:G.stage};
+      if(log.stage!==G.stage){log.strikes=0;log.banUntil=0;log.stage=G.stage;}
+      huntLog.set(h,log);
+      if(o.hunt&&hpK<.6){log.strikes++;log.banUntil=log.strikes>1?Infinity:G.wave+3;}
+      const hunt=coreSafe&&!o.rest&&G.wave>log.banUntil&&hpK>(o.hunt?.6:.8);
+      o.hunt=hunt;
+      const zone=o.zone=hunt?huntZone(base,active.mapLimit):base;
       const local=enemies.filter(p=>p.range<=zone.outer);
       // A fresh incoming threat can be intercepted at the perimeter, but a
       // contact that just left must cross the inner band before reacquisition.
@@ -239,7 +291,7 @@ function defend(){
         if(p.rank>1&&p.range>zone.outer-.8)return false;
         o.edge.delete(p.e);return true;
       });
-      const picked=pick(h,reachable,previous),foe=picked?.e;
+      const picked=o.rest?pick(h,reachable.filter(t=>t.rank===0),previous,false):pick(h,reachable,previous,hunt),foe=picked?.e;
       o.foe=foe;o.reach=h.cls==='fighter'&&foe?.E.fly?FT.jpRange:range;
       if(foe)previous=foe;
       const current=dist(pos(h),core);
@@ -248,6 +300,10 @@ function defend(){
       h.aiTgt=foe||null;
       const side=active.pair?(i===0?-1:1):0,ally=active.pair?heroes[1-i]:null;
       if(h.hardHold){stopPath(h);}
+      else if(o.state==='DEFEND'&&hunt){
+        const posts=huntPosts(zone,lead,i);
+        order(h,o,posts.length?posts:homes(active,ranged,zone,side));
+      }
       else if(o.state==='RETURN'||o.state==='DEFEND')order(h,o,homes(active,ranged,zone,side));
       else{
         order(h,o,engagePoints(h,ally,foe,ranged,o.reach,core,zone,side));

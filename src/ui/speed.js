@@ -15,9 +15,9 @@ export function setPaused(on) { on = !!on && inRun(); if (G.paused === on) retur
 // Q-5 (2026-10-23): 설정 '배속 유지' (localStorage hd3d_live_keepSpeed='1') 켜면 마지막으로 고른 배속(hd3d_live_speed)으로 다음 판 시작. 기본 off = 예전처럼 판마다 ×1
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 export const keepSpeed = () => LS('hd3d_live_keepSpeed') === '1';
-// ×3 은 자동 진행(이미 깬 스테이지 반복) 중에만 (2026-12-09)
-export function setSpeed(v) { G.speed = v === 3 && G.repeatAuto ? 3 : v === 2 || v === 3 ? 2 : 1; Snd.play('ui'); sync(); if (keepSpeed() && G.speed <= 2) LS('hd3d_live_speed', String(G.speed)); }
-export const togglePause = () => setPaused(!G.paused), toggleSpeed = () => setSpeed(G.repeatAuto ? (G.speed >= 3 ? 1 : G.speed + 1) : (G.speed === 2 ? 1 : 2));
+// ×3·×4 는 자동 진행(이미 깬 스테이지 반복) 중에만 (2026-12-09)
+export function setSpeed(v) { G.speed = (v === 3 || v === 4) && G.repeatAuto ? v : v >= 2 ? 2 : 1; Snd.play('ui'); sync(); if (keepSpeed() && G.speed <= 2) LS('hd3d_live_speed', String(G.speed)); }
+export const togglePause = () => setPaused(!G.paused), toggleSpeed = () => setSpeed(G.repeatAuto ? (G.speed >= 4 ? 1 : G.speed + 1) : (G.speed === 2 ? 1 : 2));
 $('pauseBtn').onclick = e => { e.stopPropagation(); togglePause(); };
 $('speedBtn').onclick = e => { e.stopPropagation(); if (!G.paused) toggleSpeed(); };
 $('pauseGo').onclick = e => { e.stopPropagation(); setPaused(false); };
