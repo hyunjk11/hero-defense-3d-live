@@ -160,7 +160,7 @@ export async function buildRose(variant, fx) {
 
   const wp = (o, v = new THREE.Vector3()) => o.getWorldPosition(v);
   const fwd = () => new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion);
-  const ahead = (d, y = 1.2) => wp(root).add(fwd().multiplyScalar(d)).setY(y);
+  const ahead = (d, y = 1.2) => wp(root).add(fwd().multiplyScalar(d)).setY(y + fx.y0);
   let state = null, time = 0, lit = 1, hover = 0, transform = null;
   const fireBolt = (from, to, col) => fx.bolt(from, to, col, { onHit: p => { fx.sparks(p, col, { n: 10, speed: 4, up: 2, dur: .4, size: .15 }); fx.disc(p.clone().setY(0), col, { r: .7, dur: .25 }); } });
 
@@ -180,7 +180,7 @@ export async function buildRose(variant, fx) {
     const ring = new THREE.Mesh(GEO.tor(.85, .03, 6, 64), glowMat(P.sub, .9)); ring.rotation.x = Math.PI / 2; ring.userData.keepGeo = true;
     const ring2 = new THREE.Mesh(GEO.ring(.6, .95, 64), glowMat(P.main, .35)); ring2.rotation.x = -Math.PI / 2; ring2.userData.keepGeo = true;
     const grpR = new THREE.Group(); grpR.add(ring, ring2);
-    fx.add(grpR, 1.5, k => { const y = .05 + easeOut(k) * 2.1; grpR.position.copy(wp(root)).setY(y); ring.material.opacity = .9 * (1 - k * k); ring2.material.opacity = .35 * (1 - k); transform.scanY = y; });
+    fx.add(grpR, 1.5, k => { const y = .05 + easeOut(k) * 2.1; grpR.position.copy(wp(root)).setY(y + fx.y0); ring.material.opacity = .9 * (1 - k * k); ring2.material.opacity = .35 * (1 - k); transform.scanY = y; });
     fx.pillar(wp(root), P.main, { r: .9, h: 6, dur: 1.4, op: .45 });
   }
 
@@ -225,12 +225,12 @@ export async function buildRose(variant, fx) {
       } else if (state.name === 'attack') { // 저격: 충전 → 레일건
         const m = muzzles[0];
         if (t < .05 && !state.cv) { state.cv = true; fx.converge(() => wp(m), P.main, { n: 40, r: 1.6, dur: .7, size: .14 }); }
-        if (t >= .7 && !state.fired) { state.fired = true; const a = wp(m), b = a.clone().add(fwd().multiplyScalar(26)).setY(.8); fx.beam(a, b, P.main, { w: .22, dur: .45 }); fx.ring(a, P.sub, { r0: .1, r1: 1.4, dur: .3, y: a.y }); fx.sparks(b, P.main, { n: 40, speed: 7 }); fx.ring(b, P.main, { r1: 3, dur: .5 }); fx.shake(.35); hero.holder.position.z = -.18; W.kick = 1; W.flashK = 1; W.big = false; for (const v of W.vents) fx.sparks(wp(v), P.main, { n: 14, speed: 3, up: 1, dur: .4, size: .12 }); }
+        if (t >= .7 && !state.fired) { state.fired = true; const a = wp(m), b = a.clone().add(fwd().multiplyScalar(26)).setY(.8 + fx.y0); fx.beam(a, b, P.main, { w: .22, dur: .45 }); fx.ring(a, P.sub, { r0: .1, r1: 1.4, dur: .3, y: a.y }); fx.sparks(b, P.main, { n: 40, speed: 7 }); fx.ring(b, P.main, { r1: 3, dur: .5 }); fx.shake(.35); hero.holder.position.z = -.18; W.kick = 1; W.flashK = 1; W.big = false; for (const v of W.vents) fx.sparks(wp(v), P.main, { n: 14, speed: 3, up: 1, dur: .4, size: .12 }); }
       } else if (state.name === 'special') { // 오버차지 레일캐논
         const m = muzzles[0];
         if (!state.rings) { state.rings = []; fx.converge(() => wp(m), P.main, { n: 90, r: 3, dur: 1.6, size: .2 }); for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(GEO.tor(.35 + i * .12, .025, 6, 48), glowMat(i % 2 ? P.sub : P.main, .9)); r.userData.keepGeo = true; const i0 = i; fx.add(r, 2.0, k => { const a = wp(m), f = fwd(); r.position.copy(a).addScaledVector(f, .5 + i0 * .55); r.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), f); r.rotateZ(time * (i0 % 2 ? -6 : 6)); r.scale.setScalar(easeOut(clamp01(k * 3 - i0 * .3)) * (1 + .15 * Math.sin(time * 20))); r.material.opacity = k < .85 ? .9 : (1 - k) / .15 * .9; }); state.rings.push(r); } }
         if (t >= 1.75 && !state.fired) {
-          state.fired = true; const a = wp(m), b = a.clone().add(fwd().multiplyScalar(30)).setY(.6);
+          state.fired = true; const a = wp(m), b = a.clone().add(fwd().multiplyScalar(30)).setY(.6 + fx.y0);
           fx.flash('#ffc0d0', .55, .45); fx.shake(1.0); W.kick = 1.6; W.flashK = 1; W.big = true; for (const v of W.vents) { fx.sparks(wp(v), P.main, { n: 40, speed: 5, up: 2, dur: .8, size: .18 }); fx.pillar(wp(v), P.sub, { r: .15, h: 1.2, dur: .5 }); } fx.beam(a, b, P.main, { w: .75, dur: 1.1, core: .4 }); fx.beam(a, b, P.sub, { w: .25, dur: 1.2, core: .5 });
           for (let i = 0; i < 4; i++) setTimeout(() => fx.ring(a.clone().lerp(b, .2 + i * .2), P.main, { r1: 2.5, dur: .5, y: .1 }), i * 70);
           fx.scar(p.clone().add(fwd().multiplyScalar(2)), p.clone().add(fwd().multiplyScalar(30)), P.main, { w: 1.2, dur: 2 });
@@ -259,7 +259,7 @@ export async function buildRose(variant, fx) {
       const fast = state ? 2.6 : .9, a = d.a + time * fast, y = 1.85 + Math.sin(time * 2 + i) * .1 + hover;
       let pos = p.clone().add(new THREE.Vector3(Math.cos(a) * R, y, Math.sin(a) * R * .7 - .25));
       if (transform) { const k = easeOut(seg(transform.t, 1.6 + i * .12, 2.3 + i * .12)); pos.lerp(p.clone().add(new THREE.Vector3(Math.cos(a) * 6, 4, Math.sin(a) * 6)), 1 - k); }
-      d.g.position.copy(pos); d.g.lookAt(p.clone().add(fwd().multiplyScalar(8)).setY(.8));
+      d.g.position.copy(pos); d.g.lookAt(p.clone().add(fwd().multiplyScalar(8)).setY(.8 + fx.y0));
     });
     hipRing.rotation.y += dt * 1.5;
     if (W.pivot) {
@@ -289,5 +289,5 @@ export async function buildRose(variant, fx) {
     aura.rotation.z += dt * .6; aura.material.opacity = .7 * lit; auraDisc.material.opacity = (.18 + .06 * Math.sin(time * 4)) * lit;
     for (const m of muzzles) m.children.forEach(c => { if (c.material) c.material.opacity = (state ? .9 : .45) * lit; });
   }
-  return { root, update, play, assemble: startTransform, height: 2.4, center: 1.2, name: duel ? '트윈 블래스터' : '네온 레일건', color: P.main, busy: () => !!(state || transform) };
+  return { root, update, play, move() {}, assemble: startTransform, height: 2.4, center: 1.2, name: duel ? '트윈 블래스터' : '네온 레일건', color: P.main, busy: () => !!(state || transform) };
 }

@@ -104,7 +104,8 @@ export function poseAt(joints, poses, track, t, base) {
 
 // ---------- 연출 (짧게 살다 사라지는 효과들) ----------
 export class FX {
-  constructor(scene) { this.scene = scene; this.list = []; this.shakeAmt = 0; this.flashEl = document.getElementById('flash'); }
+  // yaw · y0: 게임 안에서 쓸 때 영웅 방향·지면 높이 (샘플 무대에서는 0)
+  constructor(scene) { this.scene = scene; this.list = []; this.shakeAmt = 0; this.flashEl = document.getElementById('flash'); this.yaw = 0; this.y0 = 0; }
   add(obj, dur, fn, end) { this.scene.add(obj); this.list.push({ obj, dur, t: 0, fn, end }); return obj; }
   update(dt) {
     for (let i = this.list.length - 1; i >= 0; i--) {
@@ -118,17 +119,17 @@ export class FX {
   clear() { for (const e of this.list) { this.scene.remove(e.obj); e.obj.userData.cleanup?.(); } this.list.length = 0; }
   // 바닥에서 퍼지는 충격파 고리
   ring(p, col, { r0 = .3, r1 = 5, dur = .6, w = .35, y = .06, op = .95 } = {}) {
-    const m = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 64), glowMat(col, op)); m.rotation.x = -Math.PI / 2; m.position.set(p.x, y, p.z);
+    const m = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 64), glowMat(col, op)); m.rotation.x = -Math.PI / 2; m.position.set(p.x, y + this.y0, p.z);
     return this.add(m, dur, k => { const r = lerp(r0, r1, easeOut(k)); m.scale.setScalar(r); const inner = Math.max(.01, 1 - w / Math.max(r, .01)); m.geometry.dispose(); m.geometry = new THREE.RingGeometry(inner, 1, 64); m.material.opacity = op * (1 - k) ** 1.4; });
   }
   // 바닥 섬광 원판
   disc(p, col, { r = 3, dur = .4, op = .7, y = .05 } = {}) {
-    const m = new THREE.Mesh(new THREE.CircleGeometry(1, 48), glowMat(col, op, { map: TEX.dot })); m.rotation.x = -Math.PI / 2; m.position.set(p.x, y, p.z);
+    const m = new THREE.Mesh(new THREE.CircleGeometry(1, 48), glowMat(col, op, { map: TEX.dot })); m.rotation.x = -Math.PI / 2; m.position.set(p.x, y + this.y0, p.z);
     return this.add(m, dur, k => { m.scale.setScalar(r * (.6 + .4 * easeOut(k))); m.material.opacity = op * (1 - k); });
   }
   // 빛기둥
   pillar(p, col, { r = .8, h = 10, dur = .7, op = .9, grow = .15 } = {}) {
-    const g = new THREE.Group(); g.position.set(p.x, 0, p.z);
+    const g = new THREE.Group(); g.position.set(p.x, this.y0, p.z);
     const outer = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.15, h, 32, 1, true), glowMat(col, op * .7, { map: TEX.fadeUp })); outer.position.y = h / 2;
     const core = new THREE.Mesh(new THREE.CylinderGeometry(r * .35, r * .45, h, 24, 1, true), glowMat(0xffffff, op, { map: TEX.fadeUp })); core.position.y = h / 2;
     g.add(outer, core);
@@ -175,14 +176,14 @@ export class FX {
     for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { const a = i * 4 + j, b = a + 4; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 4)); g.setIndex(idx);
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending, opacity: op }));
-    const o = new THREE.Group(); o.position.set(p.x, y, p.z); o.rotation.set(tilt, ang, 0, 'YXZ'); o.add(m);
+    const o = new THREE.Group(); o.position.set(p.x, y + this.y0, p.z); o.rotation.set(tilt, ang + this.yaw, 0, 'YXZ'); o.add(m);
     return this.add(o, dur, k => { m.rotation.y = dir * (k - .5) * 1.1; m.material.opacity = op * Math.sin(Math.PI * Math.min(1, k * 1.25)) ** .5; m.scale.setScalar(.85 + k * .3); });
   }
   // 땅에 남는 빛 금 (직선)
   scar(a, b, col, { w = .5, dur = 1.2, op = .9 } = {}) {
     const d = b.clone().sub(a); const len = d.length();
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len), glowMat(col, op, { map: TEX.ringSoft }));
-    m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(d.x, d.z) + Math.PI; m.position.set((a.x + b.x) / 2, .07, (a.z + b.z) / 2);
+    m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(d.x, d.z) + Math.PI; m.position.set((a.x + b.x) / 2, .07 + this.y0, (a.z + b.z) / 2);
     const o = new THREE.Group(); o.add(m);
     return this.add(o, dur, k => { m.material.opacity = op * (1 - easeIn(k)); m.scale.x = 1 + k * .6; });
   }
@@ -192,7 +193,7 @@ export class FX {
 let loaderP = null;
 export async function loadHero(name, height = 2, prep) {
   if (!loaderP) loaderP = (async () => { const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]); const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); return l; })();
-  const L = await loaderP, gltf = await L.loadAsync('../../models/' + name + '.glb');
+  const L = await loaderP, gltf = await L.loadAsync(new URL('../../models/' + name + '.glb', import.meta.url).href);
   const root = gltf.scene; root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root), sc = height / (box.max.y - box.min.y);
   root.scale.setScalar(sc); root.position.y = -box.min.y * sc;

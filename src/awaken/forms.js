@@ -9,7 +9,7 @@ const glowSprite = (col, size, op = .7) => { const m = new THREE.Sprite(new THRE
 // ---------- 효과 조각 ----------
 // 솟아오르는 얼음 결정
 function crystals(fx, p, col, { n = 10, r = 3, h = 1.6, dur = 2, delay = 0 } = {}) {
-  const g = new THREE.Group(); g.position.copy(p).setY(0);
+  const g = new THREE.Group(); g.position.copy(p).setY(fx.y0);
   const mI = toon(0xe8f8ff, { transparent: true, opacity: .92, emissive: 0x3a7aa0 }), items = [];
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * r, s = rnd(.5, 1) * h;
@@ -28,7 +28,7 @@ function tornado(fx, from, to, col, { h = 6, dur = 2.2, r = 1.2 } = {}) {
   for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(GEO.tor(1, .035, 4, 40, Math.PI * 1.4), glowMat(col, i % 2 ? .35 : .6)); m.userData.keepGeo = true; m.rotation.x = Math.PI / 2; g.add(m); rings.push(m); }
   const core = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.6, r * .3, h, 24, 1, true), glowMat(col, .07, { map: TEX.fadeUp })); core.position.y = h / 2; g.add(core);
   fx.add(g, dur, (k, dt) => {
-    g.position.copy(from).lerp(to, ease(k)).setY(0);
+    g.position.copy(from).lerp(to, ease(k)).setY(fx.y0);
     const s = easeOut(seg(k, 0, .15)) * (1 - easeIn(seg(k, .85, 1)));
     rings.forEach((m, i) => { const y = (i / 8) * h; m.position.y = y; m.scale.setScalar(s * r * (.35 + i / 8 * 1.3)); m.rotation.z += dt * (8 - i * .4); });
     core.scale.set(s, 1, s); core.rotation.y += dt * 6;
@@ -37,7 +37,7 @@ function tornado(fx, from, to, col, { h = 6, dur = 2.2, r = 1.2 } = {}) {
 }
 // 육각 보호막 돔
 function dome(fx, p, col, { r = 3.5, dur = 2.2 } = {}) {
-  const g = new THREE.Group(); g.position.copy(p).setY(0);
+  const g = new THREE.Group(); g.position.copy(p).setY(fx.y0);
   const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), glowMat(col, .18));
   const wire = new THREE.Mesh(new THREE.IcosahedronGeometry(1.01, 2), glowMat(0xffffff, .55, { wireframe: true }));
   g.add(shell, wire);
@@ -155,7 +155,7 @@ export const SPEC = {
       const { fx, P } = c;
       return strike(c, 0, 'Slash', 'RightHand', () => {
         const p = c.ahead(4.2, 0); fx.slash(c.ahead(0, 0), 0, 5.2, P.main, { y: 2.4, w: 1.6, arc: 2.8, tilt: .35, dur: .4 }); fx.slash(c.ahead(0, 0), 0, 4.6, 0xffffff, { y: 2.2, w: .6, arc: 2.4, tilt: .35, dur: .3 });
-        flashHit(fx, p, P.main, 1.6); fx.scar(c.ahead(1.5), c.ahead(7), P.main, { w: .9, dur: 1 }); fx.shake(.55); feathers(fx, p.clone().setY(2), P.main, { n: 14 });
+        flashHit(fx, p, P.main, 1.6); fx.scar(c.ahead(1.5), c.ahead(7), P.main, { w: .9, dur: 1 }); fx.shake(.55); feathers(fx, p.clone().setY(p.y + 2), P.main, { n: 14 });
       });
     },
     special(c) {
@@ -167,7 +167,7 @@ export const SPEC = {
         feathers(fx, c.ahead(1, 4), P.main, { n: 40, r: 5, dur: 2.4 });
       }, { tail: .6, tick: t => { W.big = easeOut(seg(t, .1, .9)) * (1 - seg(t, 2.4, 3)); } });
       const pre = Math.max(.3, s.hit - 1.2);
-      s.ev.push([.05, () => { magicCircle(fx, V(), P.main, { r: 5.5, dur: s.hit + 1 }); fx.converge(() => c.obj(W.swordG).add(V(0, 1.5, 0)), 0xffffff, { n: 90, r: 5, dur: s.hit }); }], [pre, () => fx.pillar(V(), P.main, { r: 1.8, h: 26, dur: 1.2, op: .16 })]);
+      s.ev.push([.05, () => { magicCircle(fx, c.at(), P.main, { r: 5.5, dur: s.hit + 1 }); fx.converge(() => c.obj(W.swordG).add(V(0, 1.5, 0)), 0xffffff, { n: 90, r: 5, dur: s.hit }); }], [pre, () => fx.pillar(c.at(), P.main, { r: 1.8, h: 26, dur: 1.2, op: .16 })]);
       s.done = () => { W.big = 0; };
       return s;
     },
@@ -195,9 +195,9 @@ export const SPEC = {
       const { fx, P } = c, a = c.A[0];
       a.play('Spin', { fade: .15 }); const d1 = a.dur('Spin');
       const ev = [];
-      for (let i = 0; i < 6; i++) ev.push([.25 + i * (d1 - .5) / 6, () => { fx.slash(V(), i * 1.05, 4.5 + i * .3, i % 2 ? P.sub : P.main, { y: 1 + i * .5, w: 1.3, arc: 3, dur: .3 }); fx.sparks(V(0, 2, 0), P.sub, { n: 25, speed: 9, up: 3, dur: .5 }); fx.shake(.3); }]);
+      for (let i = 0; i < 6; i++) ev.push([.25 + i * (d1 - .5) / 6, () => { fx.slash(c.at(), i * 1.05, 4.5 + i * .3, i % 2 ? P.sub : P.main, { y: 1 + i * .5, w: 1.3, arc: 3, dur: .3 }); fx.sparks(c.at(0, 2, 0), P.sub, { n: 25, speed: 9, up: 3, dur: .5 }); fx.shake(.3); }]);
       const slamHit = a.peak('Slam', 'RightHand', .3, 1);
-      ev.push([d1, () => { a.play('Slam', { fade: .15 }); fx.converge(V(0, 3, 0), P.main, { n: 80, r: 6, dur: slamHit }); }]);
+      ev.push([d1, () => { a.play('Slam', { fade: .15 }); fx.converge(c.at(0, 3, 0), P.main, { n: 80, r: 6, dur: slamHit }); }]);
       ev.push([d1 + slamHit, () => {
         fx.flash('#ff7a6a', .6, .5); fx.shake(1.8); const p = c.ahead(2.5);
         fx.ring(p, P.main, { r1: 12, dur: 1, w: 1 }); fx.ring(p, P.sub, { r1: 8, dur: .8, w: .5 }); fx.disc(p, P.sub, { r: 6, dur: .5 });
@@ -237,7 +237,7 @@ export const SPEC = {
         for (let i = 0; i < 14; i++) setTimeout(() => { const to = tgt.clone().add(V(rnd(-3.5, 3.5), 0, rnd(-3, 3))); comet(fx, to.clone().add(V(rnd(-3, -1), 14, rnd(-4, -2))), to, P.main, { w: .22, speed: 34, core: 0xc8f0ff, onHit: p => { flashHit(fx, p, P.main, 1.1); fx.shake(.25); } }); }, i * 70);
         setTimeout(() => { crystals(fx, tgt, P.main, { n: 22, r: 4.5, h: 2.6, dur: 2.2 }); fx.ring(tgt, P.main, { r1: 7, dur: .9, w: .6 }); fx.flash('#ffffff', .2, .4); }, 1150);
       }, { tail: 2.0 });
-      s.ev.push([.05, () => { magicCircle(fx, V(), P.main, { r: 2.2, dur: s.hit + .5 }); magicCircle(fx, tgt, P.main, { r: 4.8, dur: s.hit + 3, spin: -1 }); fx.converge(() => c.bone(0, 'RightHand'), 0xffffff, { n: 70, r: 3, dur: s.hit }); }]);
+      s.ev.push([.05, () => { magicCircle(fx, c.at(), P.main, { r: 2.2, dur: s.hit + .5 }); magicCircle(fx, tgt, P.main, { r: 4.8, dur: s.hit + 3, spin: -1 }); fx.converge(() => c.bone(0, 'RightHand'), 0xffffff, { n: 70, r: 3, dur: s.hit }); }]);
       return s;
     },
   },
@@ -271,7 +271,7 @@ export const SPEC = {
           for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2, q = p.clone().add(V(Math.cos(an) * 4.5, 0, Math.sin(an) * 4.5)); setTimeout(() => { fx.pillar(q, P.main, { r: .9, h: 7, dur: 1.1 }); fx.sparks(q, 0xff5a2a, { n: 20, speed: 4, up: 8, dur: 1 }); }, 120 + i * 50); }
         } });
       }, { tail: 1.6 });
-      s.ev.push([.05, () => { magicCircle(fx, V(), P.main, { r: 2.2, dur: s.hit + .5 }); magicCircle(fx, tgt, P.main, { r: 6, dur: s.hit + 2.2 }); fx.converge(() => c.bone(0, 'RightHand'), P.main, { n: 70, r: 3, dur: s.hit }); }]);
+      s.ev.push([.05, () => { magicCircle(fx, c.at(), P.main, { r: 2.2, dur: s.hit + .5 }); magicCircle(fx, tgt, P.main, { r: 6, dur: s.hit + 2.2 }); fx.converge(() => c.bone(0, 'RightHand'), P.main, { n: 70, r: 3, dur: s.hit }); }]);
       return s;
     },
   },
@@ -307,11 +307,11 @@ export const SPEC = {
         fx.add(hawk, 1.1, k => { const u = easeIn(k) * .7 + k * .3, p = curve.getPoint(u), q = curve.getPoint(Math.min(1, u + .02)); hawk.position.copy(p); hawk.lookAt(q); hawk.scale.setScalar(1 + k); for (const { wg, sd } of wings) wg.rotation.z = sd * Math.sin(k * 30) * .35; if (Math.random() < .7) fx.sparks(p, P.main, { n: 3, speed: 2, up: 0, dur: .5, grav: 0 }); }, () => {
           fx.flash('#fff6d0', .7, .6); fx.shake(1.5);
           fx.ring(p2, P.main, { r1: 10, dur: 1, w: 1 }); fx.pillar(p2, P.main, { r: 1.1, h: 20, dur: 1.1, op: .55 }); fx.sparks(p2, P.main, { n: 140, speed: 13, up: 10, size: .3, dur: 1.5 });
-          feathers(fx, p2.clone().setY(1.5), P.main, { n: 50, r: 6, dur: 2.2 });
+          feathers(fx, p2.clone().setY(p2.y + 1.5), P.main, { n: 50, r: 6, dur: 2.2 });
           for (let i = 0; i < 7; i++) setTimeout(() => { const q = p2.clone().add(V(rnd(-4, 4), 0, rnd(-4, 4))); fx.beam(q.clone().setY(18), q, i % 2 ? P.sub : P.main, { w: .16, dur: .4, core: .3 }); flashHit(fx, q, P.main, .9); }, 200 + i * 90);
         });
       }, { tail: 1.8 });
-      s.ev.push([.05, () => { fx.converge(() => c.bone(0, 'LeftHand'), P.main, { n: 70, r: 3, dur: s.hit }); magicCircle(fx, V(), P.main, { r: 2.2, dur: s.hit + .4 }); feathers(fx, V(0, 1, 0), P.main, { n: 18, r: 1.5 }); }]);
+      s.ev.push([.05, () => { fx.converge(() => c.bone(0, 'LeftHand'), P.main, { n: 70, r: 3, dur: s.hit }); magicCircle(fx, c.at(), P.main, { r: 2.2, dur: s.hit + .4 }); feathers(fx, c.at(0, 1, 0), P.main, { n: 18, r: 1.5 }); }]);
       return s;
     },
   },
@@ -344,7 +344,7 @@ export const SPEC = {
         const from = c.bone(0, 'LeftHand');
         for (let i = 0; i < 14; i++) setTimeout(() => { const an = i * .9; fx.bolt(from, c.ahead(13, 1 + Math.sin(an) * 1.5, Math.cos(an) * 3), i % 2 ? P.main : 0xffffff, { w: .05, len: 1.4, speed: 50, onHit: p => fx.sparks(p, P.main, { n: 12, speed: 4, dur: .5 }) }); }, i * 60);
       }, { tail: 2.2 });
-      s.ev.push([.05, () => { fx.converge(() => c.bone(0, 'LeftHand'), P.main, { n: 70, r: 3, dur: s.hit }); tornado(fx, V(), V(), P.main, { h: 3.5, dur: s.hit + .2, r: .9 }); }]);
+      s.ev.push([.05, () => { fx.converge(() => c.bone(0, 'LeftHand'), P.main, { n: 70, r: 3, dur: s.hit }); tornado(fx, c.at(), c.at(), P.main, { h: 3.5, dur: s.hit + .2, r: .9 }); }]);
       return s;
     },
   },
@@ -418,9 +418,9 @@ export const SPEC = {
       cat.play('Block', { fade: .15 }); sy.play('Charge', { fade: .15 });
       const sh = cat.peak('Slam', 'RightHand', .3, 1), d0 = 1.6;
       return { dur: d0 + cat.dur('Slam') + .3, ev: [
-        [.1, () => { W.guardOn = true; dome(fx, V(-.3, 0, .1), P.main, { r: 3.6, dur: d0 + .3 }); fx.ring(V(), P.main, { r1: 4, dur: .5 }); fx.shake(.4); }],
+        [.1, () => { W.guardOn = true; dome(fx, c.at(-.3, 0, .1), P.main, { r: 3.6, dur: d0 + .3 }); fx.ring(c.at(), P.main, { r1: 4, dur: .5 }); fx.shake(.4); }],
         [.4, () => { for (let i = 0; i < 8; i++) setTimeout(() => { const p = c.ahead(4, rnd(.5, 3), rnd(-2, 2)); fx.bolt(c.ahead(14, rnd(.5, 3), rnd(-3, 3)), p, 0xff5a5a, { w: .08, speed: 40, onHit: q => fx.sparks(q, P.main, { n: 12, speed: 4, dur: .4 }) }); }, i * 110); }],
-        [d0, () => { W.guardOn = false; cat.play('Slam', { fade: .15 }); sy.play('GroundSlam', { fade: .15, speed: 1.4 }); fx.converge(V(.9, 2, 0), P.main, { n: 70, r: 5, dur: sh }); }],
+        [d0, () => { W.guardOn = false; cat.play('Slam', { fade: .15 }); sy.play('GroundSlam', { fade: .15, speed: 1.4 }); fx.converge(c.at(.9, 2, 0), P.main, { n: 70, r: 5, dur: sh }); }],
         [d0 + sh, () => {
           fx.flash('#fff0d8', .6, .5); fx.shake(1.7); const p = c.ahead(2.2, 0, .5);
           fx.ring(p, P.main, { r1: 11, dur: 1, w: 1 }); fx.ring(p, 0xffffff, { r1: 6, dur: .6, w: .5 }); fx.disc(p, P.main, { r: 5, dur: .5 });
@@ -446,11 +446,20 @@ export async function buildForm(id, fx) {
     bone: (i, b) => A[i].bones[b].getWorldPosition(V()),
     obj: o => o.getWorldPosition(V()),
     ahead: (d, y = 0, x = 0) => root.localToWorld(V(x, y, d)),
+    at: (x = 0, y = 0, z = 0) => root.localToWorld(V(x, y, z)), // 형태 기준 위치 (게임 안에서는 영웅 위치)
   };
   D.gear?.(c);
   let transform = null;
+  let walking = false;
+  // 게임 안 이동: 동작 중이 아니면 걷기 ↔ 대기
+  function move(on) {
+    if (run.busy || transform) { walking = false; return; }
+    if (on === walking) return; walking = on;
+    for (const a of A) { if (on && a.has('Walk')) a.play('Walk', { loop: true, fade: .2 }); else a.idle(.25); }
+  }
   function play(name) {
     if (run.busy || transform) return;
+    walking = false;
     const act = D[name]?.(c); if (!act) return;
     const done = act.done;
     run.start({ ...act, done: () => { done?.(); for (const a of A) a.idle(.35); } });
@@ -459,7 +468,7 @@ export async function buildForm(id, fx) {
     run.stop(); for (const a of A) a.idle(0);
     root.updateMatrixWorld(true);
     for (const a of A) { a.holder.visible = false; setTimeout(() => { a.holder.visible = true; const b = a.holder.getWorldPosition(V()); reveal([a.holder], fx, D.color, { h: a.spec.h * 1.05, dur: .9 + a.spec.h * .15, base: b }); magicCircle(fx, b, D.color, { r: a.spec.h * .45 + .6, dur: 2.2 }); fx.pillar(b, D.color, { r: a.spec.h * .12 + .2, h: a.spec.h * 3, dur: 1.2, op: .22 }); }, (a.spec.delay || 0) * 1000); }
-    fx.converge(V(0, D.center, 0), 0xffffff, { n: 60, r: D.height * .8, dur: 1 });
+    fx.converge(V(0, D.center, 0).applyMatrix4(root.matrixWorld), 0xffffff, { n: 60, r: D.height * .8, dur: 1 });
     const end = Math.max(...A.map(a => (a.spec.delay || 0) + .9 + a.spec.h * .15)) + .3;
     transform = { t: 0, dur: end };
   }
@@ -467,9 +476,9 @@ export async function buildForm(id, fx) {
     time += dt;
     for (const a of A) a.update(dt);
     run.update(dt);
-    if (transform) { transform.t += dt; if (transform.t >= transform.dur) { transform = null; fx.ring(V(), D.color, { r1: D.height + 2, dur: .6 }); fx.flash('#ffffff', .35, .4); } }
+    if (transform) { transform.t += dt; if (transform.t >= transform.dur) { transform = null; fx.ring(root.getWorldPosition(V()), D.color, { r1: D.height + 2, dur: .6 }); fx.flash('#ffffff', .35, .4); } }
     root.updateMatrixWorld(true);
     D.update?.(c, dt, run.cur);
   }
-  return { root, update, play, assemble, reach: D.reach ?? (D.height > 4 ? 4 : 3), get acting() { return run.busy; }, height: D.height, center: D.center, name: D.name, color: D.color, busy: () => run.busy || !!transform };
+  return { root, update, play, move, assemble, reach: D.reach ?? (D.height > 4 ? 4 : 3), get acting() { return run.busy; }, height: D.height, center: D.center, name: D.name, color: D.color, busy: () => run.busy || !!transform };
 }

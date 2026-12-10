@@ -3,6 +3,7 @@ import { trackStageAutoRepath } from '../ui/stage-auto-combat.js';
 import { movementAllowed } from '../data/hard-party.js';
 import { awakeningMods, awakeningSupported } from '../data/awakening.js';
 import { addAwakeningAura, updateAwakeningAura } from '../render/awakening-aura.js';
+import { prepareAwakenForm } from '../render/awaken-form.js';
 import { absorbEShield } from '../data/hero-e.js';
 import { treeMods, basicTreeMul, treeCooldown, treeTaken } from '../data/skill-tree.js';
 import { sortieC } from '../data/herostats.js';
@@ -65,7 +66,7 @@ function spawnHero(cls, L = null, party = false) {
   const equippedGear = G.perm ? G.heroGear || equippedItems(equipmentSave(), cls) : [];
   const ch = makeHeroModel(cls, null, C.adv && C.adv.model); ch.g.position.set(tileX(CORE[0] - 1), 0, tileZ(CORE[1])); ch.g.rotation.y = -Math.PI / 2; scene.add(ch.g); if (G.perm) updateChapterGear(ch, equippedGear);
   const prevCtl = G.hero; hero = G.hero = G.curHero = { adv: C.adv || null, advHits: 0, advStunCd: 0, warpT: 0, warpCd: 0, stuckT: 0, stuckD: 1e9, unstuckN: 0, cls, C, eq: q, ch, g: ch.g, hp: C.hp, max: C.hp, cd: 0, skillCd: 0, atkT: 0, path: [], dead: 0, spinT: 0, flash: 0, face: -Math.PI / 2 };
-  if(awakened){hero.awakeningLevel=level;hero.awakeningUseE=G.awakeningUseE!==false;hero.awakeningAura=addAwakeningAura(ch.g,C.adv.k);updateAwakeningAura(hero,G);}
+  if(awakened){hero.awakeningLevel=level;hero.awakeningUseE=G.awakeningUseE!==false;hero.awakeningAura=addAwakeningAura(ch.g,C.adv.k);updateAwakeningAura(hero,G);prepareAwakenForm(hero);}
   hero.equippedSets = setsForItems(equippedGear, cls);
   const build=G.heroTree?.hero===cls&&G.heroTree?.branch===C.adv?.k&&G.heroTree?.level===(C.level||1)?G.heroTree:null;
   Object.assign(hero,{tree:build?structuredClone(build):null,treeMods:treeMods(build)});

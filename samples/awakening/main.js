@@ -1,12 +1,11 @@
 // 각성 변신 샘플 페이지 — 무대 · 카메라 · 화면 조작
-import { THREE, FX, toon, glowMat, GEO, TEX, loadHero, easeOut, easeIn, seg } from './common.js';
+import { THREE, FX, toon, glowMat, GEO, TEX, loadHero, easeOut, easeIn, seg } from '../../src/awaken/common.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildMech } from './mech.js';
-import { buildRose } from './rose.js';
-import { buildForm } from './forms.js';
+import { buildRose } from '../../src/awaken/rose.js';
+import { buildForm } from '../../src/awaken/forms.js';
 
 const F = (id, hero, branch, title, tag, desc, atk, sp, o = {}) => ({ id, hero, branch, title, tag, desc, atk, sp, make: fx => buildForm(id, fx), ...o });
 const FORMS = [
