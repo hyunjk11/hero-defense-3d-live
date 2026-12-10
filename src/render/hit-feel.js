@@ -6,6 +6,11 @@ import { G } from '../core/state.js';
 import { mobileApp } from '../ui/mobile-mode.js';
 
 export const hitFeelEnabled = () => !mobileApp;
+// 각성 변신 중(전사·마법사·궁수)엔 실제 공격(초당 여러 번)마다 나던 휘두름·피격음을 끄고,
+// 변신 모습의 동작이 맞는 순간에 한 번 냄 (render/awaken-form.js) → 느린 로봇 동작과 소리가 어긋나지 않게
+const FORM_SND = new Set(['warrior', 'mage', 'archer']);
+export const formSoundHero = h => !!(h && h.awForm?.on && FORM_SND.has(h.cls));
+export const formMuted = () => { if (G.mTw) return false; return formSoundHero(G.mWho === undefined ? G.curHero : G.mWho); };
 const PUNCH_T = .16;
 let stopCool = 0;
 
@@ -95,7 +100,7 @@ export const mergeDmgNumbers = () => hitFeelEnabled();
 export function hitAftermath(e, big, killed, Snd) {
   if (!hitFeelEnabled() || !e?.g) return;
   const tower = G.mTw, own = G.mWho === undefined ? G.curHero : G.mWho;
-  if (own && !tower) hitSound(e, own, big, Snd);
+  if (own && !tower && !formSoundHero(own)) hitSound(e, own, big, Snd);
   if (e.E?.boss && !killed) bossPhase(e);
   if (killed && !G.practiceSandbox) comboKill(Snd);
 }

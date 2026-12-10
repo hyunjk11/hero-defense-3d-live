@@ -213,7 +213,7 @@ function updParty(dt) {
 }
 function heroTip() { if (hero.ch.tip) { hero.g.updateMatrixWorld(true); const v = hero.ch.tip.getWorldPosition(new THREE.Vector3()); if (v.y > .8) return v; } const p = hero.g.position, f = hero.g.rotation.y; return new THREE.Vector3(p.x + Math.sin(f) * .6, p.y + (hero.cls === 'mage' ? 2.2 : 1.5), p.z + Math.cos(f) * .6); }
 function attack(t) {
-  const h = hero, from = heroTip(); if (h.cls === 'archer') Snd.play('bolt', { pos: from }); else if (h.cls === 'mage') Snd.play('magic', { pos: from, rate: .8 }); else { Snd.play('sword', { pos: from }); Snd.whoosh(from, .22, 700, 2200, .25); }
+  const h = hero, from = heroTip(); if (h.awForm?.on && ['warrior', 'mage', 'archer'].includes(h.cls)) { /* 각성 변신 중: 소리는 변신 동작에 맞춰 냄 (render/awaken-form.js) */ } else if (h.cls === 'archer') Snd.play('bolt', { pos: from }); else if (h.cls === 'mage') Snd.play('magic', { pos: from, rate: .8 }); else { Snd.play('sword', { pos: from }); Snd.whoosh(from, .22, 700, 2200, .25); }
   if (h.cls === 'archer') { if (h.adv) advArrow(t, from, stat.basicDmg(t,'ranged',true)); else shoot('arrow', from, t, stat.dmg(), { color: 0xb0ffb8 }); }
   else if (h.cls === 'mage') { if (h.adv) advOrb(t, from, stat.basicDmg(t)); else { shoot('orb', from, t, stat.dmg(), { aoe: h.C.aoe }); emit(P, from.x, from.y, from.z, 10, 0xc07aff, 3, .3); } }
   else { const fx2 = Math.sin(h.face), fz2 = Math.cos(h.face); let dealt = 0;

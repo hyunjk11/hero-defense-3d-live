@@ -15,7 +15,7 @@ import { scene } from '../render/scene.js';
 import { disposeObj } from '../render/toon.js';
 import { P, PB, debris, dmgText, emit, popCoins } from '../render/vfx.js';
 import { hpBar } from '../render/hpbars.js';
-import { hitFeel, hitAftermath, mergeDmgNumbers } from '../render/hit-feel.js';
+import { hitFeel, hitAftermath, mergeDmgNumbers, formMuted } from '../render/hit-feel.js';
 import { shadowOf } from './ai.js';
 import { desertKilled } from './desert.js';
 import { makeEnemyModel, play } from '../render/characters.js';
@@ -75,7 +75,7 @@ function hurt0(e, dmg, color = '#fff', big = false, src = null, ignoreArmor = fa
   const sk = shieldFactor(e, src);
   if (sk < .5) { Snd.play('block', { pos: e.g.position }); const p = enemyAim(e); emit(P, p.x + Math.sin(e.g.rotation.y) * .6, p.y, p.z + Math.cos(e.g.rotation.y) * .6, 6, 0xbfe0ff, 3, .25, 0, .3); e.blockT = .2;
     G.stats.blocked = (G.stats.blocked || 0) + dmg * (1 - sk); if (!(e.blockTxt > G.t)) { e.blockTxt = G.t + .6; p.y += e.E.h * .55 + .3; dmgText(p, '막음!', '#9ad4ff'); } }
-  else Snd.play(armorOf(e) ? 'hitArmor' : 'hit', { pos: e.g.position });
+  else if (!formMuted()) Snd.play(armorOf(e) ? 'hitArmor' : 'hit', { pos: e.g.position });
   if (sk !== 1) { dmg *= sk; if (sk < .5) { dmg = armorDmg(e, dmg, ignoreArmor); if (e.shield > 0) dmg = absorbShield(e, dmg); e.hp -= dmg; e.flash = .05; if (e.hp <= 0) killEnemy(e); return; } } dmg = armorDmg(e, dmg, ignoreArmor);
   if (e.shield > 0) { dmg = absorbShield(e, dmg); if (dmg <= 0) { e.flash = .05; return; } } e.hp -= dmg; e.flash = .09;
   if ((DUNGEON || mergeDmgNumbers()) && e.dnEl && e.dnT > G.t && e.dnEl.isConnected) { e.dnSum += dmg; e.dnEl.textContent = Math.round(e.dnSum); e.dnEl.classList.add('sum'); } // U-11: 던전 — 같은 대상 0.15초 안 피해는 한 숫자로 합침

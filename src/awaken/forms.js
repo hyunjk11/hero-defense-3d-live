@@ -159,7 +159,7 @@ export const SPEC = {
       return strike(c, 0, 'Slash', 'RightHand', () => {
         const p = c.ahead(4.2, 0); fx.slash(c.ahead(0, 0), 0, 5.2, P.main, { y: 2.4, w: 1.6, arc: 2.8, tilt: .35, dur: .4 }); fx.slash(c.ahead(0, 0), 0, 4.6, 0xffffff, { y: 2.2, w: .6, arc: 2.4, tilt: .35, dur: .3 });
         flashHit(fx, p, P.main, 1.6); fx.scar(c.ahead(1.5), c.ahead(7), P.main, { w: .9, dur: 1 }); fx.shake(.55); feathers(fx, p.clone().setY(p.y + 2), P.main, { n: 14 });
-      });
+      }, { speed: 1.4 });
     },
     special(c) {
       const { fx, P, W } = c, a = c.A[0];
@@ -192,7 +192,7 @@ export const SPEC = {
       return strike(c, 0, 'Hammer', 'RightHand', () => {
         const p = c.ahead(3.8); fx.slash(c.ahead(0), 0, 4.8, P.main, { y: 1.6, w: 1.4, arc: 2.6, tilt: -.25, dur: .35, dir: -1 });
         flashHit(fx, p, P.sub, 1.8); fx.pillar(p, P.main, { r: 1, h: 4, dur: .5 }); for (let i = 0; i < 5; i++) { const an = (i - 2) * .35; fx.scar(p, p.clone().add(V(Math.sin(an) * 4, 0, Math.cos(an) * 4)), P.main, { w: .4, dur: 1.4 }); } fx.shake(.8);
-      });
+      }, { speed: 1.4 });
     },
     special(c) {
       const { fx, P } = c, a = c.A[0];
@@ -354,7 +354,7 @@ export const SPEC = {
   // ===== 서윤 · 천기권사: 대포 고양이 소환 =====
   catgun: {
     name: '냥포 소환사', color: 0x6ae4ff, P: { main: 0x6ae4ff, sub: 0xffffff }, height: 3.8, center: 1.8,
-    actors: [{ model: 'seoyun_meshy', h: 2.05, pos: [-1.7, 0, .8], rot: .15 }, { model: 'cat_dragon', h: 3.8, pos: [.9, 0, -.4], rot: -.1, delay: .9, calm: CAT_CALM }],
+    actors: [{ model: 'seoyun_meshy', h: 2.05, pos: [-2.7, 0, 1.1], rot: .2 }, { model: 'cat_dragon', h: 3.8, pos: [1.1, 0, -.5], rot: -.1, delay: .9, calm: CAT_CALM }],
     gear(c) {
       const cat = c.A[1], P = c.P, W = c.W;
       W.cannon = cat.add('RightHand', g => { Object.assign(W, catCannon(g, P)); g.scale.setScalar(1.25); }, { pos: [0, 0, .1], dir: cat.restDir('RightForeArm', 'RightHand'), up: [0, 0, -1] });
@@ -393,7 +393,7 @@ export const SPEC = {
   // ===== 서윤 · 백호권성: 방패 고양이 소환 =====
   catshield: {
     name: '냥방패 소환사', color: 0xffa24a, P: { main: 0xffa24a, sub: 0xffffff }, height: 3.8, center: 1.8,
-    actors: [{ model: 'seoyun_meshy', h: 2.05, pos: [-1.7, 0, .8], rot: .15 }, { model: 'cat_tiger', h: 3.8, pos: [.9, 0, -.4], rot: -.1, delay: .9, calm: CAT_CALM }],
+    actors: [{ model: 'seoyun_meshy', h: 2.05, pos: [-2.7, 0, 1.1], rot: .2 }, { model: 'cat_tiger', h: 3.8, pos: [1.1, 0, -.5], rot: -.1, delay: .9, calm: CAT_CALM }],
     gear(c) {
       const cat = c.A[1], P = c.P, W = c.W;
       const sg = new THREE.Group(); Object.assign(W, catShield(sg, P)); sg.scale.setScalar(.95); c.root.add(sg); W.sh = sg; W.shP = V();
@@ -466,6 +466,7 @@ export async function buildForm(id, fx) {
     const act = D[name]?.(c); if (!act) return;
     const done = act.done;
     run.start({ ...act, done: () => { done?.(); for (const a of A) a.idle(.35); } });
+    return act;
   }
   function assemble() {
     run.stop(); for (const a of A) a.idle(0);

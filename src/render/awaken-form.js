@@ -49,7 +49,7 @@ export function prepareAwakenForm(hero) {
 export function awakenFormCast(hero) {
   if (!awakenFormEnabled()) return;
   const st = prepareAwakenForm(hero); if (!st || st.failed) return;
-  if (st.on) { st.left = AWAKEN_FORM_SECONDS; st.queue = 'special'; return; }
+  if (st.on) { st.queue = 'special'; return; } // 변신 중 다시 쓰면 필살 연출만 (E 쿨 12초 < 변신 15초라 시간을 되돌리면 영영 안 풀림)
   st.wantAt = G.t; // 아직 불러오는 중이면 준비되는 대로 (3초 안에) 변신
 }
 
@@ -65,7 +65,7 @@ function begin(st) {
   scene.add(st.f.root); place(st); st.f.assemble();
 }
 function end(st, burst = true) {
-  if (!st.on) return; st.on = false; st.queue = null;
+  if (!st.on) return; st.on = false; st.queue = null; st.snd = null;
   st.hidden.forEach(o => { o.visible = true; }); st.hidden = [];
   if (burst && st.f.root.parent) { const p = st.f.root.position; st.fx.ring(p, st.f.color, { r1: 4, dur: .5 }); st.fx.sparks(p.clone().setY(p.y + 1.2), st.f.color, { n: 40, speed: 6, up: 3, dur: .6 }); }
   scene.remove(st.f.root);
@@ -89,7 +89,8 @@ export function updateAwakenForms(dt) {
       place(st);
       const busy = st.f.busy();
       if (st.queue && !busy) { st.f.play(st.queue); st.queue = null; }
-      else if (!busy && (h.cd || 0) > st.prevCd + .05) st.f.play('attack'); // 새 기본 공격이 시작됨
+      else if (!busy && (h.cd || 0) > st.prevCd + .05) formSwing(st, st.f.play('attack')); // 새 기본 공격이 시작됨
+      if (st.snd) { st.snd.t -= dt; st.snd.sw -= dt; if (st.snd.sw <= 0 && !st.snd.swung) { st.snd.swung = true; formSwingNow(st); } if (st.snd.t <= 0) { formImpact(st); st.snd = null; } }
       st.prevCd = h.cd || 0;
       const moved = st.last.distanceToSquared(h.g.position) > 1e-6; st.last.copy(h.g.position);
       st.f.move(moved && !st.f.busy());
@@ -98,5 +99,23 @@ export function updateAwakenForms(dt) {
     st.fx?.update(dt);
     if (st.fx?.shakeAmt > 0) G.shake = Math.max(G.shake || 0, st.fx.shakeAmt * .3);
   }
+}
+// 변신 중 기본 공격 소리: 동작 시작에 휘두름 한 번, 타격 순간에 묵직한 피격음 한 번 (실제 공격마다 나던 소리는 꺼 둠)
+const SWING = { warrior: ['sword', .7], mage: ['magic', .7], archer: ['bolt', .8] };
+const IMPACT = { warrior: ['hitHeavy', .8], mage: ['hitMagic', .9], archer: ['hitPierce', .9] };
+function formSwing(st, act) {
+  const S = G.Snd, k = st.hero.cls; if (!act || !S || !SWING[k]) return;
+  const hit = act.hit ?? act.ev?.[0]?.[0] ?? .25;
+  st.snd = { t: hit, sw: Math.max(0, hit - .28) }; // 휘두름은 타격 직전, 피격음은 타격 순간
+}
+function formSwingNow(st) {
+  const S = G.Snd, k = st.hero.cls; if (!S || !SWING[k]) return;
+  const p = st.hero.g.position, [n, rate] = SWING[k];
+  S.play(n, { pos: p, rate, force: true }); if (k === 'warrior') S.whoosh?.(p, .35, 300, 1600, .35);
+}
+function formImpact(st) {
+  const S = G.Snd, k = st.hero.cls; if (!S || !IMPACT[k]) return;
+  const p = st.hero.g.position, [n, rate] = IMPACT[k];
+  S.play(n, { pos: p, rate, vol: 1.2, force: true }); if (st.id === 'seraph' || st.id === 'buster') S.play('stomp', { pos: p, rate: 1.1, vol: .6, force: true });
 }
 export const awakenFormState = hero => hero?.awForm ? { id: hero.awForm.id, on: hero.awForm.on, left: hero.awForm.left, loaded: !!hero.awForm.f, failed: hero.awForm.failed } : null;
