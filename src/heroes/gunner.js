@@ -29,7 +29,7 @@ function shell(p) { emit(P, p.x, p.y, p.z, 3, 0xffd27a, 2.6, .22, -10, .15); emi
 export function gunAttack(t) {
   if (hero.adv && hero.adv.atk.pierce) return rifleShot(t); // 전직 장미 저격수: 소총 관통탄 (advfx.js)
   const k = side = side ^ 1, from = muzzle(k); hero.ch.gunKick?.(k); flash(k); shell(from); G.gunN.shots++;
-  Snd.gun(from, { rate: k ? 1.04 : .97 }); shoot('bullet', from, t, stat.basicDmg(t), hero.adv ? advBullet(t) : { color: 0xffc8e0 }); // 전직: 탄 색 · 도탄/소폭발 (advfx.js)
+  if (!hero.awForm?.on) Snd.gun(from, { rate: k ? 1.04 : .97 }); shoot('bullet', from, t, stat.basicDmg(t), hero.adv ? advBullet(t) : { color: 0xffc8e0 }); // 전직: 탄 색 · 도탄/소폭발 (advfx.js)
 }
 // 직선 탄환 (스킬/전설): 첫 적 또는 관통 횟수만큼 맞히고 사라짐
 function lineShot(from, dir, o) {
@@ -81,7 +81,7 @@ export function ricochet(t, s, N = 4, leg = true, onFirstBounce = null) { // 전
     for (const e of alive()) { if (hit.has(e)) continue; const d = d2(e, a.x, a.z); if (d < bd) { bd = d; best = e; } } if (!best) return;
     if (n === 0) onFirstBounce?.();
     const pa = a.clone().setY(1.2), pb = best.g.position.clone().setY(1.2); tracer(pa, pb, 0xffd0e8); tracer(pa, pb, 0xff6aa8, .22); hit.add(best); lsk = leg; hurt(best, dmg, '#ffd86a', false, { x: pa.x, z: pa.z, kind: 'ranged' }); lsk = false; if (!leg) G.advN.ricoHit = (G.advN.ricoHit || 0) + 1;
-    emit(P, pb.x, pb.y, pb.z, 10, 0xffe0a0, 4, .3); emit(P, pa.x, pa.y, pa.z, 4, 0xfff0c0, 3, .2); Snd.gun(pb, { rate: 1.6 + n * .12, vol: .45, ping: true }); cur = best; later(.06, () => jump(n + 1)); };
+    emit(P, pb.x, pb.y, pb.z, 10, 0xffe0a0, 4, .3); emit(P, pa.x, pa.y, pa.z, 4, 0xfff0c0, 3, .2); if (!hero.awForm?.on) Snd.gun(pb, { rate: 1.6 + n * .12, vol: .45, ping: true }); cur = best; later(.06, () => jump(n + 1)); };
   later(.05, () => jump(0));
 }
 // 장미 탄막 (active): 목표 방향 부채꼴로 3연속 일제 사격(관통) → 끝에서 장미 폭발

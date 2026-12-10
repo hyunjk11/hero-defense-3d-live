@@ -126,10 +126,11 @@ function catShield(g, P) { // 고양이 얼굴 대방패 (+Z = 앞면)
 
 // ---------- 동작 도우미 ----------
 // 배우 i 가 clip 을 재생, 손 속도가 가장 빠른 순간(타격)에 fn
-const strike = (c, i, clip, bone, fn, { speed = 1, a = 0, b = 1, tail = .25, extra = [], tick } = {}) => {
+// cut: 타격 뒤 이만큼만 보이고 끝냄 (게임에서 다음 공격이 빨리 이어지게, 회수 동작 생략)
+const strike = (c, i, clip, bone, fn, { speed = 1, a = 0, b = 1, tail = .25, extra = [], tick, cut } = {}) => {
   const A = c.A[i]; A.play(clip, { speed, fade: .15 });
   const hit = A.peak(clip, bone, a, b) / speed, dur = A.dur(clip) / speed;
-  return { dur: dur + tail, ev: [[hit, fn], ...extra], tick, hit };
+  return { dur: cut != null ? Math.min(dur + tail, hit + cut) : dur + tail, ev: [[hit, fn], ...extra], tick, hit };
 };
 const flashHit = (fx, p, col, k = 1) => { fx.sparks(p, col, { n: Math.round(40 * k), speed: 7 * k, up: 4, size: .2 + .05 * k, dur: .8 }); fx.sparks(p, 0xffffff, { n: Math.round(15 * k), speed: 4 * k, up: 3, size: .15, dur: .5 }); fx.ring(p, col, { r1: 2.5 * k, dur: .5, w: .3 }); fx.disc(p, col, { r: 1.8 * k, dur: .35 }); };
 
@@ -159,7 +160,7 @@ export const SPEC = {
       return strike(c, 0, 'Slash', 'RightHand', () => {
         const p = c.ahead(4.2, 0); fx.slash(c.ahead(0, 0), 0, 5.2, P.main, { y: 2.4, w: 1.6, arc: 2.8, tilt: .35, dur: .4 }); fx.slash(c.ahead(0, 0), 0, 4.6, 0xffffff, { y: 2.2, w: .6, arc: 2.4, tilt: .35, dur: .3 });
         flashHit(fx, p, P.main, 1.6); fx.scar(c.ahead(1.5), c.ahead(7), P.main, { w: .9, dur: 1 }); fx.shake(.55); feathers(fx, p.clone().setY(p.y + 2), P.main, { n: 14 });
-      }, { speed: 1.4 });
+      }, { speed: 1.6, cut: .4 });
     },
     special(c) {
       const { fx, P, W } = c, a = c.A[0];
@@ -192,7 +193,7 @@ export const SPEC = {
       return strike(c, 0, 'Hammer', 'RightHand', () => {
         const p = c.ahead(3.8); fx.slash(c.ahead(0), 0, 4.8, P.main, { y: 1.6, w: 1.4, arc: 2.6, tilt: -.25, dur: .35, dir: -1 });
         flashHit(fx, p, P.sub, 1.8); fx.pillar(p, P.main, { r: 1, h: 4, dur: .5 }); for (let i = 0; i < 5; i++) { const an = (i - 2) * .35; fx.scar(p, p.clone().add(V(Math.sin(an) * 4, 0, Math.cos(an) * 4)), P.main, { w: .4, dur: 1.4 }); } fx.shake(.8);
-      }, { speed: 1.4 });
+      }, { speed: 1.6, cut: .4 });
     },
     special(c) {
       const { fx, P } = c, a = c.A[0];
@@ -230,7 +231,7 @@ export const SPEC = {
         const from = c.bone(0, 'RightHand');
         for (let i = 0; i < 3; i++) { const to = c.ahead(8 + i, .4, (i - 1) * 1.4); wait(() => comet(fx, from.clone().add(V(0, i * .2, 0)), to, P.main, { w: .14, speed: 30, onHit: p => { flashHit(fx, p, P.main, .8); crystals(fx, p, P.main, { n: 4, r: .7, h: 1, dur: 1.1 }); } }), i * 70); }
         fx.sparks(from, 0xffffff, { n: 20, speed: 3, up: 1, dur: .4, size: .12 });
-      });
+      }, { speed: 1.3, cut: .45 });
     },
     special(c) {
       const { fx, P } = c;
@@ -261,7 +262,7 @@ export const SPEC = {
       return strike(c, 0, 'Cast', 'RightHand', () => {
         const from = c.bone(0, 'RightHand'), to = c.ahead(8.5);
         comet(fx, from, to, P.main, { w: .35, speed: 22, onHit: p => { flashHit(fx, p, P.main, 1.3); fx.pillar(p, P.main, { r: .9, h: 4, dur: .6 }); fx.disc(p, 0xff5a2a, { r: 2.4, dur: .8 }); fx.shake(.4); } });
-      });
+      }, { speed: 1.3, cut: .45 });
     },
     special(c) {
       const { fx, P } = c, tgt = c.ahead(6);
@@ -294,7 +295,7 @@ export const SPEC = {
         const from = c.bone(0, 'LeftHand'), to = c.ahead(13, 1);
         fx.bolt(from, to, P.main, { w: .07, len: 2, speed: 60, onHit: p => { flashHit(fx, p, P.main, 1); feathers(fx, p, P.main, { n: 8, r: 2, dur: .9 }); } }); fx.beam(from, to, P.main, { w: .05, dur: .2 });
         fx.ring(from, P.main, { r1: 1, dur: .3, y: from.y }); fx.shake(.2);
-      });
+      }, { speed: 1.3, cut: .45 });
     },
     special(c) {
       const { fx, P } = c, tgt = c.ahead(6.5);
@@ -335,7 +336,7 @@ export const SPEC = {
         const from = c.bone(0, 'LeftHand');
         for (let i = 0; i < 3; i++) { const to = c.ahead(12, 1, (i - 1) * 2.4); fx.bolt(from, to, i === 1 ? 0xffffff : P.main, { w: .06, len: 1.6, speed: 55, onHit: p => { flashHit(fx, p, P.main, .8); tornado(fx, p, p, P.main, { h: 2.2, dur: .7, r: .5 }); } }); }
         fx.ring(from, P.main, { r1: 1.4, dur: .35, y: from.y }); fx.shake(.2);
-      });
+      }, { speed: 1.3, cut: .45 });
     },
     special(c) {
       const { fx, P } = c;

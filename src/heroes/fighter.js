@@ -70,7 +70,7 @@ function jabHit(t, mul, side) {
     if (e === t ? d < R + .6 : d < R && (dx * f.x + dz * f.z) / (d || 1) > .55) { F.dealt += dealt(e, stat.dmg(undefined,e,'melee') * mul * fk, F.fin ? '#ff8a5a' : '#ffcf9a', F.fin, { x: h.g.position.x, z: h.g.position.z, kind: 'melee' }); n++; if (e === t) hit = true; } }
   if (n && F.fin) finUsed(); // 백호권성: 맞혔을 때만 피니시 소비 (빗나가면 유지)
   const p = h.g.position.clone().addScaledVector(f, 1.3).setY(h.g.position.y + 1.3), sx = side ? .25 : -.25; p.x += f.z * sx; p.z -= f.x * sx;
-  emit(P, p.x, p.y, p.z, 10, 0xffe0b0, 4, .22, 0, .2); pawMark(p, .5, .18); Snd.play(n ? 'hit' : 'sword', { pos: p, rate: 1.5 + Math.random() * .2, vol: .7 });
+  emit(P, p.x, p.y, p.z, 10, 0xffe0b0, 4, .22, 0, .2); pawMark(p, .5, .18); if (!h.awForm?.on) Snd.play(n ? 'hit' : 'sword', { pos: p, rate: 1.5 + Math.random() * .2, vol: .7 });
   return hit;
 }
 function kickHit(mul, target) {

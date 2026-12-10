@@ -164,6 +164,7 @@ export async function buildRose(variant, fx) {
   let state = null, time = 0, lit = 1, hover = 0, transform = null;
   const fireBolt = (from, to, col) => fx.bolt(from, to, col, { onHit: p => { fx.sparks(p, col, { n: 10, speed: 4, up: 2, dur: .4, size: .15 }); fx.disc(p.clone().setY(0), col, { r: .7, dur: .25 }); } });
 
+  const hooks = {}; // 게임 변신이 발사 소리를 붙임 (render/awaken-form.js)
   function play(name) {
     if (name === 'attack') {
       if (duel) state = { name, t: 0, dur: 1.4, next: 0, k: 0 };
@@ -172,6 +173,7 @@ export async function buildRose(variant, fx) {
       if (duel) { to(A.charged); state = { name, t: 0, dur: Math.min(3.2, clips.SpinJump.duration + .1), next: 0, k: 0 }; }
       else { to(A.charged); state = { name, t: 0, dur: 3.6, fired: false }; }
     }
+    return state; // 게임 변신(render/awaken-form.js)이 시작 여부를 봄
   }
   function startTransform() {
     transform = { t: 0 }; state = null; lit = 0; to(A.flourish);
@@ -216,7 +218,7 @@ export async function buildRose(variant, fx) {
       state.t += dt; const t = state.t;
       if (state.name === 'attack' && duel) {
         state.next -= dt;
-        if (state.next <= 0 && t < 1.25) { state.next = .1; const m = muzzles[state.k++ % 2]; const from = wp(m); const tgt = ahead(9 + Math.random() * 3, .6 + Math.random() * 1.2); tgt.x += (Math.random() - .5) * 2.2; fireBolt(from, tgt, state.k % 2 ? P.main : P.sub); }
+        if (state.next <= 0 && t < 1.25) { state.next = .1; if (state.k % 2 === 0) hooks.shot?.(false); const m = muzzles[state.k++ % 2]; const from = wp(m); const tgt = ahead(9 + Math.random() * 3, .6 + Math.random() * 1.2); tgt.x += (Math.random() - .5) * 2.2; fireBolt(from, tgt, state.k % 2 ? P.main : P.sub); }
         if (Math.floor(t * 4) !== Math.floor((t - dt) * 4) && t < 1.2) for (const d of drones) fx.beam(wp(d.g), ahead(10, .5).add(new THREE.Vector3((Math.random() - .5) * 3, 0, 0)), P.sub, { w: .03, dur: .15 });
       } else if (state.name === 'special' && duel) {
         state.next -= dt;
@@ -225,7 +227,7 @@ export async function buildRose(variant, fx) {
       } else if (state.name === 'attack') { // 저격: 충전 → 레일건
         const m = muzzles[0];
         if (t < .05 && !state.cv) { state.cv = true; fx.converge(() => wp(m), P.main, { n: 40, r: 1.6, dur: .7, size: .14 }); }
-        if (t >= .7 && !state.fired) { state.fired = true; const a = wp(m), b = a.clone().add(fwd().multiplyScalar(26)).setY(.8 + fx.y0); fx.beam(a, b, P.main, { w: .22, dur: .45 }); fx.ring(a, P.sub, { r0: .1, r1: 1.4, dur: .3, y: a.y }); fx.sparks(b, P.main, { n: 40, speed: 7 }); fx.ring(b, P.main, { r1: 3, dur: .5 }); fx.shake(.35); hero.holder.position.z = -.18; W.kick = 1; W.flashK = 1; W.big = false; for (const v of W.vents) fx.sparks(wp(v), P.main, { n: 14, speed: 3, up: 1, dur: .4, size: .12 }); }
+        if (t >= .7 && !state.fired) { state.fired = true; hooks.shot?.(true); const a = wp(m), b = a.clone().add(fwd().multiplyScalar(26)).setY(.8 + fx.y0); fx.beam(a, b, P.main, { w: .22, dur: .45 }); fx.ring(a, P.sub, { r0: .1, r1: 1.4, dur: .3, y: a.y }); fx.sparks(b, P.main, { n: 40, speed: 7 }); fx.ring(b, P.main, { r1: 3, dur: .5 }); fx.shake(.35); hero.holder.position.z = -.18; W.kick = 1; W.flashK = 1; W.big = false; for (const v of W.vents) fx.sparks(wp(v), P.main, { n: 14, speed: 3, up: 1, dur: .4, size: .12 }); }
       } else if (state.name === 'special') { // 오버차지 레일캐논
         const m = muzzles[0];
         if (!state.rings) { state.rings = []; fx.converge(() => wp(m), P.main, { n: 90, r: 3, dur: 1.6, size: .2 }); for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(GEO.tor(.35 + i * .12, .025, 6, 48), glowMat(i % 2 ? P.sub : P.main, .9)); r.userData.keepGeo = true; const i0 = i; fx.add(r, 2.0, k => { const a = wp(m), f = fwd(); r.position.copy(a).addScaledVector(f, .5 + i0 * .55); r.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), f); r.rotateZ(time * (i0 % 2 ? -6 : 6)); r.scale.setScalar(easeOut(clamp01(k * 3 - i0 * .3)) * (1 + .15 * Math.sin(time * 20))); r.material.opacity = k < .85 ? .9 : (1 - k) / .15 * .9; }); state.rings.push(r); } }
@@ -289,5 +291,5 @@ export async function buildRose(variant, fx) {
     aura.rotation.z += dt * .6; aura.material.opacity = .7 * lit; auraDisc.material.opacity = (.18 + .06 * Math.sin(time * 4)) * lit;
     for (const m of muzzles) m.children.forEach(c => { if (c.material) c.material.opacity = (state ? .9 : .45) * lit; });
   }
-  return { root, update, play, move() {}, assemble: startTransform, height: 2.4, center: 1.2, name: duel ? '트윈 블래스터' : '네온 레일건', color: P.main, busy: () => !!(state || transform) };
+  return { root, update, play, hooks, move() {}, assemble: startTransform, height: 2.4, center: 1.2, name: duel ? '트윈 블래스터' : '네온 레일건', color: P.main, busy: () => !!(state || transform) };
 }

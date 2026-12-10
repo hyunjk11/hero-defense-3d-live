@@ -38,6 +38,7 @@ export function prepareAwakenForm(hero) {
     st.fx.disc = (p, col, o = {}) => disc0(p, col, { ...o, op: (o.op ?? .7) * .55 });
     st.f = id === 'twin' ? await R.buildRose('duel', st.fx) : id === 'rail' ? await R.buildRose('thorn', st.fx) : await F.buildForm(id, st.fx);
     st.f.root.scale.setScalar(SCALE[id] || 1.2);
+    if (st.f.hooks) st.f.hooks.shot = big => { if (st.on) G.Snd?.gun?.(st.hero.g.position, big ? { rate: .62, vol: 1.25, big: true } : { rate: .97 + Math.random() * .08, vol: .8 }); }; // 로즈: 실제 사격음 대신 변신 동작의 발사 순간에
     st.f.root.traverse(m => { dim(m); if (m.isMesh && m.material?.emissiveMap) m.material.emissive.multiplyScalar(MODEL_EMISSIVE); }); // 몸에 붙은 빛 장식도 같은 비율로
     st.f.root.name = 'awaken-form:' + id;
     return st;
@@ -49,19 +50,34 @@ export function prepareAwakenForm(hero) {
 export function awakenFormCast(hero) {
   if (!awakenFormEnabled()) return;
   const st = prepareAwakenForm(hero); if (!st || st.failed) return;
-  if (st.on) { st.queue = 'special'; return; } // 변신 중 다시 쓰면 필살 연출만 (E 쿨 12초 < 변신 15초라 시간을 되돌리면 영영 안 풀림)
+  if (st.on) { if (G.t - (st.lastSp ?? -99) >= 9) { st.queue = 'special'; st.queueAt = G.t; } return; } // 필살 연출은 9초에 한 번까지 (E 쿨이 짧으면 필살만 이어짐) // 변신 중 다시 쓰면 필살 연출만 (E 쿨 12초 < 변신 15초라 시간을 되돌리면 영영 안 풀림)
   st.wantAt = G.t; // 아직 불러오는 중이면 준비되는 대로 (3초 안에) 변신
 }
 
 function place(st) {
   const h = st.hero, r = st.f.root;
-  r.position.copy(h.g.position); r.rotation.y = h.g.rotation.y; r.updateMatrixWorld(true);
-  st.fx.y0 = h.g.position.y; st.fx.yaw = h.g.rotation.y;
+  const yaw = st.aimYaw != null && st.f.busy() ? st.aimYaw : h.g.rotation.y; if (!st.f.busy()) st.aimYaw = null;
+  r.position.copy(h.g.position); r.rotation.y = yaw; r.updateMatrixWorld(true);
+  st.fx.y0 = h.g.position.y; st.fx.yaw = yaw;
+}
+// 변신 연출의 공격·필살은 앞쪽으로 정해진 거리만큼 나감 → 적이 그 안에 있을 때만, 그 적을 향해 씀
+const MELEE = new Set(['warrior', 'fighter']);
+const formReach = st => MELEE.has(st.hero.cls) ? 7 : 15;
+function nearFoe(st, reach) {
+  const p = st.hero.g.position; let best = null, bd = reach * reach;
+  for (const e of G.enemies || []) { if (e.dead || e.dying !== undefined || e.state === 'spawn' || !e.g) continue; const dx = e.g.position.x - p.x, dz = e.g.position.z - p.z, d = dx * dx + dz * dz; if (d <= bd) { bd = d; best = e; } }
+  return best;
+}
+function act(st, name) {
+  const e = nearFoe(st, formReach(st)); if (!e) return null;
+  const p = st.hero.g.position; st.aimYaw = Math.atan2(e.g.position.x - p.x, e.g.position.z - p.z);
+  const r = st.f.root; r.rotation.y = st.aimYaw; r.updateMatrixWorld(true); st.fx.yaw = st.aimYaw; // 동작이 시작 때 앞쪽 위치를 잡으므로 먼저 돌림
+  const a = st.f.play(name); if (!a) st.aimYaw = null; else if (name === 'special') st.lastSp = G.t; return a;
 }
 function begin(st) {
   const h = st.hero, ch = h.ch; renderer.localClippingEnabled = true;
   st.hidden = ch.g.children.filter(o => o.visible && o !== ch.ring && o.name !== 'awakening-aura'); st.hidden.forEach(o => { o.visible = false; });
-  st.on = true; st.left = AWAKEN_FORM_SECONDS; st.queue = 'special'; st.prevCd = h.cd || 0; st.last = h.g.position.clone();
+  st.on = true; st.left = AWAKEN_FORM_SECONDS; st.queue = 'special'; st.queueAt = G.t + 2.5; st.prevCd = h.cd || 0; st.last = h.g.position.clone();
   scene.add(st.f.root); place(st); st.f.assemble();
 }
 function end(st, burst = true) {
@@ -88,9 +104,11 @@ export function updateAwakenForms(dt) {
     if (st.on) {
       place(st);
       const busy = st.f.busy();
-      if (st.queue && !busy) { st.f.play(st.queue); st.queue = null; }
-      else if (!busy && (h.cd || 0) > st.prevCd + .05) formSwing(st, st.f.play('attack')); // 새 기본 공격이 시작됨
-      if (st.snd) { st.snd.t -= dt; st.snd.sw -= dt; if (st.snd.sw <= 0 && !st.snd.swung) { st.snd.swung = true; formSwingNow(st); } if (st.snd.t <= 0) { formImpact(st); st.snd = null; } }
+      const swung = (h.cd || 0) > st.prevCd + .05; // 새 기본 공격이 시작됨
+      if (swung && busy) st.pend = G.t; // 동작 중에 온 공격은 끝나자마자 이어서 (1초 안)
+      if (st.queue && !busy) { if (act(st, st.queue) || G.t > st.queueAt + 2.5) st.queue = null; st.pend = 0; } // 사거리 안 적이 없으면 잠깐 기다렸다가 취소
+      else if (!busy && (swung || (st.pend && G.t - st.pend < 1))) { st.pend = 0; formSwing(st, act(st, 'attack')); }
+      if (st.snd) { const s = st.snd; s.el += dt; if (!s.swung && s.el >= s.sw) { s.swung = true; formSwingNow(st); } while (s.hits.length && s.el >= s.hits[0]) { s.hits.shift(); formImpact(st); } if (!s.hits.length) st.snd = null; }
       st.prevCd = h.cd || 0;
       const moved = st.last.distanceToSquared(h.g.position) > 1e-6; st.last.copy(h.g.position);
       st.f.move(moved && !st.f.busy());
@@ -101,12 +119,12 @@ export function updateAwakenForms(dt) {
   }
 }
 // 변신 중 기본 공격 소리: 동작 시작에 휘두름 한 번, 타격 순간에 묵직한 피격음 한 번 (실제 공격마다 나던 소리는 꺼 둠)
-const SWING = { warrior: ['sword', .7], mage: ['magic', .7], archer: ['bolt', .8] };
-const IMPACT = { warrior: ['hitHeavy', .8], mage: ['hitMagic', .9], archer: ['hitPierce', .9] };
+const SWING = { warrior: ['sword', .7], mage: ['magic', .7], archer: ['bolt', .8], fighter: ['sword', 1.4] };
+const IMPACT = { warrior: ['hitHeavy', .8], mage: ['hitMagic', .9], archer: ['hitPierce', .9], fighter: ['hitHeavy', 1.15] };
 function formSwing(st, act) {
   const S = G.Snd, k = st.hero.cls; if (!act || !S || !SWING[k]) return;
-  const hit = act.hit ?? act.ev?.[0]?.[0] ?? .25;
-  st.snd = { t: hit, sw: Math.max(0, hit - .28) }; // 휘두름은 타격 직전, 피격음은 타격 순간
+  const hits = act.hit != null ? [act.hit] : (act.ev || []).map(e => e[0]).filter(t => t >= 0).sort((a, b) => a - b).slice(0, 4), hit = hits[0] ?? .25;
+  st.snd = { el: 0, sw: Math.max(0, hit - .28), hits: hits.length ? hits : [hit] }; // 휘두름은 타격 직전, 피격음은 타격 순간 (여러 번 치면 그때마다)
 }
 function formSwingNow(st) {
   const S = G.Snd, k = st.hero.cls; if (!S || !SWING[k]) return;

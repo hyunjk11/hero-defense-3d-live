@@ -94,7 +94,7 @@ export function rifleShot(t) { const A = hero.adv, a = A.atk, from = muzzle(0), 
     hurt(e, d, crit ? '#ffe08a' : i ? '#ff9ab8' : '#ffd0e4', crit, { x: hp.x, z: hp.z, kind: 'ranged' }); emit(P, q.x, 1.1, q.z, i ? 4 : 7, i ? 0xff6a9a : 0xffe0c0, 3.5, .25); });
   const last = hits[hits.length - 1].g.position, end = new THREE.Vector3(last.x, 1.1, last.z).addScaledVector(dir, hits.length > 1 ? .6 : .2), f2 = from.clone();
   tracer(f2, end, 0xfff0f4, .09); tracer(f2, end, A.col, .2); emit(P, from.x, from.y, from.z, 6, 0xffe0b0, 3, .2); emit(P, from.x, from.y, from.z, 3, 0xff6a9a, 1.5, .5, 1, .2);
-  Snd.gun(from, { rate: .62, vol: 1.25, big: true }); if (crit) Snd.gun(from, { rate: 1.5, vol: .35, ping: true }); }
+  if (!hero.awForm?.on) { Snd.gun(from, { rate: .62, vol: 1.25, big: true }); if (crit) Snd.gun(from, { rate: 1.5, vol: .35, ping: true }); } } // 각성 변신 중엔 변신 동작에 맞춰 냄 (render/awaken-form.js)
 // 관통 저격 (Q): 0.6초 조준(레이저 조준선) → 직선 위 모든 적 600% (보스 포함, 감쇠 없음) — 굵은 장미빛 빔 + 총구 섬광 + 꽃잎
 const SNIPE_AIM = .6, SNIPE_LEN = 32;
 function pierceShot(tgt, mul, base) { const A = hero.adv, hp = hero.g.position, dir = new THREE.Vector3(tgt.x - hp.x, 0, tgt.z - hp.z); if (dir.lengthSq() < .01) dir.set(Math.sin(hero.face), 0, Math.cos(hero.face)); dir.normalize();
