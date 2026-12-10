@@ -134,6 +134,9 @@ const strike = (c, i, clip, bone, fn, { speed = 1, a = 0, b = 1, tail = .25, ext
 const flashHit = (fx, p, col, k = 1) => { fx.sparks(p, col, { n: Math.round(40 * k), speed: 7 * k, up: 4, size: .2 + .05 * k, dur: .8 }); fx.sparks(p, 0xffffff, { n: Math.round(15 * k), speed: 4 * k, up: 3, size: .15, dur: .5 }); fx.ring(p, col, { r1: 2.5 * k, dur: .5, w: .3 }); fx.disc(p, col, { r: 1.8 * k, dur: .35 }); };
 
 // ---------- 형태 정의 ----------
+// 고양이 동작이 상체·고개를 좌우로 크게 비틂(최대 80°) → 척추·목·머리 움직임은 일부만 남김
+const CAT_CALM = { Spine: .2, Spine01: .2, Spine02: .3, neck: .15, Head: .1 };
+
 export const SPEC = {
   // ===== 세라 · 성기사: 순백 · 금빛 거대 기사 로봇 =====
   seraph: {
@@ -351,7 +354,7 @@ export const SPEC = {
   // ===== 서윤 · 천기권사: 대포 고양이 소환 =====
   catgun: {
     name: '냥포 소환사', color: 0x6ae4ff, P: { main: 0x6ae4ff, sub: 0xffffff }, height: 3.8, center: 1.8,
-    actors: [{ model: 'seoyun_meshy', h: 1.6, pos: [-1.6, 0, .7], rot: .15 }, { model: 'cat_dragon', h: 3.8, pos: [.9, 0, -.4], rot: -.1, delay: .9 }],
+    actors: [{ model: 'seoyun_meshy', h: 2.05, pos: [-1.7, 0, .8], rot: .15 }, { model: 'cat_dragon', h: 3.8, pos: [.9, 0, -.4], rot: -.1, delay: .9, calm: CAT_CALM }],
     gear(c) {
       const cat = c.A[1], P = c.P, W = c.W;
       W.cannon = cat.add('RightHand', g => { Object.assign(W, catCannon(g, P)); g.scale.setScalar(1.25); }, { pos: [0, 0, .1], dir: cat.restDir('RightForeArm', 'RightHand'), up: [0, 0, -1] });
@@ -390,7 +393,7 @@ export const SPEC = {
   // ===== 서윤 · 백호권성: 방패 고양이 소환 =====
   catshield: {
     name: '냥방패 소환사', color: 0xffa24a, P: { main: 0xffa24a, sub: 0xffffff }, height: 3.8, center: 1.8,
-    actors: [{ model: 'seoyun_meshy', h: 1.6, pos: [-1.6, 0, .7], rot: .15 }, { model: 'cat_tiger', h: 3.8, pos: [.9, 0, -.4], rot: -.1, delay: .9 }],
+    actors: [{ model: 'seoyun_meshy', h: 2.05, pos: [-1.7, 0, .8], rot: .15 }, { model: 'cat_tiger', h: 3.8, pos: [.9, 0, -.4], rot: -.1, delay: .9, calm: CAT_CALM }],
     gear(c) {
       const cat = c.A[1], P = c.P, W = c.W;
       const sg = new THREE.Group(); Object.assign(W, catShield(sg, P)); sg.scale.setScalar(.95); c.root.add(sg); W.sh = sg; W.shP = V();

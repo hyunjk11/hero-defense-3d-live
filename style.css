@@ -41,6 +41,8 @@ button.big{background:linear-gradient(#c0304a,#6a1020)!important;font-size:16px!
 .dmg.sum{font-size:19px} /* U-11 던전: 합쳐진 피해 숫자 */
 #startWave[data-auto]::after{content:' · ' attr(data-auto) '초';opacity:.8} /* Q-13 자동 시작까지 남은 초 */
 @keyframes dmg{0%{transform:translate(-50%,0) scale(1.4)}100%{transform:translate(-50%,-46px) scale(1);opacity:0}}
+.dmg.crit{animation:dmgCrit .9s cubic-bezier(.2,1.4,.4,1) forwards;text-shadow:0 2px 0 #000,0 0 10px #ff8a00,0 0 18px rgba(255,180,60,.6)} /* PC 치명타: 크게 튀었다가 내려앉음 */
+@keyframes dmgCrit{0%{transform:translate(-50%,6px) scale(.4) rotate(-8deg)}18%{transform:translate(-50%,-14px) scale(1.9) rotate(4deg)}35%{transform:translate(-50%,-18px) scale(1.25) rotate(0)}75%{opacity:1}100%{transform:translate(-50%,-52px) scale(1.1);opacity:0}}
 .flycoin{position:absolute;transition:left .7s cubic-bezier(.5,-0.3,.8,1),top .7s cubic-bezier(.3,0,.6,1),transform .7s;transform:translate(-50%,-50%) scale(1.2)}
 #select{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:6vh;background:linear-gradient(transparent 40%,#05060ccc)}
 #select h1{font-size:52px;margin:0;color:var(--gold-glow);text-shadow:0 0 24px #ff8a2a,0 4px 0 #3a1a00;letter-spacing:4px}#select p{margin:4px 0 16px;color:#ddd}

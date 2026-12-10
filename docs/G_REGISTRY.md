@@ -120,6 +120,7 @@
 | `heroShotMode` | main.js | 2 | main.js 가 노출하는 값/함수 |
 | `heroStat` | heroes/hero.js | 4 |  |
 | `heroTree` | ui/flow.js | 0 | 출정 시 고정한 영웅 특성 스냅샷 |
+| `hitStop` | render/hit-feel.js | 0 | 남은 히트스톱 시간(실제 초). PC 타격감 연출, 렌더 루프에서만 감소 |
 | `hoverTile` | main.js | 3 | main.js 가 노출하는 값/함수 |
 | `hpMul` | core/waves.js · dungeon/run.js · ui/practice.js | 3 |  |
 | `hurt` | main.js | 83 | main.js 가 노출하는 값/함수 |
@@ -195,7 +196,7 @@
 | `setPaused` | ui/speed.js | 9 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `setSpeed` | ui/speed.js | 7 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `setTool` | main.js | 5 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `shake` | combat/projectiles.js · core/state.js · dungeon/boss.js · dungeon/run.js · heroes/advfx.js · heroes/fighter.js · heroes/gunner.js · heroes/hero.js · heroes/legend.js · main.js · monsters/abilities.js · monsters/ai.js · monsters/enemy.js · world/growth.js · world/terrain.js · world/towers.js | 1 | 기본 상태 (state.js 초기값) |
+| `shake` | combat/projectiles.js · core/state.js · dungeon/boss.js · dungeon/run.js · heroes/advance-e.js · heroes/advfx.js · heroes/fighter.js · heroes/gunner.js · heroes/hero.js · heroes/legend.js · main.js · monsters/abilities.js · monsters/ai.js · monsters/enemy.js · render/awaken-form.js · render/hit-feel.js · render/spin-fx.js · world/growth.js · world/terrain.js · world/towers.js | 1 | 기본 상태 (state.js 초기값) |
 | `shop` | ui/shop.js | 80 |  |
 | `sim` | main.js | 476 | main.js 가 노출하는 값/함수 |
 | `slowF` | heroes/fighter.js | 0 |  |

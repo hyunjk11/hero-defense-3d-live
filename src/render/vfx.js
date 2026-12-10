@@ -6,6 +6,7 @@ import { G, later } from '../core/state.js';
 import { camera, scene } from './scene.js';
 import { Q } from './quality.js';
 import { IM, glow, hideI, mk, setI, tmpC, toon } from './toon.js';
+import { mobileApp } from '../ui/mobile-mode.js';
 
 // ================= 파티클 =================
 function makeParticles(n, size) {
@@ -56,7 +57,7 @@ function screenOf(p) { v3.copy(p).project(camera); return [(v3.x + 1) / 2 * inne
 let dmgCount = 0;
 function dmgText(p, val, color = '#fff', big = false) {
   if (dmgCount > dmgCap) return null; const [x, y, ok] = screenOf(p); if (!ok) return null; dmgCount++;
-  const d = document.createElement('div'); d.className = 'dmg'; d.textContent = typeof val === 'number' ? Math.round(val) : val; d.style.left = x + rnd(-12, 12) + 'px'; d.style.top = y - 20 + 'px'; d.style.color = color; if (big) d.style.fontSize = '26px';
+  const d = document.createElement('div'); d.className = 'dmg'; d.textContent = typeof val === 'number' ? Math.round(val) : val; d.style.left = x + rnd(-12, 12) + 'px'; d.style.top = y - 20 + 'px'; d.style.color = color; if (big) { d.style.fontSize = '26px'; if (!mobileApp) d.classList.add('crit'); }
   fx.appendChild(d); setTimeout(() => { d.remove(); dmgCount--; }, 800); return d;
 }
 // U-11 (2026-10-24): 던전은 동시 표시 상한을 낮춤 (영웅 여럿 + 범위 공격으로 숫자가 화면을 덮던 문제) — 기본 60
