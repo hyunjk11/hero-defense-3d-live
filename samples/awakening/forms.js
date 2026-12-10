@@ -131,7 +131,7 @@ const strike = (c, i, clip, bone, fn, { speed = 1, a = 0, b = 1, tail = .25, ext
   const hit = A.peak(clip, bone, a, b) / speed, dur = A.dur(clip) / speed;
   return { dur: dur + tail, ev: [[hit, fn], ...extra], tick, hit };
 };
-const flashHit = (fx, p, col, k = 1) => { fx.sparks(p, col, { n: 40 * k, speed: 7 * k, up: 4, size: .2 + .05 * k, dur: .8 }); fx.sparks(p, 0xffffff, { n: 15 * k, speed: 4 * k, up: 3, size: .15, dur: .5 }); fx.ring(p, col, { r1: 2.5 * k, dur: .5, w: .3 }); fx.disc(p, col, { r: 1.8 * k, dur: .35 }); };
+const flashHit = (fx, p, col, k = 1) => { fx.sparks(p, col, { n: Math.round(40 * k), speed: 7 * k, up: 4, size: .2 + .05 * k, dur: .8 }); fx.sparks(p, 0xffffff, { n: Math.round(15 * k), speed: 4 * k, up: 3, size: .15, dur: .5 }); fx.ring(p, col, { r1: 2.5 * k, dur: .5, w: .3 }); fx.disc(p, col, { r: 1.8 * k, dur: .35 }); };
 
 // ---------- 형태 정의 ----------
 export const SPEC = {
