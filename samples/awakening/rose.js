@@ -1,5 +1,6 @@
 // 로즈 각성 — 미래 여전사 (결투가: 트윈 블래스터 · 저격수: 네온 레일건)
 import { THREE, toon, neon, glowMat, GEO, bladeGeo, part, grp, loadHero, attachToBone, ease, easeOut, easeIn, backOut, seg, clamp01, TEX } from './common.js';
+import { deblush, applyProp } from './kit.js';
 
 const PAL = {
   // 화이트 테마: 순백 장갑 + 은색 프레임, 빛은 연분홍 · 얼음빛
@@ -11,6 +12,8 @@ export async function buildRose(variant, fx) {
   const P = PAL[variant], duel = variant === 'duel';
   // Meshy로 새로 만든 미래 여전사 로즈 (헤드셋 · 아머 슈트 · 제트팩은 모델에 포함)
   const hero = await loadHero('rose_white', 2.2);
+  hero.root.traverse(m => { if (m.isMesh && m.material?.map && !m.userData.ol) m.material.map = deblush(m.material.map); });
+  applyProp(hero, { Head: 1.32 }); // 서윤과 같은 3등신 비율로 머리 키움
   {
     const { clips } = hero;
     // 골반 이동(루트 모션) 중 앞뒤·좌우는 제자리로

@@ -4,10 +4,43 @@ import { THREE, loadHero, attachToBone, glowMat, GEO, TEX, easeOut, seg, clamp01
 const V = () => new THREE.Vector3();
 
 // Meshy 모델 하나를 배우로: 루트 모션 제거, 대기 첫 프레임 기준으로 장비 부착
-export async function makeActor(model, height) {
+const _db = new WeakMap();
+// 볼터치 제거: 피부 기준색보다 붉은(채도 높은) 피부톤 픽셀을 기준 피부색 쪽으로 당김
+export function deblush(tex) {
+  if (_db.has(tex)) return _db.get(tex);
+  const img = tex.image; if (!img || !img.width) return tex;
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+  const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const id = g.getImageData(0, 0, cv.width, cv.height), d = id.data;
+  let sRG = 0, sGB = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) { const r = d[i], gg = d[i + 1], b = d[i + 2]; if (r > 200 && gg > 175 && b > 150 && r - gg < 40 && r - gg > 4 && gg - b > -5 && gg - b < 40) { sRG += r - gg; sGB += gg - b; n++; } }
+  if (n < 500) { _db.set(tex, tex); return tex; }
+  const bRG = sRG / n, bGB = sGB / n;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], gg = d[i + 1], b = d[i + 2]; const rg = r - gg, gb = gg - b;
+    if (r < 150 || gg < 90 || b < 80 || rg <= bRG + 4 || rg > 120 || gb < -25 || gb > 45) continue;
+    const t = Math.min(1, (rg - bRG - 4) / 14) * Math.min(1, (120 - rg) / 25);
+    const L = (r + gg + b) / 3, r2 = L + (2 * bRG + bGB) / 3, g2 = L + (bGB - bRG) / 3, b2 = L - (bRG + 2 * bGB) / 3;
+    d[i] = r + (r2 - r) * t; d[i + 1] = gg + (g2 - gg) * t; d[i + 2] = b + (b2 - b) * t;
+  }
+  g.putImageData(id, 0, 0);
+  const t2 = new THREE.CanvasTexture(cv); t2.flipY = tex.flipY; t2.colorSpace = tex.colorSpace; t2.wrapS = tex.wrapS; t2.wrapT = tex.wrapT; t2.channel = tex.channel; t2.anisotropy = 4;
+  _db.set(tex, t2); return t2;
+}
+
+export function applyProp(hero, prop) {
+  const doneArr = new Set();
+  for (const [bn, k] of Object.entries(prop)) { const b = hero.bones[bn]; if (!b) continue; b.scale.multiplyScalar(k);
+    for (const c of Object.values(hero.clips)) for (const tr of c.tracks) if (tr.name === bn + '.scale' || tr.name.endsWith('.' + bn + '.scale') || tr.name.endsWith('/' + bn + '.scale')) { if (doneArr.has(tr.values)) continue; doneArr.add(tr.values); for (let i = 0; i < tr.values.length; i++) tr.values[i] *= k; } }
+}
+
+export async function makeActor(model, height, prop = null, opts = {}) {
   const hero = await loadHero(model, height);
+  // 신체 비율 보정: prop = { Head: 1.4, ... } 뼈 크기 배율 (동작의 크기 트랙에도 곱함)
+  if (prop) applyProp(hero, prop);
   const { mixer, clips, bones, holder } = hero;
   // 얼굴 굴곡에 생기는 얼룩 그림자를 줄이려고 텍스처를 조금 스스로 빛나게 (애니 느낌)
+  if (opts.deblush) hero.root.traverse(m => { if (m.isMesh && m.material?.map && !m.userData.ol) m.material.map = deblush(m.material.map); });
   hero.root.traverse(m => { if (m.isMesh && m.material?.map && !m.userData.ol) { m.material.emissiveMap = m.material.map; m.material.emissive = new THREE.Color(0x5a5a5a); m.material.needsUpdate = true; } });
   const h0 = bones.Hips?.position.clone();
   if (h0) for (const c of Object.values(clips)) for (const tr of c.tracks) if (/(^|\.)Hips\.position$/.test(tr.name)) for (let i = 0; i < tr.values.length; i += 3) { tr.values[i] = h0.x; tr.values[i + 2] = h0.z; }

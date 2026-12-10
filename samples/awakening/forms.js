@@ -138,7 +138,7 @@ export const SPEC = {
   // ===== 세라 · 성기사: 순백 · 금빛 거대 기사 로봇 =====
   seraph: {
     name: '아이언 세라프', color: 0xffd76a, P: { main: 0xffd76a, sub: 0x9fe8ff }, height: 5.6, center: 2.9,
-    actors: [{ model: 'mech_paladin', h: 5.6 }],
+    actors: [{ model: 'mech_paladin', h: 5.6, prop: { Head: 1.45, neck: 1.1 } }],
     gear(c) {
       const a = c.A[0], P = c.P, W = c.W;
       W.swordG = a.add('RightHand', g => { W.edge = paladinSword(g, P); }, { pos: [0, -.05, .12], dir: [.1, -.75, 1], up: a.restDir('RightForeArm', 'RightHand') });
@@ -175,7 +175,7 @@ export const SPEC = {
   // ===== 세라 · 광전사: 건메탈 폭주 로봇 + 회전 톱 =====
   buster: {
     name: '블러드 버스터', color: 0xff3a3a, P: { main: 0xff3a3a, sub: 0xffb36a }, height: 5.6, center: 2.9,
-    actors: [{ model: 'mech_berserk', h: 5.6, tint: 2.8, emis: 0x2a1418 }],
+    actors: [{ model: 'mech_berserk', h: 5.6, prop: { Head: 1.3, neck: 1.08 }, tint: 2.8, emis: 0x2a1418 }],
     gear(c) {
       const a = c.A[0], P = c.P, W = c.W;
       a.add('RightForeArm', g => { Object.assign(W, busterSaw(g, P)); }, { pos: [0, 0, 0], dir: a.restDir('RightForeArm', 'RightHand'), up: [0, 0, 1] });
@@ -244,7 +244,7 @@ export const SPEC = {
   // ===== 루나 · 업화의 대마도사 =====
   flame: {
     name: '업화의 대현자', color: 0xffa04a, P: { main: 0xffa04a, sub: 0xfff0c8 }, height: 2.3, center: 1.3,
-    actors: [{ model: 'luna_flame', h: 2.3 }],
+    actors: [{ model: 'luna_flame', h: 2.3, prop: { Head: 1.05 } }],
     gear(c) {
       const a = c.A[0], P = c.P, W = c.W; W.suns = [];
       a.add('Spine02', g => {
@@ -318,7 +318,7 @@ export const SPEC = {
   // ===== 실바 · 바람의 순찰자: 비취 질풍 =====
   wind: {
     name: '질풍의 무희', color: 0x7affc8, P: { main: 0x7affc8, sub: 0xffffff }, height: 2.3, center: 1.3,
-    actors: [{ model: 'silva_wind', h: 2.3 }],
+    actors: [{ model: 'silva_wind', h: 2.3, prop: { Head: 1.12 } }],
     gear(c) {
       const a = c.A[0], P = c.P, W = c.W;
       a.add('LeftHand', g => { Object.assign(W, lightBow(g, P, 0xffffff)); }, { pos: [0, 0, .05], dir: [0, .3, 1], up: a.restDir('LeftForeArm', 'LeftHand') });
@@ -436,7 +436,7 @@ export const SPEC = {
 export async function buildForm(id, fx) {
   const D = SPEC[id];
   const root = new THREE.Group(), A = [];
-  for (const s of D.actors) { const a = await makeActor(s.model, s.h); if (s.tint) a.hero.root.traverse(m => { if (m.isMesh && m.material?.map) { m.material.color.setScalar(s.tint); if (s.emis) m.material.emissive.setHex(s.emis); } }); a.holder.position.set(...(s.pos || [0, 0, 0])); a.holder.rotation.y = s.rot || 0; a.holder.updateMatrixWorld(true); a.spec = s; root.add(a.holder); A.push(a); }
+  for (const s of D.actors) { const a = await makeActor(s.model, s.h, s.prop, { deblush: !/^(mech|cat)_/.test(s.model) }); if (s.tint) a.hero.root.traverse(m => { if (m.isMesh && m.material?.map) { m.material.color.setScalar(s.tint); if (s.emis) m.material.emissive.setHex(s.emis); } }); a.holder.position.set(...(s.pos || [0, 0, 0])); a.holder.rotation.y = s.rot || 0; a.holder.updateMatrixWorld(true); a.spec = s; root.add(a.holder); A.push(a); }
   root.updateMatrixWorld(true);
   let time = 0;
   const run = runner(), W = {};
