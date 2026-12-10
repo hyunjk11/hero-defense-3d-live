@@ -34,15 +34,30 @@ export function applyProp(hero, prop) {
     for (const c of Object.values(hero.clips)) for (const tr of c.tracks) if (tr.name === bn + '.scale' || tr.name.endsWith('.' + bn + '.scale') || tr.name.endsWith('/' + bn + '.scale')) { if (doneArr.has(tr.values)) continue; doneArr.add(tr.values); for (let i = 0; i < tr.values.length; i++) tr.values[i] *= k; } }
 }
 
-// 머리·목 흔들림 줄이기: 동작별 회전을 대기 첫 프레임 쪽으로 당겨 목 늘어짐 방지 (k = 남길 비율)
+// 머리·목 꺾임 줄이기: 동작별 회전을 뼈의 기본(바인드) 자세 쪽으로 당김 (k = 동작을 남길 비율)
+// 대기 첫 프레임이 이미 고개가 꺾인 모델이 있어서 기준은 반드시 바인드 자세로 잡음
 export function calmBones(hero, calm) {
-  const seen = new Set(), idle = hero.clips.Idle;
+  const seen = new Set(), q = new THREE.Quaternion();
   for (const [bn, k] of Object.entries(calm)) {
-    const ref = idle?.tracks.find(t => t.name === bn + '.quaternion'); if (!ref) continue;
-    const r = new THREE.Quaternion().fromArray(ref.values, 0), q = new THREE.Quaternion();
+    const b = hero.bones[bn]; if (!b) continue; const r = b.quaternion.clone();
     for (const c of Object.values(hero.clips)) for (const tr of c.tracks) if (tr.name === bn + '.quaternion') {
       if (seen.has(tr.values)) continue; seen.add(tr.values);
       for (let i = 0; i < tr.values.length; i += 4) { q.fromArray(tr.values, i); r.clone().slerp(q, k).toArray(tr.values, i); }
+    }
+  }
+}
+
+// 리깅이 틀어진 뼈 보정: 각 동작의 평균 회전을 바인드 자세로 옮김 (늘 꺾여 있는 상체·목을 바로 세우고 움직임은 유지)
+export function rebaseBones(hero, names) {
+  const seen = new Set(), q = new THREE.Quaternion();
+  for (const bn of names) {
+    const b = hero.bones[bn]; if (!b) continue; const r = b.quaternion.clone();
+    for (const c of Object.values(hero.clips)) for (const tr of c.tracks) if (tr.name === bn + '.quaternion') {
+      if (seen.has(tr.values)) continue; seen.add(tr.values);
+      const v = tr.values, m = new THREE.Vector4(), f = new THREE.Quaternion().fromArray(v, 0);
+      for (let i = 0; i < v.length; i += 4) { const sg = (v[i] * f.x + v[i + 1] * f.y + v[i + 2] * f.z + v[i + 3] * f.w) < 0 ? -1 : 1; m.x += v[i] * sg; m.y += v[i + 1] * sg; m.z += v[i + 2] * sg; m.w += v[i + 3] * sg; }
+      const mean = new THREE.Quaternion(m.x, m.y, m.z, m.w).normalize(), fix = r.clone().multiply(mean.invert());
+      for (let i = 0; i < v.length; i += 4) { q.fromArray(v, i); fix.clone().multiply(q).toArray(v, i); }
     }
   }
 }
@@ -51,6 +66,7 @@ export async function makeActor(model, height, prop = null, opts = {}) {
   const hero = await loadHero(model, height);
   // 신체 비율 보정: prop = { Head: 1.4, ... } 뼈 크기 배율 (동작의 크기 트랙에도 곱함)
   if (prop) applyProp(hero, prop);
+  if (opts.rebase) rebaseBones(hero, opts.rebase);
   if (opts.calm) calmBones(hero, opts.calm);
   const { mixer, clips, bones, holder } = hero;
   // 얼굴 굴곡에 생기는 얼룩 그림자를 줄이려고 텍스처를 조금 스스로 빛나게 (애니 느낌)

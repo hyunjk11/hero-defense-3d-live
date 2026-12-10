@@ -210,7 +210,7 @@ export const SPEC = {
   // ===== 루나 · 서리 마녀: 얼음 여왕 =====
   frost: {
     name: '서리 여왕', color: 0x58c4ff, P: { main: 0x58c4ff, sub: 0xffffff }, height: 2.3, center: 1.3,
-    actors: [{ model: 'luna_frost', h: 2.3, calm: { Head: .3, neck: .4 } }],
+    actors: [{ model: 'luna_frost', h: 2.3, rebase: ['Spine02', 'neck'], calm: { Head: .5 } }],
     gear(c) {
       const a = c.A[0], P = c.P, W = c.W; W.orbit = [];
       a.add('Spine02', g => {
@@ -436,7 +436,7 @@ export const SPEC = {
 export async function buildForm(id, fx) {
   const D = SPEC[id];
   const root = new THREE.Group(), A = [];
-  for (const s of D.actors) { const a = await makeActor(s.model, s.h, s.prop, { deblush: !/^(mech|cat)_/.test(s.model), calm: s.calm }); if (s.tint) a.hero.root.traverse(m => { if (m.isMesh && m.material?.map) { m.material.color.setScalar(s.tint); if (s.emis) m.material.emissive.setHex(s.emis); } }); a.holder.position.set(...(s.pos || [0, 0, 0])); a.holder.rotation.y = s.rot || 0; a.holder.updateMatrixWorld(true); a.spec = s; root.add(a.holder); A.push(a); }
+  for (const s of D.actors) { const a = await makeActor(s.model, s.h, s.prop, { deblush: !/^(mech|cat)_/.test(s.model), calm: s.calm, rebase: s.rebase }); if (s.tint) a.hero.root.traverse(m => { if (m.isMesh && m.material?.map) { m.material.color.setScalar(s.tint); if (s.emis) m.material.emissive.setHex(s.emis); } }); a.holder.position.set(...(s.pos || [0, 0, 0])); a.holder.rotation.y = s.rot || 0; a.holder.updateMatrixWorld(true); a.spec = s; root.add(a.holder); A.push(a); }
   root.updateMatrixWorld(true);
   let time = 0;
   const run = runner(), W = {};
