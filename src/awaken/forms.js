@@ -140,17 +140,17 @@ const CAT_CALM = { Spine: .2, Spine01: .2, Spine02: .3, neck: .15, Head: .1 };
 export const SPEC = {
   // ===== 세라 · 성기사: 순백 · 금빛 거대 기사 로봇 =====
   seraph: {
-    name: '아이언 세라프', color: 0xffd76a, P: { main: 0xffd76a, sub: 0x9fe8ff }, height: 5.6, center: 2.9,
-    actors: [{ model: 'mech_paladin', h: 5.6, prop: { Head: 1.45, neck: 1.1 } }],
+    name: '아이언 세라프', color: 0xffd76a, P: { main: 0xffd76a, sub: 0x9fe8ff }, height: 4.4, center: 2.2,
+    actors: [{ model: 'mech_paladin_sd', h: 4.4 }],
     gear(c) {
       const a = c.A[0], P = c.P, W = c.W;
       W.swordG = a.add('RightHand', g => { W.edge = paladinSword(g, P); }, { pos: [0, -.05, .12], dir: [.1, -.75, 1], up: a.restDir('RightForeArm', 'RightHand') });
-      a.add('LeftForeArm', g => { W.gem = paladinShield(g, P); g.scale.setScalar(.78); }, { pos: [.42, -.3, .12], dir: [1, 0, .75], up: [0, 1, 0] });
+      a.add('LeftForeArm', g => { W.gem = paladinShield(g, P); g.scale.setScalar(.55); }, { pos: [.36, -.2, .12], dir: [1, 0, .75], up: [0, 1, 0] });
       a.add('Head', g => {
-        const halo = new THREE.Group(); g.add(halo); W.halo = halo;
+        const halo = new THREE.Group(); g.add(halo); W.halo = halo; halo.scale.setScalar(1.3);
         halo.add(new THREE.Mesh(GEO.tor(.7, .035, 6, 64), glowMat(P.main, .95)), new THREE.Mesh(GEO.ring(.55, .95, 64), glowMat(P.main, .18)));
         for (let i = 0; i < 12; i++) { const s = new THREE.Mesh(bladeGeo(.07, .3, .01, .5), glowMat(0xffffff, .8)); const an = i / 12 * Math.PI * 2; s.position.set(Math.cos(an) * .82, Math.sin(an) * .82, 0); s.rotation.z = an - Math.PI / 2; halo.add(s); }
-      }, { pos: [0, .35, -.55], dir: [0, 0, 1], up: [0, 1, 0] });
+      }, { pos: [0, .9, -.95], dir: [0, 0, 1], up: [0, 1, 0] });
       a.add('Spine02', g => { const core = new THREE.Mesh(GEO.oct(.22), neon(P.sub)); g.add(core); const gl = glowSprite(P.sub, 1.6, .45); g.add(gl); W.core = gl; }, { pos: [0, .25, .42], dir: [0, 0, 1], up: [0, 1, 0] });
     },
     update(c, dt, st) { const W = c.W, t = c.time; W.halo.rotation.z += dt * .4; W.edge.material.opacity = .3 + .12 * Math.sin(t * 5) + (st ? .3 : 0); W.core.material.opacity = .35 + .15 * Math.sin(t * 3); W.swordG.children[0].scale.setScalar(W.big ? 1 + W.big * 1.4 : 1); },
@@ -177,14 +177,14 @@ export const SPEC = {
   },
   // ===== 세라 · 광전사: 건메탈 폭주 로봇 + 회전 톱 =====
   buster: {
-    name: '블러드 버스터', color: 0xff3a3a, P: { main: 0xff3a3a, sub: 0xffb36a }, height: 5.6, center: 2.9,
-    actors: [{ model: 'mech_berserk', h: 5.6, prop: { Head: 1.3, neck: 1.08 }, tint: 2.8, emis: 0x2a1418 }],
+    name: '블러드 버스터', color: 0xff3a3a, P: { main: 0xff3a3a, sub: 0xffb36a }, height: 4.4, center: 2.2,
+    actors: [{ model: 'mech_berserk_sd', h: 4.4, tint: 2, emis: 0x2a1418 }],
     gear(c) {
       const a = c.A[0], P = c.P, W = c.W;
       a.add('RightForeArm', g => { Object.assign(W, busterSaw(g, P)); }, { pos: [0, 0, 0], dir: a.restDir('RightForeArm', 'RightHand'), up: [0, 0, 1] });
       W.flames = [];
-      a.add('Spine02', g => { for (const s of [-1, 1]) { const f = new THREE.Mesh(GEO.cone(.2, 1.4, 12), glowMat(P.sub, .8, { map: TEX.fadeUp })); f.position.set(s * .45, .9, 0); g.add(f); W.flames.push(f); const f2 = new THREE.Mesh(GEO.cone(.1, .9, 10), glowMat(0xffffff, .9, { map: TEX.fadeUp })); f2.position.set(s * .45, .75, 0); g.add(f2); W.flames.push(f2); } }, { pos: [0, .35, -.6], dir: [0, 0, 1], up: [0, 1, 0] });
-      a.add('Head', g => { const e = new THREE.Mesh(GEO.plane(1.3, .5), glowMat(P.main, .6, { map: TEX.dot })); g.add(e); W.eye = e; }, { pos: [0, .1, .4], dir: [0, 0, 1], up: [0, 1, 0] });
+      a.add('Spine02', g => { for (const s of [-1, 1]) { const f = new THREE.Mesh(GEO.cone(.2, 1.4, 12), glowMat(P.sub, .8, { map: TEX.fadeUp })); f.position.set(s * .45, .9, 0); g.add(f); W.flames.push(f); const f2 = new THREE.Mesh(GEO.cone(.1, .9, 10), glowMat(0xffffff, .9, { map: TEX.fadeUp })); f2.position.set(s * .45, .75, 0); g.add(f2); W.flames.push(f2); } }, { pos: [0, .55, -1.0], dir: [0, 0, 1], up: [0, 1, 0] });
+      a.add('Head', g => { const e = new THREE.Mesh(GEO.plane(1.3, .5), glowMat(P.main, .6, { map: TEX.dot })); g.add(e); W.eye = e; }, { pos: [0, .7, .85], dir: [0, 0, 1], up: [0, 1, 0] });
     },
     update(c, dt, st) { const W = c.W, rage = st ? 1 : 0; W.saw.rotation.z += dt * (4 + rage * 30); W.ring.material.opacity = .25 + rage * .4; for (const f of W.flames) f.scale.set(1, (.7 + .5 * Math.random()) * (1 + rage), 1); W.eye.material.opacity = .45 + .3 * Math.random() * (1 + rage); },
     attack(c) {
