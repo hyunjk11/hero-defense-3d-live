@@ -27,11 +27,7 @@ export async function buildRose(variant, fx) {
   hero.holder.updateMatrixWorld(true);
   const restDir = side => { const a = hero.bones[side + 'ForeArm'].getWorldPosition(new THREE.Vector3()), b = hero.bones[side + 'Hand'].getWorldPosition(new THREE.Vector3()); return b.sub(a).normalize().toArray(); };
 
-  // 머리: 반투명 홀로 바이저
-  add('Head', [0, .2, .04], [0, 0, 0], 1.65, g => {
-    const vis = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .09, 32, 1, true, -1.0, 2.0), glowMat(P.sub, .32)); vis.position.y = -.02; g.add(vis);
-    const top = part(g, GEO.tor(.362, .008, 4, 48, 2.0), mSub, { p: [0, .025, 0], ol: 0 }); top.rotation.set(-Math.PI / 2, 0, Math.PI / 2 - 1.0); glows.push(top);
-  });
+  // (예전 홀로 바이저는 화이트 테마에서 이마의 흰 띠처럼 보여서 뺌)
   // 등: 제트팩 + 빛의 날개
   const wingGroups = [];
   add('Spine02', [0, .08, -.22], [0, 0, 0], 1.2, g => {
