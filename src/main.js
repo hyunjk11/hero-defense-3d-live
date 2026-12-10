@@ -1,7 +1,7 @@
 import { tickHellFront } from './world/hell-front.js';
 import { updateAwakeningAura } from './render/awakening-aura.js';
 import { updateAwakenForms } from './render/awaken-form.js';
-import { updateHitFeel, hitStopScale } from './render/hit-feel.js';
+import { updateHitFeel, hitStopScale, updateCombatHud } from './render/hit-feel.js';
 import { updateMachineDeco } from './render/machine-environment.js';
 import { updateStormDeco } from './render/storm-environment.js';
 import './ui/saveconflict.js';
@@ -111,7 +111,7 @@ function loop() {
   if (hz) { const interval = 1000 / hz; renderAt = renderAt && now - renderAt < interval ? renderAt + interval : now + interval; }
   if (G.hero?.awakeningAura) updateAwakeningAura(G.hero,G);
   for (const h of G.heroes || []) if (h !== G.hero && h.awakeningAura) updateAwakeningAura(h,G);
-  heroRange.update(G.hero, G.hero ? stat.range() : 0, G.phase, G.navigating); updLod(); composer.render();
+  updateCombatHud(); heroRange.update(G.hero, G.hero ? stat.range() : 0, G.phase, G.navigating); updLod(); composer.render();
 }
 // Hidden desktop tabs stop receiving animation frames. Advance only the live battle,
 // never render or replay time after a browser freeze, system sleep, or manual pause.

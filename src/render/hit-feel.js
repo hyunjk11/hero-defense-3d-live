@@ -46,3 +46,73 @@ export function updateHitFeel(dt) {
     e.g.scale.set(s0 * (1 + .12 * w), s0 * (1 - .16 * w), s0 * (1 + .12 * w));
   }
 }
+
+// ---------- 공격 종류별 타격음 (영웅 타격에만 얹는 짧은 겹소리) ----------
+const CLASS_HIT = { warrior: 'hitSlash', fighter: 'hitHeavy', archer: 'hitPierce', gunner: 'hitPierce', mage: 'hitMagic' };
+const RATE = { hitSlash: 1.15, hitHeavy: 1.1, hitPierce: 1.25, hitMagic: 1.55 };
+function hitSound(e, own, big, Snd) {
+  const k = CLASS_HIT[own.cls]; if (!k || !Snd) return;
+  Snd.play(k, { pos: e.g.position, rate: RATE[k], vol: big ? 1.3 : .9 });
+  if (big) Snd.play('hitCrit', { pos: e.g.position, rate: .9 });
+}
+
+// ---------- 연속 처치 ----------
+const COMBO_WINDOW = 1.8;
+const combo = { n: 0, until: 0, best: 0, el: null };
+function comboEl() {
+  if (combo.el?.isConnected) return combo.el;
+  const d = document.createElement('div'); d.id = 'comboInd'; d.setAttribute('aria-live', 'off');
+  (document.getElementById('hud') || document.body).appendChild(d); return (combo.el = d);
+}
+function comboKill(Snd) {
+  combo.n = G.t < combo.until ? combo.n + 1 : 1; combo.until = G.t + COMBO_WINDOW; combo.best = Math.max(combo.best, combo.n);
+  if (combo.n < 3) return;
+  const d = comboEl(), n = combo.n, tier = n >= 30 ? 3 : n >= 15 ? 2 : n >= 8 ? 1 : 0;
+  d.innerHTML = `<b>${n}</b><span>연속 처치${tier >= 2 ? '!!' : '!'}</span>`;
+  d.className = 'show t' + tier; void d.offsetWidth; d.classList.add('pop');
+  Snd?.play('select', { rate: Math.min(2.2, .9 + n * .05), vol: .5, force: true, exact: true });
+  if (n % 10 === 0) { Snd?.play('upgrade', { force: true, vol: .7 }); G.shake = Math.max(G.shake || 0, .25); }
+}
+function updCombo() {
+  if (!combo.el) return;
+  const on = combo.n >= 3 && G.t < combo.until && (G.phase === 'wave' || G.phase === 'build');
+  if (!on && combo.el.classList.contains('show')) { combo.el.classList.remove('show', 'pop'); if (G.t >= combo.until) combo.n = 0; }
+}
+
+// ---------- 보스 체력 25% 구간 ----------
+function bossPhase(e) {
+  const q = Math.ceil(Math.max(0, e.hp) / e.max * 4); // 4 → 3 → 2 → 1 → 0
+  if (e.bossQ === undefined) { e.bossQ = q; return; }
+  if (q >= e.bossQ) return; e.bossQ = q;
+  stopCool = 0; hitStop(q === 0 ? .14 : .1, q === 0 ? .9 : .55);
+  const hud = document.getElementById('bossHud'); if (hud) { hud.classList.remove('bossJolt'); void hud.offsetWidth; hud.classList.add('bossJolt'); }
+}
+
+// 피해 숫자 합치기: 같은 적이 0.15초 안에 여러 번 맞으면 한 숫자로 (던전과 같은 방식, PC 전 모드)
+export const mergeDmgNumbers = () => hitFeelEnabled();
+
+// hurt0 끝에서 (실제 피해·사망 여부가 정해진 뒤) 소리·연속 처치·보스 구간
+export function hitAftermath(e, big, killed, Snd) {
+  if (!hitFeelEnabled() || !e?.g) return;
+  const tower = G.mTw, own = G.mWho === undefined ? G.curHero : G.mWho;
+  if (own && !tower) hitSound(e, own, big, Snd);
+  if (e.E?.boss && !killed) bossPhase(e);
+  if (killed && !G.practiceSandbox) comboKill(Snd);
+}
+
+// ---------- 각성 변신 남은 시간 (E 버튼 둘레 링) ----------
+let ringEl = null, leftEl = null;
+function updFormRing() {
+  const btn = document.getElementById('legBtn'); if (!btn) return;
+  const st = G.hero?.awForm, on = !!st?.on;
+  if (on && !ringEl?.isConnected) { ringEl = document.createElement('i'); ringEl.className = 'awRing'; leftEl = document.createElement('i'); leftEl.className = 'awLeft'; btn.append(ringEl, leftEl); }
+  btn.classList.toggle('aw-on', on);
+  if (!ringEl) return;
+  if (on) { ringEl.style.setProperty('--aw', Math.max(0, st.left / 15).toFixed(3)); ringEl.style.setProperty('--awc', '#' + (st.f?.color ?? 0xffe07a).toString(16).padStart(6, '0')); const s = String(Math.ceil(st.left)); if (leftEl.textContent !== s) leftEl.textContent = s; btn.style.setProperty('--awc', ringEl.style.getPropertyValue('--awc')); }
+}
+
+export function updateCombatHud() {
+  if (!hitFeelEnabled()) return;
+  updCombo(); updFormRing();
+}
+export const comboState = () => ({ n: combo.n, best: combo.best, until: combo.until });

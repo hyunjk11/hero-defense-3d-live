@@ -14,7 +14,8 @@ const SCALE = { seraph: .7, buster: .7, catgun: 1.1, catshield: 1.1, twin: 1.25,
 const FX_DIM = .35, MODEL_EMISSIVE = .34; // 발광: 샘플 값의 34%
 const LIVE = new Set(), POOL = new Map(); // POOL: 판이 끝난 뒤 다시 쓰는 완성 형태 (형태 id → [{f, fx}])
 let modsP = null;
-const mods = () => modsP ||= Promise.all([import('../awaken/common.js'), import('../awaken/forms.js'), import('../awaken/rose.js')]);
+let CM = null; // awaken/common.js (불러온 뒤) — 형태 연출의 지연 실행을 게임 시간으로
+const mods = () => modsP ||= Promise.all([import('../awaken/common.js'), import('../awaken/forms.js'), import('../awaken/rose.js')]).then(m => { CM = m[0]; CM.useGameClock(); return m; });
 
 export const awakenFormFor = hero => (hero?.awakeningLevel != null && hero.adv?.k && AWAKEN_FORM[hero.adv.k]) || null;
 export const awakenFormEnabled = () => !mobileApp;
@@ -74,6 +75,7 @@ function drop(st) { end(st, false); st.fx?.clear(); LIVE.delete(st); if (st.hero
 const fightable = () => G.screen !== 'town' && G.screen !== 'menu' && !G.navigating && (G.phase === 'build' || G.phase === 'wave');
 // 매 렌더 프레임 (main.js). dt = 게임 배속이 반영된 시간
 export function updateAwakenForms(dt) {
+  CM?.tickWait(dt);
   for (const st of [...LIVE]) {
     const h = st.hero;
     if (!h.g?.parent || !(G.heroes || []).includes(h)) { drop(st); continue; } // 판이 끝나 영웅이 사라짐

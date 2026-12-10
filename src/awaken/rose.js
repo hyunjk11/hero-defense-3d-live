@@ -1,5 +1,5 @@
 // 로즈 각성 — 미래 여전사 (결투가: 트윈 블래스터 · 저격수: 네온 레일건)
-import { THREE, toon, neon, glowMat, GEO, bladeGeo, part, grp, loadHero, attachToBone, ease, easeOut, easeIn, backOut, seg, clamp01, TEX } from './common.js';
+import { THREE, toon, neon, glowMat, GEO, bladeGeo, part, grp, loadHero, attachToBone, ease, easeOut, easeIn, backOut, seg, clamp01, TEX, wait } from './common.js';
 import { deblush, applyProp } from './kit.js';
 
 const PAL = {
@@ -232,7 +232,7 @@ export async function buildRose(variant, fx) {
         if (t >= 1.75 && !state.fired) {
           state.fired = true; const a = wp(m), b = a.clone().add(fwd().multiplyScalar(30)).setY(.6 + fx.y0);
           fx.flash('#ffc0d0', .55, .45); fx.shake(1.0); W.kick = 1.6; W.flashK = 1; W.big = true; for (const v of W.vents) { fx.sparks(wp(v), P.main, { n: 40, speed: 5, up: 2, dur: .8, size: .18 }); fx.pillar(wp(v), P.sub, { r: .15, h: 1.2, dur: .5 }); } fx.beam(a, b, P.main, { w: .75, dur: 1.1, core: .4 }); fx.beam(a, b, P.sub, { w: .25, dur: 1.2, core: .5 });
-          for (let i = 0; i < 4; i++) setTimeout(() => fx.ring(a.clone().lerp(b, .2 + i * .2), P.main, { r1: 2.5, dur: .5, y: .1 }), i * 70);
+          for (let i = 0; i < 4; i++) wait(() => fx.ring(a.clone().lerp(b, .2 + i * .2), P.main, { r1: 2.5, dur: .5, y: .1 }), i * 70);
           fx.scar(p.clone().add(fwd().multiplyScalar(2)), p.clone().add(fwd().multiplyScalar(30)), P.main, { w: 1.2, dur: 2 });
           fx.sparks(b, P.main, { n: 120, speed: 12, up: 6, size: .3, dur: 1.4 }); fx.ring(b, P.main, { r1: 7, dur: .8, w: .6 }); fx.pillar(b, P.main, { r: 1.6, h: 10, dur: .9 });
         }

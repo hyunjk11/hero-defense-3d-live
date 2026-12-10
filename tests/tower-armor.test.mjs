@@ -19,7 +19,7 @@ const env = { G, THREE, DUNGEON: false, KILL_XP: 15, P: {}, PB: {},
   enemyAim: e => e.g.position.clone(), rand: () => 1,
   killEnemy: e => { e.dead = true; }, towerXp: (tw, d) => { tw.xp += d; },
   meterAdd: Meter.meterAdd, towerAdd: Meter.towerAdd,
-  hitFeel: no, later: (t, fn) => G.timers.push({ t, fn }) };
+  hitFeel: no, hitAftermath: no, mergeDmgNumbers: () => false, later: (t, fn) => G.timers.push({ t, fn }) };
 vm.createContext(env);
 vm.runInContext(
   between(abilities, 'function armorOf(', 'function reforge(') + '\n' +

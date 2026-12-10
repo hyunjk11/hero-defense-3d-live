@@ -12,12 +12,13 @@ const SFX_FILES = {
   coin: ['handleCoins2'], coins: ['handleCoins'], build: ['impactPlank_medium_000'], upgrade: ['maximize_006'], sell: ['handleCoins'], ui: ['click_002'], select: ['select_002'], error: ['error_004'], place: ['drop_002'],
   coreHit: ['impactBell_heavy_000'], glass: ['impactGlass_heavy_000'], meteorCast: ['forceField_000'], meteor: ['lowFrequency_explosion_000'], stomp: ['footstep_concrete_000'],
   ram: ['chop', 'impactWood_heavy_001'], towerHit: ['impactPlate_medium_001'], towerBreak: ['lowFrequency_explosion_001'], repair: ['minimize_003'], block: ['impactPlate_medium_000'],
+  hitSlash: ['knifeSlice', 'knifeSlice2'], hitHeavy: ['impactPunch_heavy_000'], hitPierce: ['impactWood_light_000', 'impactGeneric_light_000'], hitMagic: ['impactGlass_heavy_000'], hitCrit: ['impactPunch_heavy_000'], // PC 영웅 타격 겹소리 (render/hit-feel.js)
   waveClear: ['jingles_STEEL02'], gameOver: ['jingles_STEEL01'], victory: ['jingles_PIZZI02'], levelUp: ['jingles_NES09'], confirm: ['confirmation_001'],
 };
-const VOL = { arrow: .35, bolt: .4, cannon: .7, boom: .8, magic: .35, zap: .45, sword: .6, draw: .5, hit: .32, hitArmor: .35, heroHurt: .5, bones: .5, poof: .3, dig: .32, digSoft: .4, digWood: .4,
+const VOL = { hitSlash: .2, hitHeavy: .24, hitPierce: .22, hitMagic: .1, hitCrit: .3, arrow: .35, bolt: .4, cannon: .7, boom: .8, magic: .35, zap: .45, sword: .6, draw: .5, hit: .32, hitArmor: .35, heroHurt: .5, bones: .5, poof: .3, dig: .32, digSoft: .4, digWood: .4,
   breakDirt: .7, breakWood: .75, breakRock: .8, coin: .45, coins: .7, build: .8, upgrade: .7, sell: .7, ui: .5, select: .5, error: .5, place: .6, coreHit: .9, glass: .5, meteorCast: .6, meteor: 1,
   stomp: .9, ram: .8, towerHit: .45, towerBreak: .9, repair: .7, block: .4, waveClear: .7, gameOver: .8, victory: .8, levelUp: .5, confirm: .6 };
-const GAP = { arrow: .05, hit: .04, hitArmor: .05, dig: .07, digSoft: .07, digWood: .07, coin: .06, bones: .06, magic: .06, zap: .08, cannon: .06, sword: .05, towerHit: .08, block: .06, ram: .1 };
+const GAP = { hitSlash: .05, hitHeavy: .05, hitPierce: .05, hitMagic: .06, hitCrit: .08, arrow: .05, hit: .04, hitArmor: .05, dig: .07, digSoft: .07, digWood: .07, coin: .06, bones: .06, magic: .06, zap: .08, cannon: .06, sword: .05, towerHit: .08, block: .06, ram: .1 };
 const BGM = { build: 'audio/bgm/town.mp3', wave: 'audio/bgm/battle.mp3', boss: 'audio/bgm/boss.mp3' }, BGMV = { build: .55, wave: .5, boss: .55 };
 
 const store = (() => { try { return Object.assign({ bgm: .6, sfx: .8, bgmOn: true, sfxOn: true, bgMute: true }, JSON.parse(localStorage.getItem('hd3d_live_audio') || '{}')); } catch (e) { return { bgm: .6, sfx: .8, bgmOn: true, sfxOn: true, bgMute: true }; } })();

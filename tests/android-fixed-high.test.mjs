@@ -38,9 +38,9 @@ function probe({ mobile, search = '', stored = 'perf', coarse = mobile, weak = m
     if (opts.cadence) {
       for (const refresh of [60,90,120]) {
         let now = 0, draws = 0;
-        const run = new Function('performance','document','mobileApp','requestAnimationFrame','Q','G','updLod','heroRange','composer',
+        const run = new Function('performance','document','mobileApp','requestAnimationFrame','Q','G','updLod','heroRange','composer','updateCombatHud','hitStopScale',
           ${JSON.stringify(loopSource)} + ';return loop');
-        const cb=run({now:()=>now},doc,opts.mobile,()=>1,Q,{manual:true,phase:'wave'},()=>{}, {update(){}},{render(){draws++}});
+        const cb=run({now:()=>now},doc,opts.mobile,()=>1,Q,{manual:true,phase:'wave'},()=>{}, {update(){}},{render(){draws++}},()=>{},()=>1);
         for(let i=0;i<refresh*10;i++){now=i*1000/refresh;cb();}
         renders[refresh]=draws;
       }

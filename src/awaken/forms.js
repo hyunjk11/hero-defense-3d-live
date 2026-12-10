@@ -1,5 +1,5 @@
 // 각성 형태 8종 (로봇 2 · 루나 2 · 실바 2 · 서윤 소환 2) — Meshy 리깅 모델 + 코드로 만든 무기 + 연출
-import { THREE, toon, neon, glowMat, GEO, bladeGeo, shapeGeo, part, grp, TEX, ease, easeOut, easeIn, backOut, seg, clamp01, lerp } from './common.js';
+import { THREE, toon, neon, glowMat, GEO, bladeGeo, shapeGeo, part, grp, TEX, ease, easeOut, easeIn, backOut, seg, clamp01, lerp, wait } from './common.js';
 import { makeActor, runner, reveal, magicCircle, comet } from './kit.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -165,7 +165,7 @@ export const SPEC = {
       const { fx, P, W } = c, a = c.A[0];
       const s = strike(c, 0, 'Judgment', 'RightHand', () => {
         fx.flash('#fff6d8', .7, .6); fx.shake(1.4);
-        for (let i = 0; i < 9; i++) setTimeout(() => { const p = c.ahead(2.5 + i * 1.6); fx.pillar(p, i % 2 ? P.main : 0xffffff, { r: 1.1, h: 22, dur: .9 }); fx.ring(p, P.main, { r1: 3.2, dur: .55 }); fx.sparks(p, P.main, { n: 30, speed: 7, up: 6, dur: 1 }); }, i * 55);
+        for (let i = 0; i < 9; i++) wait(() => { const p = c.ahead(2.5 + i * 1.6); fx.pillar(p, i % 2 ? P.main : 0xffffff, { r: 1.1, h: 22, dur: .9 }); fx.ring(p, P.main, { r1: 3.2, dur: .55 }); fx.sparks(p, P.main, { n: 30, speed: 7, up: 6, dur: 1 }); }, i * 55);
         fx.scar(c.ahead(1.5), c.ahead(17), P.main, { w: 2.2, dur: 2.4 }); fx.scar(c.ahead(1.5), c.ahead(17), 0xffffff, { w: .6, dur: 2.4 });
         feathers(fx, c.ahead(1, 4), P.main, { n: 40, r: 5, dur: 2.4 });
       }, { tail: .6, tick: t => { W.big = easeOut(seg(t, .1, .9)) * (1 - seg(t, 2.4, 3)); } });
@@ -204,7 +204,7 @@ export const SPEC = {
       ev.push([d1 + slamHit, () => {
         fx.flash('#ff7a6a', .6, .5); fx.shake(1.8); const p = c.ahead(2.5);
         fx.ring(p, P.main, { r1: 12, dur: 1, w: 1 }); fx.ring(p, P.sub, { r1: 8, dur: .8, w: .5 }); fx.disc(p, P.sub, { r: 6, dur: .5 });
-        for (let i = 0; i < 10; i++) { const an = i / 10 * Math.PI * 2; const q = p.clone().add(V(Math.cos(an) * 6, 0, Math.sin(an) * 6)); fx.scar(p, q, P.main, { w: .6, dur: 2 }); setTimeout(() => { fx.pillar(q, i % 2 ? P.sub : P.main, { r: .8, h: 9, dur: .8 }); fx.sparks(q, P.sub, { n: 25, speed: 6, up: 7 }); }, 80 + i * 40); }
+        for (let i = 0; i < 10; i++) { const an = i / 10 * Math.PI * 2; const q = p.clone().add(V(Math.cos(an) * 6, 0, Math.sin(an) * 6)); fx.scar(p, q, P.main, { w: .6, dur: 2 }); wait(() => { fx.pillar(q, i % 2 ? P.sub : P.main, { r: .8, h: 9, dur: .8 }); fx.sparks(q, P.sub, { n: 25, speed: 6, up: 7 }); }, 80 + i * 40); }
         fx.sparks(p, 0xffffff, { n: 120, speed: 14, up: 9, size: .3, dur: 1.4 });
       }]);
       return { dur: d1 + a.dur('Slam') + .3, ev };
@@ -228,7 +228,7 @@ export const SPEC = {
       const { fx, P } = c;
       return strike(c, 0, 'Cast', 'RightHand', () => {
         const from = c.bone(0, 'RightHand');
-        for (let i = 0; i < 3; i++) { const to = c.ahead(8 + i, .4, (i - 1) * 1.4); setTimeout(() => comet(fx, from.clone().add(V(0, i * .2, 0)), to, P.main, { w: .14, speed: 30, onHit: p => { flashHit(fx, p, P.main, .8); crystals(fx, p, P.main, { n: 4, r: .7, h: 1, dur: 1.1 }); } }), i * 70); }
+        for (let i = 0; i < 3; i++) { const to = c.ahead(8 + i, .4, (i - 1) * 1.4); wait(() => comet(fx, from.clone().add(V(0, i * .2, 0)), to, P.main, { w: .14, speed: 30, onHit: p => { flashHit(fx, p, P.main, .8); crystals(fx, p, P.main, { n: 4, r: .7, h: 1, dur: 1.1 }); } }), i * 70); }
         fx.sparks(from, 0xffffff, { n: 20, speed: 3, up: 1, dur: .4, size: .12 });
       });
     },
@@ -237,8 +237,8 @@ export const SPEC = {
       const tgt = c.ahead(5.5);
       const s = strike(c, 0, 'Big', 'RightHand', () => {
         fx.flash('#e8f8ff', .25, .4); fx.shake(.8);
-        for (let i = 0; i < 14; i++) setTimeout(() => { const to = tgt.clone().add(V(rnd(-3.5, 3.5), 0, rnd(-3, 3))); comet(fx, to.clone().add(V(rnd(-3, -1), 14, rnd(-4, -2))), to, P.main, { w: .22, speed: 34, core: 0xc8f0ff, onHit: p => { flashHit(fx, p, P.main, 1.1); fx.shake(.25); } }); }, i * 70);
-        setTimeout(() => { crystals(fx, tgt, P.main, { n: 22, r: 4.5, h: 2.6, dur: 2.2 }); fx.ring(tgt, P.main, { r1: 7, dur: .9, w: .6 }); fx.flash('#ffffff', .2, .4); }, 1150);
+        for (let i = 0; i < 14; i++) wait(() => { const to = tgt.clone().add(V(rnd(-3.5, 3.5), 0, rnd(-3, 3))); comet(fx, to.clone().add(V(rnd(-3, -1), 14, rnd(-4, -2))), to, P.main, { w: .22, speed: 34, core: 0xc8f0ff, onHit: p => { flashHit(fx, p, P.main, 1.1); fx.shake(.25); } }); }, i * 70);
+        wait(() => { crystals(fx, tgt, P.main, { n: 22, r: 4.5, h: 2.6, dur: 2.2 }); fx.ring(tgt, P.main, { r1: 7, dur: .9, w: .6 }); fx.flash('#ffffff', .2, .4); }, 1150);
       }, { tail: 2.0 });
       s.ev.push([.05, () => { magicCircle(fx, c.at(), P.main, { r: 2.2, dur: s.hit + .5 }); magicCircle(fx, tgt, P.main, { r: 4.8, dur: s.hit + 3, spin: -1 }); fx.converge(() => c.bone(0, 'RightHand'), 0xffffff, { n: 70, r: 3, dur: s.hit }); }]);
       return s;
@@ -271,7 +271,7 @@ export const SPEC = {
           fx.flash('#ffd0a0', .8, .7); fx.shake(2);
           fx.ring(p, P.main, { r1: 12, dur: 1.1, w: 1.2 }); fx.ring(p, 0xffffff, { r1: 7, dur: .7, w: .5 }); fx.disc(p, 0xff6a2a, { r: 7, dur: 1.2, op: .8 });
           fx.sparks(p, P.main, { n: 160, speed: 16, up: 12, size: .35, dur: 1.6 }); fx.pillar(p, P.main, { r: 1.6, h: 16, dur: 1, op: .6 });
-          for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2, q = p.clone().add(V(Math.cos(an) * 4.5, 0, Math.sin(an) * 4.5)); setTimeout(() => { fx.pillar(q, P.main, { r: .9, h: 7, dur: 1.1 }); fx.sparks(q, 0xff5a2a, { n: 20, speed: 4, up: 8, dur: 1 }); }, 120 + i * 50); }
+          for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2, q = p.clone().add(V(Math.cos(an) * 4.5, 0, Math.sin(an) * 4.5)); wait(() => { fx.pillar(q, P.main, { r: .9, h: 7, dur: 1.1 }); fx.sparks(q, 0xff5a2a, { n: 20, speed: 4, up: 8, dur: 1 }); }, 120 + i * 50); }
         } });
       }, { tail: 1.6 });
       s.ev.push([.05, () => { magicCircle(fx, c.at(), P.main, { r: 2.2, dur: s.hit + .5 }); magicCircle(fx, tgt, P.main, { r: 6, dur: s.hit + 2.2 }); fx.converge(() => c.bone(0, 'RightHand'), P.main, { n: 70, r: 3, dur: s.hit }); }]);
@@ -311,7 +311,7 @@ export const SPEC = {
           fx.flash('#fff6d0', .7, .6); fx.shake(1.5);
           fx.ring(p2, P.main, { r1: 10, dur: 1, w: 1 }); fx.pillar(p2, P.main, { r: 1.1, h: 20, dur: 1.1, op: .55 }); fx.sparks(p2, P.main, { n: 140, speed: 13, up: 10, size: .3, dur: 1.5 });
           feathers(fx, p2.clone().setY(p2.y + 1.5), P.main, { n: 50, r: 6, dur: 2.2 });
-          for (let i = 0; i < 7; i++) setTimeout(() => { const q = p2.clone().add(V(rnd(-4, 4), 0, rnd(-4, 4))); fx.beam(q.clone().setY(18), q, i % 2 ? P.sub : P.main, { w: .16, dur: .4, core: .3 }); flashHit(fx, q, P.main, .9); }, 200 + i * 90);
+          for (let i = 0; i < 7; i++) wait(() => { const q = p2.clone().add(V(rnd(-4, 4), 0, rnd(-4, 4))); fx.beam(q.clone().setY(18), q, i % 2 ? P.sub : P.main, { w: .16, dur: .4, core: .3 }); flashHit(fx, q, P.main, .9); }, 200 + i * 90);
         });
       }, { tail: 1.8 });
       s.ev.push([.05, () => { fx.converge(() => c.bone(0, 'LeftHand'), P.main, { n: 70, r: 3, dur: s.hit }); magicCircle(fx, c.at(), P.main, { r: 2.2, dur: s.hit + .4 }); feathers(fx, c.at(0, 1, 0), P.main, { n: 18, r: 1.5 }); }]);
@@ -342,10 +342,10 @@ export const SPEC = {
       const s = strike(c, 0, 'Shot', 'RightHand', () => {
         fx.flash('#e0fff4', .5, .5); fx.shake(1);
         tornado(fx, c.ahead(1.5), c.ahead(12), P.main, { h: 9, dur: 2.6, r: 1.6 });
-        setTimeout(() => tornado(fx, c.ahead(1.5, 0, -2.5), c.ahead(11, 0, -4), P.main, { h: 6, dur: 2.2, r: 1.1 }), 150);
-        setTimeout(() => tornado(fx, c.ahead(1.5, 0, 2.5), c.ahead(11, 0, 4), P.main, { h: 6, dur: 2.2, r: 1.1 }), 300);
+        wait(() => tornado(fx, c.ahead(1.5, 0, -2.5), c.ahead(11, 0, -4), P.main, { h: 6, dur: 2.2, r: 1.1 }), 150);
+        wait(() => tornado(fx, c.ahead(1.5, 0, 2.5), c.ahead(11, 0, 4), P.main, { h: 6, dur: 2.2, r: 1.1 }), 300);
         const from = c.bone(0, 'LeftHand');
-        for (let i = 0; i < 14; i++) setTimeout(() => { const an = i * .9; fx.bolt(from, c.ahead(13, 1 + Math.sin(an) * 1.5, Math.cos(an) * 3), i % 2 ? P.main : 0xffffff, { w: .05, len: 1.4, speed: 50, onHit: p => fx.sparks(p, P.main, { n: 12, speed: 4, dur: .5 }) }); }, i * 60);
+        for (let i = 0; i < 14; i++) wait(() => { const an = i * .9; fx.bolt(from, c.ahead(13, 1 + Math.sin(an) * 1.5, Math.cos(an) * 3), i % 2 ? P.main : 0xffffff, { w: .05, len: 1.4, speed: 50, onHit: p => fx.sparks(p, P.main, { n: 12, speed: 4, dur: .5 }) }); }, i * 60);
       }, { tail: 2.2 });
       s.ev.push([.05, () => { fx.converge(() => c.bone(0, 'LeftHand'), P.main, { n: 70, r: 3, dur: s.hit }); tornado(fx, c.at(), c.at(), P.main, { h: 3.5, dur: s.hit + .2, r: .9 }); }]);
       return s;
@@ -384,7 +384,7 @@ export const SPEC = {
           const a = c.obj(W.mz), b = c.ahead(26, .8, .9), h = c.bone(0, 'RightHand'), hb = c.ahead(24, 1, -1.6);
           fx.flash('#d8f8ff', .3, .4); fx.shake(1.4); W.kick = 2; W.charge = 0;
           fx.beam(a, b, P.main, { w: .7, dur: 1.2, core: .4 }); fx.beam(a, b, 0xffffff, { w: .25, dur: 1.3, core: .6 }); fx.beam(h, hb, P.main, { w: .45, dur: 1, core: .5 });
-          for (let i = 0; i < 6; i++) setTimeout(() => fx.ring(a.clone().lerp(b, .1 + i * .15), P.main, { r1: 3, dur: .5, y: .2 }), i * 50);
+          for (let i = 0; i < 6; i++) wait(() => fx.ring(a.clone().lerp(b, .1 + i * .15), P.main, { r1: 3, dur: .5, y: .2 }), i * 50);
           fx.scar(c.ahead(2, 0, .9), c.ahead(24, 0, .9), P.main, { w: 1.6, dur: 2 }); fx.sparks(b, P.main, { n: 120, speed: 12, up: 6, dur: 1.4, size: .3 }); fx.pillar(b, 0xffffff, { r: 2, h: 10, dur: .9 });
         }],
       ], tick: t => { W.charge = t < ch + .25 ? easeIn(seg(t, 0, ch)) * .6 : 0; } };
@@ -413,7 +413,7 @@ export const SPEC = {
       cat.play('Push', { fade: .15 }); const ph = cat.peak('Push', 'LeftHand');
       return { dur: Math.max(sy.dur('SpinKick'), cat.dur('Push')) + .1, ev: [
         [kh, () => { const p = c.bone(0, 'RightFoot'); fx.slash(c.A[0].holder.getWorldPosition(V()), 0, 1.6, P.main, { y: .9, w: .5, arc: 5, dur: .3 }); flashHit(fx, p, P.main, .7); }],
-        [ph, () => { const p = c.ahead(3.5, 0, .9); for (let i = 0; i < 3; i++) setTimeout(() => fx.slash(c.ahead(0, 0, .9), 0, 2.8 + i * 1.2, i ? P.main : 0xffffff, { y: 1.8, w: 1, arc: 1.8, tilt: Math.PI / 2 - .2, dur: .35 }), i * 60); flashHit(fx, p, P.main, 1.5); fx.shake(.6); }],
+        [ph, () => { const p = c.ahead(3.5, 0, .9); for (let i = 0; i < 3; i++) wait(() => fx.slash(c.ahead(0, 0, .9), 0, 2.8 + i * 1.2, i ? P.main : 0xffffff, { y: 1.8, w: 1, arc: 1.8, tilt: Math.PI / 2 - .2, dur: .35 }), i * 60); flashHit(fx, p, P.main, 1.5); fx.shake(.6); }],
       ] };
     },
     special(c) {
@@ -422,12 +422,12 @@ export const SPEC = {
       const sh = cat.peak('Slam', 'RightHand', .3, 1), d0 = 1.6;
       return { dur: d0 + cat.dur('Slam') + .3, ev: [
         [.1, () => { W.guardOn = true; dome(fx, c.at(-.3, 0, .1), P.main, { r: 3.6, dur: d0 + .3 }); fx.ring(c.at(), P.main, { r1: 4, dur: .5 }); fx.shake(.4); }],
-        [.4, () => { for (let i = 0; i < 8; i++) setTimeout(() => { const p = c.ahead(4, rnd(.5, 3), rnd(-2, 2)); fx.bolt(c.ahead(14, rnd(.5, 3), rnd(-3, 3)), p, 0xff5a5a, { w: .08, speed: 40, onHit: q => fx.sparks(q, P.main, { n: 12, speed: 4, dur: .4 }) }); }, i * 110); }],
+        [.4, () => { for (let i = 0; i < 8; i++) wait(() => { const p = c.ahead(4, rnd(.5, 3), rnd(-2, 2)); fx.bolt(c.ahead(14, rnd(.5, 3), rnd(-3, 3)), p, 0xff5a5a, { w: .08, speed: 40, onHit: q => fx.sparks(q, P.main, { n: 12, speed: 4, dur: .4 }) }); }, i * 110); }],
         [d0, () => { W.guardOn = false; cat.play('Slam', { fade: .15 }); sy.play('GroundSlam', { fade: .15, speed: 1.4 }); fx.converge(c.at(.9, 2, 0), P.main, { n: 70, r: 5, dur: sh }); }],
         [d0 + sh, () => {
           fx.flash('#fff0d8', .6, .5); fx.shake(1.7); const p = c.ahead(2.2, 0, .5);
           fx.ring(p, P.main, { r1: 11, dur: 1, w: 1 }); fx.ring(p, 0xffffff, { r1: 6, dur: .6, w: .5 }); fx.disc(p, P.main, { r: 5, dur: .5 });
-          for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2, q = p.clone().add(V(Math.cos(an) * 5.5, 0, Math.sin(an) * 5.5)); setTimeout(() => { fx.pillar(q, i % 2 ? P.main : 0xffffff, { r: .7, h: 6, dur: .7 }); fx.sparks(q, P.main, { n: 18, speed: 5, up: 7 }); }, 60 + i * 30); }
+          for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2, q = p.clone().add(V(Math.cos(an) * 5.5, 0, Math.sin(an) * 5.5)); wait(() => { fx.pillar(q, i % 2 ? P.main : 0xffffff, { r: .7, h: 6, dur: .7 }); fx.sparks(q, P.main, { n: 18, speed: 5, up: 7 }); }, 60 + i * 30); }
           fx.sparks(p, 0xffffff, { n: 100, speed: 12, up: 9, size: .3, dur: 1.3 });
         }],
       ], done: () => { W.guardOn = false; } };
@@ -470,7 +470,7 @@ export async function buildForm(id, fx) {
   function assemble() {
     run.stop(); for (const a of A) a.idle(0);
     root.updateMatrixWorld(true);
-    for (const a of A) { a.holder.visible = false; setTimeout(() => { a.holder.visible = true; const b = a.holder.getWorldPosition(V()); reveal([a.holder], fx, D.color, { h: a.spec.h * 1.05, dur: .9 + a.spec.h * .15, base: b }); magicCircle(fx, b, D.color, { r: a.spec.h * .45 + .6, dur: 2.2 }); fx.pillar(b, D.color, { r: a.spec.h * .12 + .2, h: a.spec.h * 3, dur: 1.2, op: .22 }); }, (a.spec.delay || 0) * 1000); }
+    for (const a of A) { a.holder.visible = false; wait(() => { a.holder.visible = true; const b = a.holder.getWorldPosition(V()); reveal([a.holder], fx, D.color, { h: a.spec.h * 1.05, dur: .9 + a.spec.h * .15, base: b }); magicCircle(fx, b, D.color, { r: a.spec.h * .45 + .6, dur: 2.2 }); fx.pillar(b, D.color, { r: a.spec.h * .12 + .2, h: a.spec.h * 3, dur: 1.2, op: .22 }); }, (a.spec.delay || 0) * 1000); }
     fx.converge(V(0, D.center, 0).applyMatrix4(root.matrixWorld), 0xffffff, { n: 60, r: D.height * .8, dur: 1 });
     const end = Math.max(...A.map(a => (a.spec.delay || 0) + .9 + a.spec.h * .15)) + .3;
     transform = { t: 0, dur: end };

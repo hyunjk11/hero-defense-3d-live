@@ -238,3 +238,12 @@ export function stripBoneProp(root, boneName, minDist) {
     pos.needsUpdate = true; m.geometry.computeBoundingSphere();
   });
 }
+
+// 지연 실행: 샘플 페이지는 실제 시간(setTimeout), 게임은 게임 시간(배속·히트스톱 반영)으로 바꿔 끼움
+let gameClock = false, clockT = 0; const waits = [];
+export const wait = (fn, ms = 0) => { if (!gameClock) return setTimeout(fn, ms); waits.push({ at: clockT + ms / 1000, fn }); };
+export function useGameClock() { gameClock = true; }
+export function tickWait(dt) {
+  if (!gameClock) return; clockT += dt;
+  for (let i = 0; i < waits.length;) { if (waits[i].at <= clockT) { const { fn } = waits.splice(i, 1)[0]; try { fn(); } catch (err) { console.warn('awaken wait', err); } } else i++; }
+}

@@ -15,7 +15,7 @@ import { scene } from '../render/scene.js';
 import { disposeObj } from '../render/toon.js';
 import { P, PB, debris, dmgText, emit, popCoins } from '../render/vfx.js';
 import { hpBar } from '../render/hpbars.js';
-import { hitFeel } from '../render/hit-feel.js';
+import { hitFeel, hitAftermath, mergeDmgNumbers } from '../render/hit-feel.js';
 import { shadowOf } from './ai.js';
 import { desertKilled } from './desert.js';
 import { makeEnemyModel, play } from '../render/characters.js';
@@ -78,9 +78,9 @@ function hurt0(e, dmg, color = '#fff', big = false, src = null, ignoreArmor = fa
   else Snd.play(armorOf(e) ? 'hitArmor' : 'hit', { pos: e.g.position });
   if (sk !== 1) { dmg *= sk; if (sk < .5) { dmg = armorDmg(e, dmg, ignoreArmor); if (e.shield > 0) dmg = absorbShield(e, dmg); e.hp -= dmg; e.flash = .05; if (e.hp <= 0) killEnemy(e); return; } } dmg = armorDmg(e, dmg, ignoreArmor);
   if (e.shield > 0) { dmg = absorbShield(e, dmg); if (dmg <= 0) { e.flash = .05; return; } } e.hp -= dmg; e.flash = .09;
-  if (DUNGEON && e.dnEl && e.dnT > G.t && e.dnEl.isConnected) { e.dnSum += dmg; e.dnEl.textContent = Math.round(e.dnSum); e.dnEl.classList.add('sum'); } // U-11: 던전 — 같은 대상 0.15초 안 피해는 한 숫자로 합침
-  else { const p = enemyAim(e); p.y += e.E.fly ? .8 : e.E.h * .55; const el = dmgText(p, dmg, color, big); if (DUNGEON) { e.dnEl = el; e.dnSum = dmg; e.dnT = G.t + DN_MERGE; } }
-  hitFeel(e, dmg, big, e.hp <= 0); // 타격감 연출 (PC · render/hit-feel.js)
+  if ((DUNGEON || mergeDmgNumbers()) && e.dnEl && e.dnT > G.t && e.dnEl.isConnected) { e.dnSum += dmg; e.dnEl.textContent = Math.round(e.dnSum); e.dnEl.classList.add('sum'); } // U-11: 던전 — 같은 대상 0.15초 안 피해는 한 숫자로 합침
+  else { const p = enemyAim(e); p.y += e.E.fly ? .8 : e.E.h * .55; const el = dmgText(p, dmg, color, big); if (DUNGEON || mergeDmgNumbers()) { e.dnEl = el; e.dnSum = dmg; e.dnT = G.t + DN_MERGE; } }
+  hitFeel(e, dmg, big, e.hp <= 0); hitAftermath(e, big, e.hp <= 0, Snd); // 타격감·타격음·연속 처치·보스 구간 (PC · render/hit-feel.js)
   if (e.hp <= 0) killEnemy(e);
 }
 // 방어력 (서리 골렘: 깨지기 전 피해 누적, 서리늑대: 무리 감소 포함). 능력 없는 몬스터는 기존 1 - E.armor 그대로
