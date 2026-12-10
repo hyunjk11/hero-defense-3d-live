@@ -209,7 +209,7 @@ export const SPEC = {
   },
   // ===== 루나 · 서리 마녀: 얼음 여왕 =====
   frost: {
-    name: '서리 여왕', color: 0x9fe6ff, P: { main: 0x9fe6ff, sub: 0xffffff }, height: 2.3, center: 1.3,
+    name: '서리 여왕', color: 0x58c4ff, P: { main: 0x58c4ff, sub: 0xffffff }, height: 2.3, center: 1.3,
     actors: [{ model: 'luna_frost', h: 2.3 }],
     gear(c) {
       const a = c.A[0], P = c.P, W = c.W; W.orbit = [];
@@ -233,9 +233,9 @@ export const SPEC = {
       const { fx, P } = c;
       const tgt = c.ahead(5.5);
       const s = strike(c, 0, 'Big', 'RightHand', () => {
-        fx.flash('#e8f8ff', .6, .5); fx.shake(.8);
-        for (let i = 0; i < 14; i++) setTimeout(() => { const to = tgt.clone().add(V(rnd(-3.5, 3.5), 0, rnd(-3, 3))); comet(fx, to.clone().add(V(rnd(-3, -1), 14, rnd(-4, -2))), to, P.main, { w: .35, speed: 34, onHit: p => { flashHit(fx, p, P.main, 1.1); fx.shake(.25); } }); }, i * 70);
-        setTimeout(() => { crystals(fx, tgt, P.main, { n: 22, r: 4.5, h: 2.6, dur: 2.2 }); fx.ring(tgt, 0xffffff, { r1: 7, dur: .9, w: .6 }); fx.flash('#ffffff', .45, .5); }, 1150);
+        fx.flash('#e8f8ff', .25, .4); fx.shake(.8);
+        for (let i = 0; i < 14; i++) setTimeout(() => { const to = tgt.clone().add(V(rnd(-3.5, 3.5), 0, rnd(-3, 3))); comet(fx, to.clone().add(V(rnd(-3, -1), 14, rnd(-4, -2))), to, P.main, { w: .22, speed: 34, core: 0xc8f0ff, onHit: p => { flashHit(fx, p, P.main, 1.1); fx.shake(.25); } }); }, i * 70);
+        setTimeout(() => { crystals(fx, tgt, P.main, { n: 22, r: 4.5, h: 2.6, dur: 2.2 }); fx.ring(tgt, P.main, { r1: 7, dur: .9, w: .6 }); fx.flash('#ffffff', .2, .4); }, 1150);
       }, { tail: 2.0 });
       s.ev.push([.05, () => { magicCircle(fx, V(), P.main, { r: 2.2, dur: s.hit + .5 }); magicCircle(fx, tgt, P.main, { r: 4.8, dur: s.hit + 3, spin: -1 }); fx.converge(() => c.bone(0, 'RightHand'), 0xffffff, { n: 70, r: 3, dur: s.hit }); }]);
       return s;

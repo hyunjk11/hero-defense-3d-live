@@ -7,8 +7,15 @@ const V = () => new THREE.Vector3();
 export async function makeActor(model, height) {
   const hero = await loadHero(model, height);
   const { mixer, clips, bones, holder } = hero;
+  // 얼굴 굴곡에 생기는 얼룩 그림자를 줄이려고 텍스처를 조금 스스로 빛나게 (애니 느낌)
+  hero.root.traverse(m => { if (m.isMesh && m.material?.map && !m.userData.ol) { m.material.emissiveMap = m.material.map; m.material.emissive = new THREE.Color(0x5a5a5a); m.material.needsUpdate = true; } });
   const h0 = bones.Hips?.position.clone();
   if (h0) for (const c of Object.values(clips)) for (const tr of c.tracks) if (/(^|\.)Hips\.position$/.test(tr.name)) for (let i = 0; i < tr.values.length; i += 3) { tr.values[i] = h0.x; tr.values[i + 2] = h0.z; }
+  // 골반이 옆·뒤로 도는 동작(대기 중 몸을 돌리는 등)은 Y축 회전만 대기 첫 자세로 고정 → 항상 앞을 봄
+  { const twist = q => new THREE.Quaternion(0, q.y, 0, q.w).normalize();
+    const it = Object.values(clips).flatMap(c => c.tracks).find(t => /(^|\.)Hips\.quaternion$/.test(t.name) && (clips.Idle?.tracks.includes(t)));
+    if (it) { const t0 = twist(new THREE.Quaternion().fromArray(it.values, 0)), q = new THREE.Quaternion();
+      for (const c of Object.values(clips)) for (const tr of c.tracks) if (/(^|\.)Hips\.quaternion$/.test(tr.name)) for (let i = 0; i < tr.values.length; i += 4) { q.fromArray(tr.values, i); const tw = twist(q).invert(); q.premultiply(tw).premultiply(t0); q.toArray(tr.values, i); } } }
   // 동작별로 손 속도가 가장 빠른 순간 = 타격·발사 시점 (뼈 기준)
   const peaks = {};
   const sample = (name, bone, a = 0, b = 1) => {
@@ -81,14 +88,14 @@ export function reveal(objs, fx, col, { h = 2, dur = 1.4, base = V(), onDone } =
 export function magicCircle(fx, p, col, { r = 2, dur = 2, y = .06, spin = 1.2 } = {}) {
   const g = new THREE.Group();
   const mk = (geo, op, map) => { const m = new THREE.Mesh(geo, glowMat(col, op, map ? { map } : {})); m.rotation.x = -Math.PI / 2; m.userData.keepGeo = true; g.add(m); return m; };
-  const a = mk(GEO.ring(.93, 1, 96), .9), b = mk(GEO.ring(.62, .66, 96), .8), c = mk(GEO.ring(.3, 1.05, 6), .25), d = mk(GEO.plane(2.6, 2.6), .35, TEX.dot);
+  const a = mk(GEO.ring(.93, 1, 96), .9), b = mk(GEO.ring(.62, .66, 96), .8), c = mk(GEO.ring(.3, 1.05, 6), .25), d = mk(GEO.plane(2.6, 2.6), .1, TEX.dot);
   const spokes = new THREE.Group(); g.add(spokes);
   for (let i = 0; i < 12; i++) { const s = new THREE.Mesh(GEO.box(.02, .002, .3), glowMat(col, .9)); s.userData.keepGeo = true; const an = i / 12 * Math.PI * 2; s.position.set(Math.cos(an) * .8, 0, Math.sin(an) * .8); s.rotation.y = -an; spokes.add(s); }
   for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(GEO.oct(.05), glowMat(col, 1)); s.userData.keepGeo = true; const an = i / 6 * Math.PI * 2; s.position.set(Math.cos(an) * .64, .02, Math.sin(an) * .64); spokes.add(s); }
   fx.add(g, dur, k => {
     g.position.copy(p).setY(p.y + y); const s = r * easeOut(seg(k, 0, .15)) * (1 + .03 * Math.sin(k * 30)); g.scale.setScalar(s);
     g.rotation.y += .016 * spin; c.rotation.z -= .03 * spin; const o = 1 - seg(k, .8, 1);
-    a.material.opacity = .9 * o; b.material.opacity = .8 * o; c.material.opacity = .25 * o; d.material.opacity = .35 * o; spokes.children.forEach(m => m.material.opacity = .9 * o);
+    a.material.opacity = .9 * o; b.material.opacity = .8 * o; c.material.opacity = .15 * o; d.material.opacity = .1 * o; spokes.children.forEach(m => m.material.opacity = .9 * o);
   });
   return g;
 }
