@@ -144,7 +144,7 @@ function loop() {
   if (cam.want) { cam.dist += (cam.want.dist - cam.dist) * Math.min(1, dt * 2.5); cam.target.y += (cam.want.y - cam.target.y) * Math.min(1, dt * 2.5); if (Math.abs(cam.want.dist - cam.dist) < .05) cam.want = null; }
   if (cam.auto) cam.yaw += dt * .15;
   // 공격 중에는 시선을 앞쪽(효과가 터지는 곳)으로 조금 옮김
-  { const want = form?.acting ? (form.reach || 3) : 0; cam.target.z += (want - cam.target.z) * Math.min(1, dt * 2); }
+  { const want = form?.acting ? (form.reach || 3) : 0; cam.target.z += (want - cam.target.z) * Math.min(1, dt * 2); cam.target.x += ((form?.midX || 0) - cam.target.x) * Math.min(1, dt * 2); } // 서윤+고양이: 두 배우 가운데
   const sh = fx.shakeAmt, j = new THREE.Vector3((Math.random() - .5) * sh * .6, (Math.random() - .5) * sh * .6, (Math.random() - .5) * sh * .6);
   camera.position.set(cam.target.x + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist, cam.target.y + Math.sin(cam.pitch) * cam.dist, cam.target.z + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist).add(j);
   camera.lookAt(cam.target.clone().add(j.multiplyScalar(.5)));

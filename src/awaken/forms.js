@@ -355,7 +355,7 @@ export const SPEC = {
   // ===== 서윤 · 천기권사: 대포 고양이 소환 =====
   catgun: {
     name: '냥포 소환사', color: 0x6ae4ff, P: { main: 0x6ae4ff, sub: 0xffffff }, height: 3.8, center: 1.8,
-    actors: [{ model: 'seoyun_meshy', h: 2.05, pos: [-2.7, 0, 1.1], rot: .2 }, { model: 'cat_dragon', h: 3.8, pos: [1.1, 0, -.5], rot: -.1, delay: .9, calm: CAT_CALM }],
+    actors: [{ model: 'seoyun_meshy', h: 2.05 }, { model: 'cat_dragon', h: 3.8, pos: [2.8, 0, -2.6], rot: -.25, delay: .9, calm: CAT_CALM, follow: true }],
     gear(c) {
       const cat = c.A[1], P = c.P, W = c.W;
       W.cannon = cat.add('RightHand', g => { Object.assign(W, catCannon(g, P)); g.scale.setScalar(1.25); }, { pos: [0, 0, .1], dir: cat.restDir('RightForeArm', 'RightHand'), up: [0, 0, -1] });
@@ -394,7 +394,7 @@ export const SPEC = {
   // ===== 서윤 · 백호권성: 방패 고양이 소환 =====
   catshield: {
     name: '냥방패 소환사', color: 0xffa24a, P: { main: 0xffa24a, sub: 0xffffff }, height: 3.8, center: 1.8,
-    actors: [{ model: 'seoyun_meshy', h: 2.05, pos: [-2.7, 0, 1.1], rot: .2 }, { model: 'cat_tiger', h: 3.8, pos: [1.1, 0, -.5], rot: -.1, delay: .9, calm: CAT_CALM }],
+    actors: [{ model: 'seoyun_meshy', h: 2.05 }, { model: 'cat_tiger', h: 3.8, pos: [2.8, 0, -2.6], rot: -.25, delay: .9, calm: CAT_CALM, follow: true }],
     gear(c) {
       const cat = c.A[1], P = c.P, W = c.W;
       const sg = new THREE.Group(); Object.assign(W, catShield(sg, P)); sg.scale.setScalar(.95); c.root.add(sg); W.sh = sg; W.shP = V();
@@ -459,7 +459,7 @@ export async function buildForm(id, fx) {
   function move(on) {
     if (run.busy || transform) { walking = false; return; }
     if (on === walking) return; walking = on;
-    for (const a of A) { if (on && a.has('Walk')) a.play('Walk', { loop: true, fade: .2 }); else a.idle(.25); }
+    for (const a of A) { if (a.spec.follow) continue; if (on && a.has('Walk')) a.play('Walk', { loop: true, fade: .2 }); else a.idle(.25); }
   }
   function play(name) {
     if (run.busy || transform) return;
@@ -471,19 +471,48 @@ export async function buildForm(id, fx) {
   }
   function assemble() {
     run.stop(); for (const a of A) a.idle(0);
+    for (const a of A) if (a.spec.follow) { a.fw = null; a.yawW = null; a.walking = false; a.holder.position.set(...a.spec.pos); a.holder.rotation.y = a.spec.rot || 0; } // 변신 때마다 서윤 옆에서 시작
     root.updateMatrixWorld(true);
     for (const a of A) { a.holder.visible = false; wait(() => { a.holder.visible = true; const b = a.holder.getWorldPosition(V()); reveal([a.holder], fx, D.color, { h: a.spec.h * 1.05, dur: .9 + a.spec.h * .15, base: b }); magicCircle(fx, b, D.color, { r: a.spec.h * .45 + .6, dur: 2.2 }); fx.pillar(b, D.color, { r: a.spec.h * .12 + .2, h: a.spec.h * 3, dur: 1.2, op: .22 }); }, (a.spec.delay || 0) * 1000); }
     fx.converge(V(0, D.center, 0).applyMatrix4(root.matrixWorld), 0xffffff, { n: 60, r: D.height * .8, dur: 1 });
     const end = Math.max(...A.map(a => (a.spec.delay || 0) + .9 + a.spec.h * .15)) + .3;
     transform = { t: 0, dur: end };
   }
+  // 따라오는 배우(고양이): 서윤(배우 0 = 영웅 자리) 옆 뒤의 자리로 걸어서 따라감. 동작 중엔 그 자리에서 공격
+  const _q = V(), _d = V();
+  function follow(dt) {
+    const lead = A[0].holder.getWorldPosition(_q), yaw = root.rotation.y;
+    for (const a of A) {
+      if (!a.spec.follow) continue;
+      const [ox, , oz] = a.spec.pos, s = root.scale.x;
+      const want = V(lead.x + (Math.cos(yaw) * ox + Math.sin(yaw) * oz) * s, lead.y, lead.z + (-Math.sin(yaw) * ox + Math.cos(yaw) * oz) * s);
+      if (!a.fw) a.fw = a.holder.getWorldPosition(V());
+      a.fw.y = lead.y;
+      _d.subVectors(want, a.fw).setY(0); const dist = _d.length();
+      if (dist > 14 * s) a.fw.copy(want); // 순간이동 등으로 너무 멀어지면 바로 옆으로
+      const go = !transform && dist > .35 * s && (!run.busy || dist > 6 * s);
+      if (go) {
+        const step = Math.min(dist, Math.max(2.2, dist * 2.2) * s * dt); a.fw.addScaledVector(_d.normalize(), step);
+        a.moveYaw = Math.atan2(_d.x, _d.z);
+        if (!a.walking && !run.busy && a.has('Walk')) { a.walking = true; a.play('Walk', { loop: true, fade: .2 }); }
+      } else if (a.walking) { a.walking = false; if (!run.busy) a.idle(.3); }
+      // 서윤이 가까이 오면 겹치지 않게 비켜섬
+      _d.subVectors(a.fw, lead).setY(0); const near = _d.length(), minG = 2.4 * s;
+      if (near < minG) { if (near < 1e-3) _d.set(1, 0, 0); a.fw.addScaledVector(_d.normalize(), Math.min(minG - near, 7 * s * dt)); }
+      // 걸을 땐 가는 방향, 서 있거나 공격할 땐 서윤과 같은 방향(+약간 안쪽)
+      const face = go && !run.busy ? a.moveYaw : yaw + (a.spec.rot || 0);
+      let dy = face - (a.yawW ?? face); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.yawW = (a.yawW ?? face) + dy * Math.min(1, dt * 8);
+      a.holder.position.copy(root.worldToLocal(a.fw.clone())); a.holder.rotation.y = a.yawW - yaw;
+    }
+  }
   function update(dt) {
     time += dt;
     for (const a of A) a.update(dt);
     run.update(dt);
+    follow(dt);
     if (transform) { transform.t += dt; if (transform.t >= transform.dur) { transform = null; fx.ring(root.getWorldPosition(V()), D.color, { r1: D.height + 2, dur: .6 }); fx.flash('#ffffff', .35, .4); } }
     root.updateMatrixWorld(true);
     D.update?.(c, dt, run.cur);
   }
-  return { root, update, play, move, assemble, reach: D.reach ?? (D.height > 4 ? 4 : 3), get acting() { return run.busy; }, height: D.height, center: D.center, name: D.name, color: D.color, busy: () => run.busy || !!transform };
+  return { root, update, play, move, assemble, midX: (D.actors.find(s => s.follow)?.pos[0] || 0) / 2, reach: D.reach ?? (D.height > 4 ? 4 : 3), get acting() { return run.busy; }, height: D.height, center: D.center, name: D.name, color: D.color, busy: () => run.busy || !!transform };
 }
