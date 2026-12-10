@@ -34,10 +34,24 @@ export function applyProp(hero, prop) {
     for (const c of Object.values(hero.clips)) for (const tr of c.tracks) if (tr.name === bn + '.scale' || tr.name.endsWith('.' + bn + '.scale') || tr.name.endsWith('/' + bn + '.scale')) { if (doneArr.has(tr.values)) continue; doneArr.add(tr.values); for (let i = 0; i < tr.values.length; i++) tr.values[i] *= k; } }
 }
 
+// 머리·목 흔들림 줄이기: 동작별 회전을 대기 첫 프레임 쪽으로 당겨 목 늘어짐 방지 (k = 남길 비율)
+export function calmBones(hero, calm) {
+  const seen = new Set(), idle = hero.clips.Idle;
+  for (const [bn, k] of Object.entries(calm)) {
+    const ref = idle?.tracks.find(t => t.name === bn + '.quaternion'); if (!ref) continue;
+    const r = new THREE.Quaternion().fromArray(ref.values, 0), q = new THREE.Quaternion();
+    for (const c of Object.values(hero.clips)) for (const tr of c.tracks) if (tr.name === bn + '.quaternion') {
+      if (seen.has(tr.values)) continue; seen.add(tr.values);
+      for (let i = 0; i < tr.values.length; i += 4) { q.fromArray(tr.values, i); r.clone().slerp(q, k).toArray(tr.values, i); }
+    }
+  }
+}
+
 export async function makeActor(model, height, prop = null, opts = {}) {
   const hero = await loadHero(model, height);
   // 신체 비율 보정: prop = { Head: 1.4, ... } 뼈 크기 배율 (동작의 크기 트랙에도 곱함)
   if (prop) applyProp(hero, prop);
+  if (opts.calm) calmBones(hero, opts.calm);
   const { mixer, clips, bones, holder } = hero;
   // 얼굴 굴곡에 생기는 얼룩 그림자를 줄이려고 텍스처를 조금 스스로 빛나게 (애니 느낌)
   if (opts.deblush) hero.root.traverse(m => { if (m.isMesh && m.material?.map && !m.userData.ol) m.material.map = deblush(m.material.map); });
