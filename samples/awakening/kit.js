@@ -1,0 +1,108 @@
+// 각성 샘플 공용 도구: Meshy 리깅 모델 배우(동작 재생 · 타격 시점 자동 계산 · 팔 조준) · 동작 진행기 · 홀로그램 등장
+import { THREE, loadHero, attachToBone, glowMat, GEO, TEX, easeOut, seg, clamp01 } from './common.js';
+
+const V = () => new THREE.Vector3();
+
+// Meshy 모델 하나를 배우로: 루트 모션 제거, 대기 첫 프레임 기준으로 장비 부착
+export async function makeActor(model, height) {
+  const hero = await loadHero(model, height);
+  const { mixer, clips, bones, holder } = hero;
+  const h0 = bones.Hips?.position.clone();
+  if (h0) for (const c of Object.values(clips)) for (const tr of c.tracks) if (/(^|\.)Hips\.position$/.test(tr.name)) for (let i = 0; i < tr.values.length; i += 3) { tr.values[i] = h0.x; tr.values[i + 2] = h0.z; }
+  // 동작별로 손 속도가 가장 빠른 순간 = 타격·발사 시점 (뼈 기준)
+  const peaks = {};
+  const sample = (name, bone, a = 0, b = 1) => {
+    const c = clips[name]; if (!c || !bones[bone]) return (c?.duration || 1) * .5;
+    const key = name + bone + a + b; if (peaks[key] != null) return peaks[key];
+    const m = new THREE.AnimationMixer(hero.root), act = m.clipAction(c); act.play();
+    let best = 0, bt = c.duration * .5, prev = null;
+    for (let t = c.duration * a; t <= c.duration * b; t += 1 / 30) { act.time = t; m.update(0); hero.root.updateMatrixWorld(true); const p = bones[bone].getWorldPosition(V()); if (prev) { const s = p.distanceTo(prev); if (s > best) { best = s; bt = t; } } prev = p; }
+    act.stop(); m.uncacheRoot(hero.root);
+    return (peaks[key] = bt);
+  };
+  const idleClip = clips.Idle || Object.values(clips)[0];
+  const actions = new Map(); let cur = null;
+  const action = name => { if (!actions.has(name)) actions.set(name, mixer.clipAction(clips[name])); return actions.get(name); };
+  const play = (name, { loop = false, fade = .2, speed = 1 } = {}) => {
+    if (!clips[name]) return null; const a = action(name);
+    a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce); a.clampWhenFinished = !loop; a.timeScale = speed; a.play();
+    if (cur && cur !== a) cur.crossFadeTo(a, fade, false); cur = a; return a;
+  };
+  const idle = (fade = .3) => { if (cur !== action(idleClip.name) || !cur.isRunning()) play(idleClip.name, { loop: true, fade }); };
+  action(idleClip.name).play(); mixer.update(0); holder.updateMatrixWorld(true); cur = action(idleClip.name);
+  // 장비: 위치는 모델 공간(앞 +Z, 높이 = 키 단위), dir = 장비 +Z 축, up = 장비 +Y 쪽
+  const add = (bone, build, { pos = [0, 0, 0], rot = [0, 0, 0], dir = null, up = null } = {}) => { const g = new THREE.Group(); build(g); attachToBone(hero, bone, g, { pos, rot, dir, up }); return g; };
+  const restDir = (from, to) => bones[to].getWorldPosition(V()).sub(bones[from].getWorldPosition(V())).normalize().toArray();
+  // 팔을 목표 지점으로 쭉 뻗기 (애니메이션 위에 덮어씀)
+  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion();
+  const aim = (side, target, w) => {
+    if (w <= .01) return;
+    const arm = bones[side + 'Arm'], fore = bones[side + 'ForeArm'], hand = bones[side + 'Hand'];
+    fore.quaternion.slerp(qa.identity(), w * .85); arm.updateMatrixWorld(true);
+    const s0 = arm.getWorldPosition(V()), curv = hand.getWorldPosition(V()).sub(s0).normalize(), want = target.clone().sub(s0).normalize();
+    const turn = qa.setFromUnitVectors(curv, want), armW = arm.getWorldQuaternion(qb), parW = arm.parent.getWorldQuaternion(qc).invert();
+    arm.quaternion.slerp(parW.multiply(turn.multiply(armW)), w); arm.updateMatrixWorld(true);
+  };
+  const wp = (o, v = V()) => o.getWorldPosition(v);
+  return { hero, holder, mixer, clips, bones, play, idle, add, restDir, aim, peak: sample, wp, has: n => !!clips[n], dur: n => clips[n]?.duration || 1, update: dt => mixer.update(dt), isPlaying: () => cur?.isRunning() };
+}
+
+// 동작 진행기: { dur, ev: [[t, fn]], tick(t, dt) }
+export function runner() {
+  let st = null;
+  return {
+    start(a) { st = { ...a, t: 0, i: 0, ev: [...(a.ev || [])].sort((x, y) => x[0] - y[0]) }; },
+    update(dt) { if (!st) return; st.t += dt; while (st.i < st.ev.length && st.t >= st.ev[st.i][0]) st.ev[st.i++][1](st); st.tick?.(st.t, dt, st); if (st.t >= st.dur) { const d = st.done; st = null; d?.(); } },
+    get cur() { return st; }, get busy() { return !!st; }, stop() { st = null; },
+  };
+}
+
+// 홀로그램 등장: 발끝부터 머리까지 잘린 면이 올라가며 모습이 나타남 (빛 고리 + 불꽃)
+export function reveal(objs, fx, col, { h = 2, dur = 1.4, base = V(), onDone } = {}) {
+  const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), mats = new Set();
+  for (const o of objs) o.traverse(m => { if (m.material) for (const x of [].concat(m.material)) mats.add(x); });
+  for (const m of mats) { m.clippingPlanes = [plane]; m.needsUpdate = true; }
+  const ringG = new THREE.Group();
+  const r1 = new THREE.Mesh(GEO.tor(1, .03, 6, 64), glowMat(col, .95)); r1.rotation.x = Math.PI / 2; r1.userData.keepGeo = true;
+  const r2 = new THREE.Mesh(GEO.ring(.2, 1.15, 64), glowMat(col, .35, { map: TEX.ringSoft })); r2.rotation.x = -Math.PI / 2; r2.userData.keepGeo = true;
+  ringG.add(r1, r2);
+  const restore = () => { plane.constant = 1e4; for (const m of mats) { m.clippingPlanes = null; m.needsUpdate = true; } }; ringG.userData.cleanup = restore;
+  const R = Math.max(.9, h * .38);
+  fx.add(ringG, dur + .25, k => {
+    const y = -.05 + easeOut(seg(k * (dur + .25), 0, dur)) * (h + .1); plane.constant = y;
+    ringG.position.set(base.x, base.y + y, base.z); ringG.scale.setScalar(R * (1 + .08 * Math.sin(k * 40)));
+    r1.material.opacity = .95 * (1 - seg(k, .85, 1)); r2.material.opacity = .35 * (1 - seg(k, .85, 1));
+    if (Math.random() < .5) fx.sparks(new THREE.Vector3(base.x + (Math.random() - .5) * R * 1.6, base.y + y, base.z + (Math.random() - .5) * R * 1.6), col, { n: 3, speed: 1.5, up: 1.5, dur: .4, size: h * .03 + .06, grav: 2 });
+  }, () => { restore(); onDone?.(); });
+  plane.constant = -.05;
+}
+
+// 바닥 마법진 (고리 + 문양) — 소환 · 각성 연출용
+export function magicCircle(fx, p, col, { r = 2, dur = 2, y = .06, spin = 1.2 } = {}) {
+  const g = new THREE.Group();
+  const mk = (geo, op, map) => { const m = new THREE.Mesh(geo, glowMat(col, op, map ? { map } : {})); m.rotation.x = -Math.PI / 2; m.userData.keepGeo = true; g.add(m); return m; };
+  const a = mk(GEO.ring(.93, 1, 96), .9), b = mk(GEO.ring(.62, .66, 96), .8), c = mk(GEO.ring(.3, 1.05, 6), .25), d = mk(GEO.plane(2.6, 2.6), .35, TEX.dot);
+  const spokes = new THREE.Group(); g.add(spokes);
+  for (let i = 0; i < 12; i++) { const s = new THREE.Mesh(GEO.box(.02, .002, .3), glowMat(col, .9)); s.userData.keepGeo = true; const an = i / 12 * Math.PI * 2; s.position.set(Math.cos(an) * .8, 0, Math.sin(an) * .8); s.rotation.y = -an; spokes.add(s); }
+  for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(GEO.oct(.05), glowMat(col, 1)); s.userData.keepGeo = true; const an = i / 6 * Math.PI * 2; s.position.set(Math.cos(an) * .64, .02, Math.sin(an) * .64); spokes.add(s); }
+  fx.add(g, dur, k => {
+    g.position.copy(p).setY(p.y + y); const s = r * easeOut(seg(k, 0, .15)) * (1 + .03 * Math.sin(k * 30)); g.scale.setScalar(s);
+    g.rotation.y += .016 * spin; c.rotation.z -= .03 * spin; const o = 1 - seg(k, .8, 1);
+    a.material.opacity = .9 * o; b.material.opacity = .8 * o; c.material.opacity = .25 * o; d.material.opacity = .35 * o; spokes.children.forEach(m => m.material.opacity = .9 * o);
+  });
+  return g;
+}
+
+// 하늘에서 떨어지는 혜성 · 운석 (꼬리 + 착탄 폭발)
+export function comet(fx, from, to, col, { w = .35, speed = 28, onHit, core = 0xffffff } = {}) {
+  const dir = to.clone().sub(from), len = dir.length(); dir.normalize();
+  const g = new THREE.Group();
+  const head = new THREE.Mesh(GEO.sph(w * .7, 12, 10), glowMat(core, 1)); head.userData.keepGeo = true;
+  const halo = new THREE.Mesh(GEO.plane(w * 5, w * 5), glowMat(col, .8, { map: TEX.dot })); halo.userData.keepGeo = true;
+  const tail = new THREE.Mesh(GEO.cone(w * .8, w * 14, 12, 1, true), glowMat(col, .7, { map: TEX.fadeUp })); tail.userData.keepGeo = true;
+  tail.rotation.x = -Math.PI / 2; tail.position.z = -w * 7;
+  const tg = new THREE.Group(); tg.add(tail); g.add(head, halo, tg);
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+  const T = len / speed;
+  fx.add(g, T, k => { g.position.copy(from).addScaledVector(dir, len * k); halo.quaternion.copy(g.quaternion).invert(); }, () => onHit?.(to.clone()));
+}

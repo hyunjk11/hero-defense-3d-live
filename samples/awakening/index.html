@@ -6,10 +6,10 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#05060c;font-family:'Pretendard','Malgun Gothic',system-ui,sans-serif;color:#f2ecff}
 #app{position:fixed;inset:0}#flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:5}
 .panel{position:fixed;z-index:10;background:linear-gradient(160deg,rgba(26,22,52,.82),rgba(10,10,24,.82));border:1px solid rgba(255,214,120,.28);border-radius:14px;backdrop-filter:blur(6px);box-shadow:0 8px 30px rgba(0,0,0,.45)}
-#side{left:18px;top:18px;width:230px;padding:14px}
+#side{left:18px;top:18px;width:300px;padding:14px;max-height:calc(100vh - 36px);overflow:auto}#cards{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #side h1{margin:0 0 2px;font-size:15px;letter-spacing:.5px;color:#ffd970}#side p{margin:0 0 12px;font-size:11.5px;color:#a9a3c8;line-height:1.45}
-.card{display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#fff;cursor:pointer;transition:.15s}
-.card small{display:block;font-size:11px;color:#b8b0da}.card b{font-size:15px;letter-spacing:.3px}
+.card{display:block;width:100%;text-align:left;margin:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#fff;cursor:pointer;transition:.15s}
+.card small{display:block;font-size:10.5px;color:#b8b0da}.card b{font-size:13.5px;letter-spacing:.2px}
 .card:hover{border-color:rgba(255,214,120,.55);transform:translateX(2px)}.card.on{background:linear-gradient(90deg,rgba(255,196,80,.25),rgba(255,120,200,.08));border-color:#ffd56a;box-shadow:0 0 18px rgba(255,200,90,.25)}
 #info{right:18px;top:18px;width:330px;padding:16px 18px}
 #tag{font-size:11px;letter-spacing:3px;color:#ff9fd2;font-weight:800}#title{margin:2px 0 2px;font-size:30px;font-weight:900;letter-spacing:1px;background:linear-gradient(90deg,#fff3c4,#ffc35a 45%,#ff7ac8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(255,190,90,.35))}

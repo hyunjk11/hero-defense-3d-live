@@ -6,31 +6,39 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildMech } from './mech.js';
 import { buildRose } from './rose.js';
+import { buildForm } from './forms.js';
 
+const F = (id, hero, branch, title, tag, desc, atk, sp, o = {}) => ({ id, hero, branch, title, tag, desc, atk, sp, make: fx => buildForm(id, fx), ...o });
 const FORMS = [
-  { id: 'seraph', hero: '세라', branch: '성기사', make: fx => buildMech('paladin', fx), base: 'warrior_meshy',
-    title: '아이언 세라프', tag: 'IRON SERAPH',
-    desc: '세라가 탑승하는 거대 성기사 로봇. 후광과 금빛 날개, 탑 방패와 빛의 대검.',
-    atk: '성광 대검 베기', sp: '성광 섬멸검 — 하늘까지 닿는 빛의 검으로 일직선을 내리쳐 섬멸' },
-  { id: 'buster', hero: '세라', branch: '광전사', make: fx => buildMech('berserk', fx), base: 'warrior_meshy',
-    title: '블러드 버스터', tag: 'BLOOD BUSTER',
-    desc: '광전사 세라의 폭주 로봇. 뿔 달린 머리, 배기관 불꽃, 팔에 단 거대 회전 톱날.',
-    atk: '톱날 강타', sp: '블러드 버스트 — 톱날 회오리 2회전 후 도약해 내려찍기' },
+  F('seraph', '세라', '성기사', '아이언 세라프', 'IRON SERAPH', '세라가 탑승하는 순백의 거대 기사 로봇. 금빛 후광, 탑 방패, 빛의 대검.',
+    '성광 대검 베기 — 거대한 초승달 베기', '심판의 성검 — 칼이 거대해지며 일직선으로 빛기둥 9개를 내리꽂음', { base: 'warrior_meshy' }),
+  F('buster', '세라', '광전사', '블러드 버스터', 'BLOOD BUSTER', '광전사 세라의 폭주 로봇. 뿔 달린 머리, 등의 배기 불꽃, 팔뚝의 거대 회전 톱.',
+    '톱날 강타 — 땅이 갈라지는 내려치기', '블러드 버스트 — 6연속 회전 베기 후 땅을 내려찍어 불기둥 폭발', { base: 'warrior_meshy' }),
+  F('frost', '루나', '서리 마녀', '서리 여왕', 'FROST QUEEN', '얼음 왕관과 서리 날개를 두른 루나. 머리 위로 얼음 결정이 돈다.',
+    '얼음 창 3연발 — 맞은 자리에 얼음 결정', '절대영도 — 하늘에서 얼음 혜성 14개 + 거대 얼음 숲'),
+  F('flame', '루나', '업화', '업화의 대현자', 'INFERNO SAGE', '불꽃 나비 날개와 주위를 도는 작은 태양 셋. 백금 예복의 대마도사.',
+    '화염구 — 착탄 시 불기둥', '천벌의 운석 — 거대 운석 낙하 + 불기둥 8개'),
+  F('hawk', '실바', '매의 눈', '천공의 매', 'SKY HAWK', '흰 깃털 날개를 단 백금 사수. 빛의 활.',
+    '금빛 화살', '천공의 심판 — 빛의 매가 솟아올라 내리꽂히고 하늘에서 빛줄기 7개'),
+  F('wind', '실바', '바람', '질풍의 무희', 'GALE DANCER', '비취빛 바람 리본이 몸을 감싸는 순찰자.',
+    '3갈래 화살 — 맞은 자리에 작은 회오리', '폭풍의 노래 — 회오리 3개 + 나선 화살 14발'),
+  F('catgun', '서윤', '천기권사', '냥포 소환사', 'CANNON CAT', '서윤이 대포를 든 거대 고양이를 소환. 함께 싸운다.',
+    '서윤 장풍 + 고양이 대포 4연사', '냥냥 합동포 — 같이 기를 모아 거대 광선 + 장풍'),
+  F('catshield', '서윤', '백호권성', '냥방패 소환사', 'SHIELD CAT', '서윤이 고양이 얼굴 방패를 든 거대 고양이를 소환. 앞을 막아준다.',
+    '돌려차기 + 방패 밀치기 충격파', '냥냥 철벽 — 보호막으로 탄을 막고 땅을 내려찍어 충격파'),
   { id: 'twin', hero: '로즈', branch: '결투가', make: fx => buildRose('duel', fx), base: null, cmp: 'gunner_meshy',
-    title: '트윈 블래스터', tag: 'NEON DUELIST',
-    desc: '미래 여전사 로즈. 빛의 날개 · 헤드셋 바이저 · 쌍 레이저 권총 · 전투 드론 3기.',
+    title: '트윈 블래스터', tag: 'NEON DUELIST', desc: '순백 슈트의 미래 여전사 로즈. 빛의 날개 · 쌍 레이저 권총 · 전투 드론 3기.',
     atk: '연속 레이저 사격 (드론 지원 사격)', sp: '네온 스톰 — 회전하며 사방으로 레이저 난사 후 폭발' },
   { id: 'rail', hero: '로즈', branch: '저격수', make: fx => buildRose('thorn', fx), base: null, cmp: 'gunner_meshy',
-    title: '네온 레일건', tag: 'RAIL SNIPER',
-    desc: '미래 저격수 로즈. 어깨에 단 레일캐논 · 진홍 빛의 날개 · 전투 드론 2기.',
-    atk: '충전 레일 사격', sp: '오버차지 레일캐논 — 떠올라 충전 고리 3겹 → 거대 관통 광선' },
+    title: '네온 레일건', tag: 'RAIL SNIPER', desc: '순백 슈트의 미래 저격수 로즈. 어깨에 단 레일캐논 · 빛의 날개 · 전투 드론 2기.',
+    atk: '충전 레일 사격', sp: '오버차지 레일캐논 — 레일이 열리며 충전 → 거대 관통 광선' },
 ];
 
 // ---------- 렌더러 · 무대 ----------
 const app = document.getElementById('app');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.localClippingEnabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 app.appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x0a0b18, 30, 70);
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, .1, 300);
@@ -62,7 +70,7 @@ const dust = new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xffd45a, 
 
 // 후처리: 빛 번짐
 const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .75, .55, .8); composer.addPass(bloom); composer.addPass(new OutputPass());
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .6, .5, .86); composer.addPass(bloom); composer.addPass(new OutputPass());
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
 
 // ---------- 카메라 (끌어서 돌리기 · 휠 확대) ----------
@@ -92,7 +100,7 @@ async function select(i, transform = true) {
 }
 async function setCompare(on) {
   compare = on; if (baseHero) { scene.remove(baseHero.holder); baseHero = null; }
-  if (on && def) { const h = await loadHero(def.base || def.cmp || 'warrior_meshy', 2); h.holder.position.set(def.base ? 4.6 : 2.2, 0, .5); h.holder.rotation.y = -.4; h.mixer.clipAction(h.clips.Idle).play(); baseHero = h; scene.add(h.holder); }
+  if (on && def) { const cm = def.cmp || def.base || ({ frost: 'mage_meshy', flame: 'mage_meshy', hawk: 'archer_meshy', wind: 'archer_meshy', catgun: 'seoyun_meshy', catshield: 'seoyun_meshy' })[def.id] || 'warrior_meshy'; const h = await loadHero(cm, 2); h.holder.position.set(form.height > 4 ? 4.6 : 2.6, 0, .5); h.holder.rotation.y = -.4; h.mixer.clipAction(h.clips.Idle).play(); baseHero = h; scene.add(h.holder); }
   syncButtons();
 }
 // 변신 (로봇: 세라가 빛에 휩싸여 올라간 뒤 부품이 날아와 조립 · 로즈: 스캔 고리를 따라 장비 생성)
@@ -136,8 +144,10 @@ function loop() {
   // 카메라
   if (cam.want) { cam.dist += (cam.want.dist - cam.dist) * Math.min(1, dt * 2.5); cam.target.y += (cam.want.y - cam.target.y) * Math.min(1, dt * 2.5); if (Math.abs(cam.want.dist - cam.dist) < .05) cam.want = null; }
   if (cam.auto) cam.yaw += dt * .15;
+  // 공격 중에는 시선을 앞쪽(효과가 터지는 곳)으로 조금 옮김
+  { const want = form?.acting ? (form.reach || 3) : 0; cam.target.z += (want - cam.target.z) * Math.min(1, dt * 2); }
   const sh = fx.shakeAmt, j = new THREE.Vector3((Math.random() - .5) * sh * .6, (Math.random() - .5) * sh * .6, (Math.random() - .5) * sh * .6);
-  camera.position.set(Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist, cam.target.y + Math.sin(cam.pitch) * cam.dist, Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist).add(j);
+  camera.position.set(cam.target.x + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist, cam.target.y + Math.sin(cam.pitch) * cam.dist, cam.target.z + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist).add(j);
   camera.lookAt(cam.target.clone().add(j.multiplyScalar(.5)));
   composer.render();
 }

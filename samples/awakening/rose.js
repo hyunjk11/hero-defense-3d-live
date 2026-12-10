@@ -2,14 +2,15 @@
 import { THREE, toon, neon, glowMat, GEO, bladeGeo, part, grp, loadHero, attachToBone, ease, easeOut, easeIn, backOut, seg, clamp01, TEX } from './common.js';
 
 const PAL = {
-  duel: { main: 0xff3fa4, sub: 0x3ff0ff, armor: 0xf4f5fa, dark: 0x23263a, flame: 0xff6ad0 },
-  thorn: { main: 0xff2050, sub: 0xa8fbff, armor: 0xeef0f6, dark: 0x2a2d3c, flame: 0xff3a6a },
+  // 화이트 테마: 순백 장갑 + 은색 프레임, 빛은 연분홍 · 얼음빛
+  duel: { main: 0xffa8d0, sub: 0xbfeeff, armor: 0xfbfbfe, dark: 0xaeb6c8, flame: 0xffd8ea },
+  thorn: { main: 0xff9ab8, sub: 0xffffff, armor: 0xfbfbfe, dark: 0xb4bccd, flame: 0xffe0ea },
 };
 
 export async function buildRose(variant, fx) {
   const P = PAL[variant], duel = variant === 'duel';
   // Meshy로 새로 만든 미래 여전사 로즈 (헤드셋 · 아머 슈트 · 제트팩은 모델에 포함)
-  const hero = await loadHero('rose_future_meshy', 2.2);
+  const hero = await loadHero('rose_white', 2.2);
   {
     const { clips } = hero;
     // 골반 이동(루트 모션) 중 앞뒤·좌우는 제자리로

@@ -115,7 +115,7 @@ export class FX {
   }
   shake(a) { this.shakeAmt = Math.max(this.shakeAmt, a); }
   flash(color = '#fff', a = .8, dur = .35) { const f = this.flashEl; if (!f) return; f.style.transition = 'none'; f.style.background = color; f.style.opacity = a; requestAnimationFrame(() => { f.style.transition = `opacity ${dur}s ease-out`; f.style.opacity = 0; }); }
-  clear() { for (const e of this.list) this.scene.remove(e.obj); this.list.length = 0; }
+  clear() { for (const e of this.list) { this.scene.remove(e.obj); e.obj.userData.cleanup?.(); } this.list.length = 0; }
   // 바닥에서 퍼지는 충격파 고리
   ring(p, col, { r0 = .3, r1 = 5, dur = .6, w = .35, y = .06, op = .95 } = {}) {
     const m = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 64), glowMat(col, op)); m.rotation.x = -Math.PI / 2; m.position.set(p.x, y, p.z);
