@@ -199,16 +199,36 @@ export async function buildRose(variant, fx) {
     const goal = parW.invert().multiply(turn.multiply(armW));
     arm.quaternion.slerp(goal, w); arm.updateMatrixWorld(true);
   }
+  // 뼈를 자식 뼈 방향이 목표를 향하게 돌림
+  function pointBone(bone, child, target, w) {
+    bone.updateMatrixWorld(true);
+    const s0 = bone.getWorldPosition(va), cur = child.getWorldPosition(vb).sub(s0).normalize(), want = target.clone().sub(s0).normalize();
+    const turn = qa.setFromUnitVectors(cur, want);
+    const goal = bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(turn.multiply(bone.getWorldQuaternion(qb)));
+    bone.quaternion.slerp(goal, w); bone.updateMatrixWorld(true);
+  }
+  // 허리춤 사격: 위팔은 아래로 늘어뜨리고 팔꿈치를 굽혀 아래팔(=총)만 정면 수평으로
+  function hipAim(side, w) {
+    const arm = hero.bones[side + 'Arm'], fore = hero.bones[side + 'ForeArm'], hand = hero.bones[side + 'Hand'];
+    hero.holder.updateMatrixWorld(true);
+    const sh = arm.getWorldPosition(new THREE.Vector3()), up = fore.getWorldPosition(new THREE.Vector3()).distanceTo(sh);
+    const f = fwd(), out = new THREE.Vector3(side === 'Left' ? 1 : -1, 0, 0).applyQuaternion(root.quaternion);
+    const elbow = sh.clone().add(new THREE.Vector3(0, -1, 0).addScaledVector(f, .3).addScaledVector(out, .3).normalize().multiplyScalar(up));
+    pointBone(arm, fore, elbow, w);
+    const e = fore.getWorldPosition(new THREE.Vector3());
+    pointBone(fore, hand, e.clone().addScaledVector(f, 8).addScaledVector(out, .4).add(new THREE.Vector3(0, .1, 0)), w);
+  }
   let aimW = 0;
   function update(dt) {
     time += dt; mixer.update(dt);
-    const wantAim = duel && state && (state.name === 'attack' || (state.name === 'special' && state.t > .25 && state.t < state.dur - .5)) ? 1 : (!duel && state?.name === 'attack' && state.t < 1.2 ? 1 : 0);
+    // 결투가: 허리춤 사격 · 저격수: 총이 어깨에 있으니 팔은 들지 않음
+    const wantAim = duel && state && (state.name === 'attack' || (state.name === 'special' && state.t > .25 && state.t < state.dur - .5)) ? 1 : 0;
     aimW += (wantAim - aimW) * Math.min(1, dt * 12);
     if (aimW > .01) {
       hero.holder.updateMatrixWorld(true);
       const base = wp(root), f = fwd();
       if (duel && state?.name === 'special') { const a = time * 9; for (const [sd, o] of [['Left', 0], ['Right', Math.PI]]) aimArm(sd, base.clone().add(new THREE.Vector3(Math.cos(a + o) * 5, 1.4, Math.sin(a + o) * 5)), aimW); }
-      else { aimArm('Right', base.clone().addScaledVector(f, 6).add(new THREE.Vector3(-.5, 1.35, 0).applyQuaternion(root.quaternion)), aimW); if (duel) aimArm('Left', base.clone().addScaledVector(f, 6).add(new THREE.Vector3(.5, 1.35, 0).applyQuaternion(root.quaternion)), aimW); }
+      else { hipAim('Right', aimW); hipAim('Left', aimW); }
     }
     const p = wp(root);
     // 공중 부양 (필살기)
@@ -291,5 +311,5 @@ export async function buildRose(variant, fx) {
     aura.rotation.z += dt * .6; aura.material.opacity = .7 * lit; auraDisc.material.opacity = (.18 + .06 * Math.sin(time * 4)) * lit;
     for (const m of muzzles) m.children.forEach(c => { if (c.material) c.material.opacity = (state ? .9 : .45) * lit; });
   }
-  return { root, update, play, hooks, move() {}, assemble: startTransform, height: 2.4, center: 1.2, name: duel ? '트윈 블래스터' : '네온 레일건', color: P.main, busy: () => !!(state || transform) };
+  return { root, update, play, hooks, dbg: { W, muzzles, hero }, move() {}, assemble: startTransform, height: 2.4, center: 1.2, name: duel ? '트윈 블래스터' : '네온 레일건', color: P.main, busy: () => !!(state || transform) };
 }
