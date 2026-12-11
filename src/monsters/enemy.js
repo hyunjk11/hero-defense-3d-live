@@ -52,7 +52,7 @@ function spawnEnemy(type, hpMul, at, elite = false, lane = undefined) {
   if (at) { e.hb = hpBar(m.g, E.fly ? 4 : E.h + .35, Math.max(1.1, E.h * .55), 0x55ff77, { auto: true, h: .15 }); shadowOf(e); G.enemies.push(e); return e; }
   if (!E.fly) { const a = play(m, 'Spawn_Ground_Skeletons', { once: true, speed: 2, fade: 0 }); if (E.elite && !E.boss) banner(`⚠ ${E.n} 출현!`, '#ff8a4a', 1200); e.state = 'spawn'; e.spawnT = a ? Math.min(1.4, a.getClip().duration / 2) : 0; emit(P, m.g.position.x, .3, m.g.position.z, 12, 0x9a7a5a, 3, .6, -6, 1.5); }
   e.hb = hpBar(m.g, E.fly ? 4 : E.h + .35, E.boss ? 3 : E.elite ? Math.max(1.5, E.h * .6) : Math.max(1.1, E.h * .55), E.boss ? 0xff3a4a : E.elite ? 0xff8a2a : 0x55ff77, { auto: !E.boss && !E.elite, h: E.boss ? .22 : E.elite ? .18 : .15 });
-  if (E.boss) { G.shake = .7; Snd.roar(m.g.position); banner(`⚠ 보스 출현: ${E.n} ⚠`, '#ff4a5a', 2200); emit(PB, m.g.position.x, 2, m.g.position.z, 40, 0xff3a3a, 8, 1, -2, 2); }
+  if (E.boss) { G.shake = .7; G.bossIntro?.(e); Snd.roar(m.g.position); banner(`⚠ 보스 출현: ${E.n} ⚠`, '#ff4a5a', 2200); emit(PB, m.g.position.x, 2, m.g.position.z, 40, 0xff3a3a, 8, 1, -2, 2); }
   emit(P, m.g.position.x, 1.5, m.g.position.z, 14, 0xc07aff, 4, .5); shadowOf(e); G.enemies.push(e); return e;
 }
 // 방패병: 공격 방향(src)과 바라보는 방향의 각도로 피해 감소. 정면 원거리 대폭 감소, 근접은 일부, 옆은 소폭, 뒤는 추가 피해. src 없는 범위/번개 공격은 무시

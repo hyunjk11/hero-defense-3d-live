@@ -199,12 +199,24 @@ function updHero(dt) {
   else if (h.eCastT > 0) { /* Preserve E cast clip; movement above is unchanged. */ }
   else if (h.qPoseT > 0 || h.ePoseT > 0) { /* Q/E visual hold does not suppress basic attacks or movement. */ }
   else if (h.roseT > 0) { /* ShootCharged 재생 중 */ } else if (h.gunT > 0) play(h.ch, moving ? 'ShootWalk' : 'ShootStand', { speed: moving ? 1.3 : 1, fade: .12 });
-  else if (h.spinT <= 0) { if (moving) play(h.ch, 'Running_A', { speed: h.ch.runSpd || 1.1 }); else if (h.atkT <= 0) play(h.ch, 'Idle', { fade: .25 }); }
+  else if (h.spinT <= 0) { if (moving) { h.idleT = 0; h.fidgetT = 0; h.lookSeq = 0; play(h.ch, 'Running_A', { speed: h.ch.runSpd || 1.1 }); } else if (h.atkT <= 0) idleAnim(h, dt, tgt); }
+  // 머리는 지금 공격하는 적(없으면 E 시전 방향)을 바라봄 — render/characters.js headLook (연출만)
+  h.ch.lookYaw = h.dead > 0 || h.spinT > 0 || h.leap ? null : tgt && !tgt.dead ? Math.atan2(tgt.g.position.x - h.g.position.x, tgt.g.position.z - h.g.position.z) : h.eCastT > 0 ? (h.eCastAngle ?? null) : h.lookSeq > 0 ? h.g.rotation.y + (h.lookSeq > 1.9 ? .95 : h.lookSeq > .5 ? -.95 : 0) : null;
   if(h.cls==='gunner')h.ch.aimWeapons?.(h.face); // visual pose only, after movement/rotation
   h.ch.ring.material.opacity = .5 + Math.sin(G.t * 4) * .2;
   if (h.flash > 0) { h.flash -= dt; flashMats(h.ch.mats, true, 0xff3030); } else flashMats(h.ch.mats, false);
   if (!G.enemies.some(e => !e.dead && e.g.position.distanceTo(h.g.position) < 4)) h.hp = Math.min(h.max, h.hp + h.max * .03 * dt);
   h.hb.set(h.hp / h.max);
+}
+// 대기 동작 (연출만): 적이 없고 가만히 서 있으면 7초 뒤 첫 딴짓, 그 뒤 9~15초마다 한 번 (ch.fidget = 모델별 클립 목록: 두리번·총 돌리기·하품 등). 적이 오거나 움직이면 바로 끊김
+function idleAnim(h, dt, tgt) {
+  if (tgt) { h.idleT = 0; h.fidgetT = 0; h.lookSeq = 0; } else if (h.fidgetT > 0) { h.fidgetT -= dt; return; }
+  if (h.lookSeq > 0) h.lookSeq -= dt;
+  const F = h.ch.fidget; h.idleT = tgt ? 0 : (h.idleT || 0) + dt;
+  if (F && F.length && h.idleT > (h.fidgetAt || 7)) { h.fidN = (h.fidN || 0) + 1; h.idleT = 0; h.fidgetAt = 9 + (h.fidN * 5) % 7;
+    const a = play(h.ch, F[h.fidN % F.length], { once: true, fade: .3 }); if (a && a.getClip) { h.fidgetT = Math.max(.5, a.getClip().duration - .3); return; } }
+  else if (F && h.idleT > (h.fidgetAt || 7)) { h.fidN = (h.fidN || 0) + 1; h.idleT = 0; h.fidgetAt = 9 + (h.fidN * 5) % 7; h.lookSeq = 3.3; } // 딴짓 클립이 없는 모델(서윤·소총 로즈): 고개만 좌우로 두리번
+  play(h.ch, 'Idle', { fade: .25 });
 }
 // 파티 업데이트 (G.heroes 2명 이상일 때만 main.js 에서 호출): 영웅마다 그 영웅 문맥으로 AI(G.partyAI, 조작 영웅 제외) → updHero
 function updParty(dt) {

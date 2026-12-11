@@ -6,6 +6,7 @@ import { updateMachineDeco } from './render/machine-environment.js';
 import { updateStormDeco } from './render/storm-environment.js';
 import './ui/saveconflict.js';
 import './ui/settings.js'; // Q-11b 설정 칸 DOM (다른 UI 모듈보다 먼저)
+import { bossCamScale, updBossCam } from './render/boss-cam.js'; // 설정 칸이 만들어진 뒤에 평가돼야 함
 import { updatePractice, practiceSpawnAllowed } from './ui/practice.js';
 import { initQFeedback, updateQFeedback } from './render/q-feedback.js';
 import { updateHardParty } from './heroes/hard-party.js';
@@ -102,7 +103,8 @@ function loop() {
   frame = requestAnimationFrame(loop);
   const now = performance.now(), raw = (now - lastT) / 1000; lastT = now;
   if (canAdvance()) {
-    const dt = Math.min(raw, .05) * hitStopScale(raw); for (let i = 0; i < (G.speed || 1); i++) step(dt); // 히트스톱 중엔 잠깐 느리게
+    const dt = Math.min(raw, .05) * hitStopScale(raw) * bossCamScale(); for (let i = 0; i < (G.speed || 1); i++) step(dt); // 히트스톱·보스 등장 연출 중엔 잠깐 느리게
+    updBossCam(raw); updateCam();
   }
   Q.tick(raw, !G.manual && (G.phase === 'build' || G.phase === 'wave'));
   const hz = Q.renderHz(G.phase, G.paused);

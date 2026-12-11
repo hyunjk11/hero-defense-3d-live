@@ -152,7 +152,7 @@ export function fighterSkill(at, mul) {
   if (tg.distanceTo(from) > FT.qLeap) tg.sub(from).setY(0).setLength(FT.qLeap).add(from);
   let to = tg.clone(); for (let k = 0; k <= 16 && !passAt(to.x, to.z); k++) to = tg.clone().lerp(from, k / 16); if (!passAt(to.x, to.z)) to = from.clone();
   if (to.distanceTo(from) > .3) faceTo(to); h.path = []; h.ft.leap = { kind: 'q', t: 0, dur: FT.qAir, from, to, mul }; G.ftN.q++;
-  banner('냥냥 진각!', '#ffb06a', 1000); if (h.ch.acts.SlamS) play(h.ch, 'SlamS', { once: true, force: true, speed: 1.35 }); h.atkT = FT.qAir + .35;
+  banner('냥냥 진각!', '#ffb06a', 1000); if (h.ch.acts.SlamS) play(h.ch, 'SlamS', { once: true, force: true, speed: .76 / FT.qAir }); h.atkT = FT.qAir + .35; // SlamS 속도: 주먹이 땅에 닿는 순간(클립 0.76초) = 착지(qAir)
   Snd.whoosh(p, .6, 200, 1600, .5); Snd.play('stomp', { pos: p, rate: 1.4 }); emit(P, p.x, .3, p.z, 24, 0xc8b090, 4, .5, -4, 1.5); return true;
 }
 // hero.js updHero: 도약/돌진 중이면 true (나머지 갱신 생략)

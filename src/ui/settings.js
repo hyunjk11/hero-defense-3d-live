@@ -10,7 +10,8 @@ const ROWS = [
   { n: '다음 웨이브 자동 시작', chk: ['stAutoWave', 'sndAutoWave'] }, // Q-13 (ui/autowave.js)
   { n: '즉시 시작', sub: true, chk: ['stAutoWaveInstant', 'sndAutoWaveInstant'] },
   { n: '⚡ 스킬 자동 사용 (AUTO · Z)', chk: ['stAutoSkill', 'sndAutoSkill'] }, // 2026-10-24 (heroes/autoskill.js)
-];
+  { n: '🎥 보스 등장 시 카메라 줌인', chk: ['stBossZoom', 'sndBossZoom'], pc: true }, // 2026-12-11 (render/boss-cam.js · PC 전용)
+].filter(r => !r.pc || !mobileApp);
 export const SETTING_IDS = ROWS.flatMap(r => [r.chk, r.rng].filter(Boolean)); // [[메뉴 id, 전투 id], …]
 export function settingsHtml(w) { // w = 0 메뉴, 1 전투
   return ROWS.map(r => `<label class="snd${r.sub ? ' sndSub' : ''}"><input type="checkbox" id="${r.chk[w]}"> ${r.n}${r.rng ? ` <input type="range" id="${r.rng[w]}" min="0" max="100">` : ''}</label>`).join('')

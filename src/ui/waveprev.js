@@ -36,4 +36,6 @@ export function refreshWavePrev() {
   el.style.maxHeight = Math.max(0, avail) + 'px';
 }
 addEventListener('resize', () => { lastKey = ''; refreshWavePrev(); });
+// 강화 패널 높이가 바뀌면(줄 추가·글자 줄바꿈) 바로 다시 배치 — 다음 HUD 갱신까지 겹친 채 남던 문제
+if (typeof ResizeObserver !== 'undefined' && typeof document !== 'undefined') { const ro = new ResizeObserver(() => refreshWavePrev()); for (const id of ['ups', 'cam']) { const el = document.getElementById(id); if (el) ro.observe(el); } }
 G.wavePrev = () => upcoming(G.wave + 1);

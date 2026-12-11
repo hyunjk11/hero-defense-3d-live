@@ -1286,7 +1286,8 @@ body.drawn-game-icons .hcard .heroBadge.level svg path{opacity:0}
 #legBtn.aw-on .awRing,#legBtn.aw-on .awLeft{display:block}
 #legBtn.aw-on{box-shadow:0 0 22px var(--gold-glow,#ffb02a),0 0 10px #fff8 inset}
 #legBtn .awLeft{display:none;pointer-events:none;font-style:normal;z-index:2;position:absolute;left:50%;bottom:4px;transform:translateX(-50%);min-width:20px;height:16px;border-radius:8px;background:#101828e6;border:1px solid var(--awc,#7ae8ff);color:#fff;font-size:10px;line-height:14px;text-align:center}
-#comboInd{position:fixed;right:22px;top:262px;flex-direction:row-reverse;transform-origin:right center;pointer-events:none;display:flex;align-items:baseline;gap:6px;opacity:0;transition:opacity .35s;font-weight:900;color:#ffe9a8;text-shadow:0 2px 0 #000,0 0 10px #ff8a0088;z-index:30;white-space:nowrap}
+/* 연속 처치: 오른쪽 강화 패널(줄 수에 따라 아래로 길어짐)·다음 웨이브 패널과 겹치지 않게 패널 왼쪽 위에 */
+#comboInd{position:fixed;right:228px;top:66px;flex-direction:row-reverse;transform-origin:right center;pointer-events:none;display:flex;align-items:baseline;gap:6px;opacity:0;transition:opacity .35s;font-weight:900;color:#ffe9a8;text-shadow:0 2px 0 #000,0 0 10px #ff8a0088;z-index:30;white-space:nowrap}
 #comboInd b{font-size:34px;color:#fff}#comboInd span{font-size:16px;letter-spacing:.5px}
 #comboInd.show{opacity:1;transition:none}
 #comboInd.pop b{animation:comboPop .35s cubic-bezier(.2,1.6,.4,1)}

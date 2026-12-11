@@ -20,6 +20,24 @@ import { hardTick } from './hard.js';
 import { abilityTick, updAbilities } from './abilities.js';
 import { dgBossTick } from '../dungeon/boss.js';
 
+// ---------- 근접 공격 동작 맞춤 (연출만 · 피해 수치와 주기는 그대로) ----------
+// KayKit 해골 공격 클립의 '내려치는 순간'(클립 초). 피해는 0.85초마다 들어가므로, 그 순간에 정점이 오도록 매번 동작을 다시 틂.
+const HIT_P = .85, SWING = {};
+for (const [n, dur, strike] of [['1H_Melee_Attack_Chop', 1.07, .62], ['2H_Melee_Attack_Chop', 1.63, .82], ['Unarmed_Melee_Attack_Punch_A', 1.47, .50]]) {
+  const spd = Math.max(1.1, Math.min(1.6, dur * .8 / HIT_P)), lead = Math.min(HIT_P * .62, strike / spd); SWING[n] = { strike, spd, lead, t0: Math.max(0, strike - lead * spd) }; }
+function meleeSwing(e, E, dt) {
+  const sw = SWING[E.dig], has = sw && e.m.acts && e.m.acts[E.dig]; if (!has) { play(e.m, E.dig, { speed: 1.2 }); return; }
+  if (G.t - (e.meleeT ?? -9) > .3) { e.swing = 0; e.atkCd = Math.max(e.atkCd || 0, sw.lead); } e.meleeT = G.t; // 새로 붙었을 때: 첫 타도 휘두른 뒤에 들어가게
+  if (!e.swing && e.atkCd - dt <= sw.lead) { const a = play(e.m, E.dig, { speed: sw.spd, force: true, fade: .1 }); if (a && a !== true) a.time = sw.t0; e.swing = 1; }
+  else play(e.m, E.dig, { speed: sw.spd });
+}
+// 바리케이드·지형 부수기: 파편·소리를 내려치는 순간에 (동작 없는 몬스터는 예전 타이머)
+function digStrike(e, E, dt) {
+  const sw = SWING[E.dig], a = sw && e.m.acts && e.m.acts[E.dig];
+  if (a && a !== true && e.m.cur === a) { const t = a.time, hit = (e.digPrev ?? t) < sw.strike && t >= sw.strike; e.digPrev = t; return hit; }
+  e.hitT -= dt; if (e.hitT > 0) return false; e.hitT = E.digDps ? .3 : .55; return true;
+}
+
 function groundY(x, z) { const [c, r] = toTile(x, z); return inGrid(c, r) && tileAt(c, r).t === T.CARVED ? -.46 : 0; }
 function enemyWalk(x, z) { const [c, r] = toTile(x, z); if (!inGrid(c, r)) return false; const t = tileAt(c, r); return !isBlock(t.t) && t.t !== T.BEDROCK && !t.tower && !t.bar; }
 // 겹침 밀어내기. 64마리 이하는 기존과 완전히 같은 O(n²) 순서, 그보다 많으면 공간 해시(셀 2.5 ≥ 최대 반경합 2.08)로 이웃만 검사 (같은 i<j 순서 유지)
@@ -67,7 +85,7 @@ function updEnemies(dt) {
     // 영웅과 근접 전투
     const th = G.heroes.length > 1 ? nearestHero(G.heroes, g.position.x, g.position.z) : hero; // 파티: 가장 가까운 살아있는 영웅 (1명이면 기존 그대로)
     const hd = th && th.dead <= 0 ? Math.hypot(th.g.position.x - g.position.x, th.g.position.z - g.position.z) : 99;
-    if (hd < 1.25 + E.h * .2) { faceTo(g, th.g.position.x, th.g.position.z, dt, 14); play(e.m, E.dig, { speed: 1.2 }); e.atkCd -= dt; if (e.atkCd <= 0) { e.atkCd = .85; heroDamage(E.dps * .85 * (G.spireAtkK ? G.spireAtkK(e) : 1), th); } continue; } /* 🗼 😡 광폭 (탑에서만 G.spireAtkK) */
+    if (hd < 1.25 + E.h * .2) { faceTo(g, th.g.position.x, th.g.position.z, dt, 14); meleeSwing(e, E, dt); e.atkCd -= dt; if (e.atkCd <= 0) { e.atkCd = .85; e.swing = 0; heroDamage(E.dps * .85 * (G.spireAtkK ? G.spireAtkK(e) : 1), th); } continue; } /* 🗼 😡 광폭 (탑에서만 G.spireAtkK) */
     if (G.dungeon) { chase(e, dt, spd); continue; } // 던전 원정: 경로 대신 영웅 추적 (타워·코어 없음)
     if (e.ai !== 'basic') { const r = special(e, dt, slowK); if (r === true) continue; }
     if (e.next && enterCost(tileAt(e.next[0], e.next[1])) === Infinity) e.next = null;
@@ -80,8 +98,8 @@ function updEnemies(dt) {
       const ddx = tx - g.position.x, ddz = tz - g.position.z, d = Math.hypot(ddx, ddz);
       if (d > .75) { const mv = Math.min(d, spd * dt); g.position.x += ddx / d * mv; g.position.z += ddz / d * mv; faceTo(g, tx, tz, dt); play(e.m, E.walk, { speed: spd * E.ws }); }
       else { if (d > .05) { const mv = Math.min(d, spd * dt * .5); g.position.x += ddx / d * mv; g.position.z += ddz / d * mv; } faceTo(g, tileX(nt.c), tileZ(nt.r), dt, 12); play(e.m, E.dig, { speed: 1.15 * slowK + .1 }); e.digging = true;
-        damageTile(nt, (E.digDps || E.dps) * dt); e.hitT -= dt;
-        if (e.hitT <= 0) { e.hitT = E.digDps ? .3 : .55; const hx = (g.position.x + tileX(nt.c)) / 2, hz = (g.position.z + tileZ(nt.r)) / 2;
+        damageTile(nt, (E.digDps || E.dps) * dt);
+        if (digStrike(e, E, dt)) { const hx = (g.position.x + tileX(nt.c)) / 2, hz = (g.position.z + tileZ(nt.r)) / 2;
           if (nt.bar || isBlock(nt.t)) { const cols = nt.bar ? [0xa8703a, 0x6a4422] : BLK[nt.t].deb; debris(hx, .9, hz, E.boss ? 5 : 2, cols, 4); emit(P, hx, .9, hz, 6, nt.t === T.ROCK ? 0xffffff : 0xc8a070, 3, .4, -6, .6); Snd.play(nt.bar || nt.t === T.FOREST ? 'digWood' : nt.t === T.ROCK ? 'dig' : 'digSoft', { pos: g.position, rate: E.boss ? .7 : 1 }); }
           if (E.boss) G.shake = Math.max(G.shake, .15); } }
     } else {
