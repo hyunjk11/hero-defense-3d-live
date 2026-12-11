@@ -14,7 +14,7 @@ import { settleNavigation } from '../account/navigation-save.js';
 import { CLASSES, VISIBLE_HEROES, heroLabel } from '../data/heroes.js';
 import { G } from '../core/state.js';
 import { cam, camera, scene, renderer } from '../render/scene.js';
-import { updateChapterGear } from '../render/chapter-gear.js';
+
 import { altOk, disposeHeroModel, ensureModels, heroAssets, makeHeroModel, modelsReady, play } from '../render/characters.js';
 import { showSelect, choose } from './select.js';
 import * as HG from '../account/hero-growth.js';
@@ -197,7 +197,7 @@ function spawnTownHero() {
   if (!modelsReady(heroAssets(hc))) { ensureModels(heroAssets(hc)).then(() => { if (town && town.visible && Sh.usableHero(Acc.load().hero) === hc && (!th || th.cls !== hc)) spawnTownHero(); }).catch(e => console.warn(e)); return; } // 지연 로딩: 도착하면 교체 (그 사이엔 이전 영웅 유지)
   if (A && !alt && !G.advModelFail) ensureModels(AD.advModels(A)).then(() => { if (town && town.visible && th && th.cls === hc && th.key !== A.model && townAlt(hc, Acc.load()) === A) spawnTownHero(); }).catch(e => { console.warn('adv model', e); G.advModelFail = true; });
   if (th && th.cls === hc && th.key === (alt || CLASSES[hc].model)) { heroRingColor(); return; } // 같은 모델이면 그대로
-  disposeHeroModel(th); th = makeHeroModel(hc, null, alt); th.cls = hc; updateChapterGear(th, E.equippedItems(s, hc)); th.g.position.set(0, 0, 4); th.g.rotation.y = Math.PI; town.add(th.g); play(th, 'Idle'); th.goal = null; heroRingColor();
+  disposeHeroModel(th); th = makeHeroModel(hc, null, alt); th.cls = hc; th.g.position.set(0, 0, 4); th.g.rotation.y = Math.PI; town.add(th.g); play(th, 'Idle'); th.goal = null; heroRingColor();
 }
 export function enterTown() {
   hideAll(); setMobileHeroPicker(false); $('select').classList.add('hidden'); if (!town) buildTown(); town.visible = true; spawnTownHero(); show('town'); G.phase = 'town'; departing = false; blessNear = false; closeBless(); smithNear = false; portalNear = false; labNear = false; shopNear = false; closeShopUI(); closeAdmin(true); closeLab(true); closeSmith(true); closeInv(); closeStats(); closeStageSel(true); dgNear = false; closeDungeon(true);
@@ -216,7 +216,6 @@ export function railBadges(s, cls) {
   return { lab, bless };
 }
 function refreshTown() {
-  if (th && G.screen === "town") updateChapterGear(th, E.equippedItems(Acc.load(), th.cls));
   renderLab();
   if (G.screen !== 'town') return;
   refreshGrowthUI(); const s = HG.viewSave(), A = Acc.A, cls = Sh.usableHero(s.hero), L = s.heroLv[cls];

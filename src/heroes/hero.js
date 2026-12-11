@@ -13,7 +13,7 @@ import { activePacts } from '../core/pacts.js';
 import { load as equipmentSave } from '../account/account.js';
 import { equippedItems } from '../account/equip.js';
 import { setsForItems } from '../account/set-status.js';
-import { updateChapterGear } from '../render/chapter-gear.js';
+// 장비 외형(몸에 붙는 부품)은 표시하지 않음 (2026-12-11 요청) — 능력치·세트 효과는 그대로. 그리는 코드는 render/chapter-gear.js 에 남아 있음
 import { Snd } from '../audio/audio.js';
 import * as THREE from 'three';
 import { $, rand } from '../core/util.js';
@@ -64,7 +64,7 @@ function spawnHero(cls, L = null, party = false) {
   const awakened=C.level===50&&Number.isInteger(level)&&level>=0&&level<=50&&awakeningSupported(cls,C.adv);
   if(awakened){const mods=awakeningMods(level);C={...C,dmg:C.dmg*mods.dmg,hp:Math.round(C.hp*mods.hp)};}
   const equippedGear = G.perm ? G.heroGear || equippedItems(equipmentSave(), cls) : [];
-  const ch = makeHeroModel(cls, null, C.adv && C.adv.model); ch.g.position.set(tileX(CORE[0] - 1), 0, tileZ(CORE[1])); ch.g.rotation.y = -Math.PI / 2; scene.add(ch.g); if (G.perm) updateChapterGear(ch, equippedGear);
+  const ch = makeHeroModel(cls, null, C.adv && C.adv.model); ch.g.position.set(tileX(CORE[0] - 1), 0, tileZ(CORE[1])); ch.g.rotation.y = -Math.PI / 2; scene.add(ch.g);
   const prevCtl = G.hero; hero = G.hero = G.curHero = { adv: C.adv || null, advHits: 0, advStunCd: 0, warpT: 0, warpCd: 0, stuckT: 0, stuckD: 1e9, unstuckN: 0, cls, C, eq: q, ch, g: ch.g, hp: C.hp, max: C.hp, cd: 0, skillCd: 0, atkT: 0, path: [], dead: 0, spinT: 0, flash: 0, face: -Math.PI / 2 };
   if(awakened){hero.awakeningLevel=level;hero.awakeningUseE=G.awakeningUseE!==false;hero.awakeningAura=addAwakeningAura(ch.g,C.adv.k);updateAwakeningAura(hero,G);prepareAwakenForm(hero);}
   hero.equippedSets = setsForItems(equippedGear, cls);
