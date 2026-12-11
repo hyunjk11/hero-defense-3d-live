@@ -8,6 +8,9 @@ const $ = id => document.getElementById(id);
 const current = () => Acc.A.user?.id + ':' + Acc.sessionId();
 let hero, owner, target, previous, pending = null, message = '';
 const num = n => n.toLocaleString('ko-KR');
+const costText = q => [q.xp&&num(q.xp)+' XP',q.souls&&'영혼석 '+num(q.souls),q.steel&&'강철 '+num(q.steel),q.crystal&&'마력석 '+num(q.crystal)].filter(Boolean).join(' · ');
+const setTarget = n => { target = n; const i = $('awTarget'); if (i) i.value = n; };
+function affordable(g,save,h,level) { let n = level; while (n < AWAKENING_MAX && awakeningQuote(g,save,h,n+1).ok) n++; return n; }
 const town = () => G.screen === 'town' && !$('statPanel')?.classList.contains('hidden');
 
 async function apply(level) {
@@ -54,19 +57,25 @@ export function renderAwakening(selected,save) {
   const lockText = !locked ? '' : unlock.reason === 'unsupported' ? '전직을 마치면 각성할 수 있어요.'
     : unlock.reason === 'base_level' ? '영웅 Lv.50 에 각성할 수 있어요.'
     : unlock.reason === 'permanent' ? '영구 강화 공격·체력 Lv.15 가 필요해요.' : '아직 각성할 수 없어요.';
-  if (selected !== hero || current() !== owner || previous !== level) {
-    hero = selected; owner = current(); target = Math.min(AWAKENING_MAX,(level ?? -1) + 1); previous = level; message = '';
-  }
   if (!host.firstElementChild) {
     host.innerHTML = `<div class="awHeading"><strong id="awTitle"></strong><button type="button" id="awSkill" class="gbtn" aria-label="각성 스킬"></button></div>
       <p id="awBonus"></p><button type="button" id="awUnlock" class="gbtn main">각성</button>
-      <div id="awTrain"><div class="awChoices"><button type="button" id="awOne" class="gbtn">+1</button><button type="button" id="awFive" class="gbtn">+5</button><button type="button" id="awConfirm" class="gbtn main"></button></div><p id="awCost"></p></div><p id="awMessage" role="status"></p>`;
+      <div id="awTrain"><div class="xpChoices" role="group" aria-label="각성 레벨 상승 선택"><button type="button" id="awOne">+1 레벨</button><button type="button" id="awFive">+5 레벨</button><button type="button" id="awMax">가능한 최대</button></div>
+      <div class="xpTargetRow"><label for="awTarget">목표 각성 레벨</label><input id="awTarget" type="number" min="1" max="${AWAKENING_MAX}" step="1" inputmode="numeric"><span id="awNext"></span></div>
+      <div id="awPreview"></div><div class="xpActions"><button type="button" id="awConfirm" class="gbtn main"></button><button type="button" id="awCancel" class="gbtn">선택 취소</button></div></div><p id="awMessage" role="status"></p>`;
     $('awUnlock').onclick = () => void apply(0);
     $('awConfirm').onclick = () => void apply(target);
-    for (const [id,n] of [['awOne',1],['awFive',5]]) $(id).onclick = () => {
-      target = Math.min(AWAKENING_MAX,previous+n); message = ''; renderAwakening(hero,Acc.load());
+    // 각성 전 레벨업과 같은 조작: +1 / +5 / 가능한 최대 / 목표 레벨 직접 입력 / 선택 취소
+    for (const [id,n] of [['awOne',1],['awFive',5],['awMax',null]]) $(id).onclick = () => {
+      const s = Acc.load();
+      setTarget(n === null ? affordable(HG.HG.growth,s,hero,previous) : Math.min(AWAKENING_MAX,previous+n)); message = ''; renderAwakening(hero,s);
     };
+    $('awTarget').oninput = () => { target = Number($('awTarget').value); message = ''; renderAwakening(hero,Acc.load()); };
+    $('awCancel').onclick = () => { setTarget(Math.min(AWAKENING_MAX,previous+1)); message = '선택을 취소했습니다. 재화를 사용하지 않았습니다.'; renderAwakening(hero,Acc.load()); };
     $('awSkill').onclick = () => void toggleSkill();
+  }
+  if (selected !== hero || current() !== owner || previous !== level) {
+    hero = selected; owner = current(); previous = level; message = ''; setTarget(Math.min(AWAKENING_MAX,(level ?? -1) + 1));
   }
   host.classList.remove('hidden');
   const busy = pending?.owner === current() || !!Acc.serverSaveState();
@@ -74,11 +83,9 @@ export function renderAwakening(selected,save) {
   const skill = HG.awakeningSkill(hero);
   $('awTitle').textContent = level === null ? (locked ? '각성 · 잠김' : '각성') : `각성 Lv.${level}`;
   const stats = awakeningMods(level);
-  const next = level !== null && level < AWAKENING_MAX ? awakeningMods(target) : null;
   $('awBonus').textContent = locked ? lockText
     : level === null ? `각성하면 E 스킬이 「${awakeningSkillName(hero,branch)}」(으)로 강화되고, 각성 레벨마다 공격 +0.6% · 체력 +0.4%`
-    : `공격 +${num(Math.round((stats.dmg-1)*1000)/10)}% · 체력 +${num(Math.round((stats.hp-1)*1000)/10)}%`
-      + (next ? ` → Lv.${target}: 공격 +${num(Math.round((next.dmg-1)*1000)/10)}% · 체력 +${num(Math.round((next.hp-1)*1000)/10)}%` : '');
+    : `공격 +${num(Math.round((stats.dmg-1)*1000)/10)}% · 체력 +${num(Math.round((stats.hp-1)*1000)/10)}%`;
   $('awSkill').classList.toggle('hidden',level === null);
   $('awSkill').textContent = skill ? awakeningSkillName(hero,branch) || '각성 스킬' : '기본 스킬';
   $('awSkill').setAttribute('aria-pressed',String(skill));
@@ -88,18 +95,19 @@ export function renderAwakening(selected,save) {
   $('awTrain').classList.toggle('hidden',level === null || level >= AWAKENING_MAX);
   $('awMessage').textContent = busy ? HG.HG.message || '저장 확인 중…' : message;
   if (level === null || level >= AWAKENING_MAX) return;
-  const q = awakeningQuote(g,save,hero,target);
-  $('awOne').disabled = $('awFive').disabled = disabled;
-  $('awOne').setAttribute('aria-pressed',String(target===level+1));
-  $('awFive').setAttribute('aria-pressed',String(target===level+5));
+  const q = awakeningQuote(g,save,hero,target), valid = q.reason === null || q.reason === 'poor';
+  const maxTarget = affordable(g,save,hero,level), one = awakeningQuote(g,save,hero,level+1);
+  $('awTarget').min = level+1; $('awTarget').disabled = disabled;
+  $('awOne').disabled = $('awFive').disabled = $('awCancel').disabled = disabled;
+  $('awMax').disabled = disabled || maxTarget <= level;
+  $('awNext').textContent = '다음 레벨 ' + costText(one);
+  // 무엇이 모자라 버튼이 꺼졌는지 미리보기에서 바로 알려 줌
+  const short = [[q.xp,g.balance||0,'XP'],[q.souls,save.souls||0,'영혼석'],[q.steel,save.mat?.steel||0,'강철'],[q.crystal,save.mat?.crystal||0,'마력석']]
+    .filter(([need,have]) => need > have).map(([need,have,name]) => `${name} ${num(need-have)}`);
+  const next = awakeningMods(target), pct = x => num(Math.round((x-1)*1000)/10) + '%';
+  $('awPreview').innerHTML = !valid ? `<p class="xpError">현재보다 높은 정수 레벨을 선택해 주세요. (최대 ${AWAKENING_MAX})</p>` :
+    `<div class="xpCost"><b>각성 Lv.${level} → Lv.${target}</b><span>필요 <strong>${costText(q)}</strong></span>${short.length?`<span class="xpError">부족 ${short.join(' · ')}</span>`:''}</div>
+    <div class="xpDeltas">${[['공격력',stats.dmg,next.dmg],['체력',stats.hp,next.hp]].map(([n,a,b])=>`<div><span>${n}</span><b>+${pct(a)} → <em>+${pct(b)}</em></b></div>`).join('')}</div>`;
   $('awConfirm').disabled = disabled || !q.ok;
-  $('awConfirm').textContent = `Lv.${target} 올리기`;
-  $('awCost').textContent = [q.xp&&num(q.xp)+' XP',q.souls&&'영혼석 '+num(q.souls),q.steel&&'강철 '+num(q.steel),q.crystal&&'마력석 '+num(q.crystal)].filter(Boolean).join(' · ');
-  $('awCost').classList.toggle('xpError',q.reason === 'poor');
-  // 무엇이 모자라 버튼이 꺼졌는지 알려 줌
-  if (!busy && !message && q.reason === 'poor') {
-    const short = [[q.xp,g.balance||0,'XP'],[q.souls,save.souls||0,'영혼석'],[q.steel,save.mat?.steel||0,'강철'],[q.crystal,save.mat?.crystal||0,'마력석']]
-      .filter(([need,have]) => need > have).map(([need,have,name]) => `${name} ${num(need-have)}`);
-    $('awMessage').textContent = short.length ? '부족: ' + short.join(' · ') : '';
-  }
+  $('awConfirm').textContent = busy ? '처리 확인 중…' : valid ? `각성 ${target-level}레벨 올리기 (Lv.${target})` : '각성 레벨 올리기';
 }
