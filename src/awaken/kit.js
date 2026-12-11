@@ -91,13 +91,41 @@ export async function makeActor(model, height, prop = null, opts = {}) {
     return (peaks[key] = bt);
   };
   const idleClip = clips.Idle || Object.values(clips)[0];
-  const actions = new Map(); let cur = null;
-  const action = name => { if (!actions.has(name)) actions.set(name, mixer.clipAction(clips[name])); return actions.get(name); };
+  // 걸으면서 공격: 동작을 '다리(골반 포함)'와 '상체'로 나눠, 이동 중 공격·필살은 상체만 재생하고 다리는 걷기를 계속함 (미끄러지듯 끌려가지 않게)
+  const LEG = /^(Hips|(Left|Right)(UpLeg|Leg|Foot|Toe))/, boneOf = t => t.name.split('.').slice(-2)[0];
+  // 골반 회전은 상체 쪽에 둠 (회전베기·내려찍기처럼 몸통을 돌리는 동작이 걷는 중에도 살아 있게) · 골반 높이(걸음 출렁임)는 다리 쪽
+  const hipRot = t => /(^|\.)Hips\.quaternion$/.test(t.name), isLeg = t => LEG.test(boneOf(t)) && !hipRot(t);
+  const legClip = clips.Walk ? new THREE.AnimationClip('Walk@legs', clips.Walk.duration, clips.Walk.tracks.filter(isLeg)) : null, upClips = {};
+  const clipOf = name => name === 'Walk@legs' ? legClip : name.endsWith('@up') ? (upClips[name] ||= new THREE.AnimationClip(name, clips[name.slice(0, -3)].duration, clips[name.slice(0, -3)].tracks.filter(t => !isLeg(t)))) : clips[name];
+  const actions = new Map(); let cur = null, curName = '', curOnce = false, curUp = false, legsOn = false, legW = 0, walkRate = 1;
+  const action = name => { if (!actions.has(name)) actions.set(name, mixer.clipAction(clipOf(name))); return actions.get(name); };
+  const legAct = legClip ? action('Walk@legs') : null;
   const play = (name, { loop = false, fade = .2, speed = 1 } = {}) => {
-    if (!clips[name]) return null; const a = action(name);
-    a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce); a.clampWhenFinished = !loop; a.timeScale = speed; a.play();
-    if (cur && cur !== a) cur.crossFadeTo(a, fade, false); cur = a; return a;
+    if (!clips[name]) return null;
+    const up = !loop && legsOn && !!legClip && name !== 'Walk', a = action(up ? name + '@up' : name);
+    a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce); a.clampWhenFinished = !loop; a.timeScale = name === 'Walk' ? walkRate : speed; a.play();
+    if (name === 'Walk' && legAct && legW > .05) a.time = legAct.time % clips.Walk.duration; // 다리 걸음이 끊기지 않게 이어 받음
+    if (cur && cur !== a) cur.crossFadeTo(a, fade, false); cur = a; curName = name; curOnce = !loop; curUp = up; return a;
   };
+  // 이동 여부: 한 번짜리 동작(공격·필살) 도중에 바뀌면 같은 시점의 전신 ↔ 상체 판으로 갈아탐
+  const setLegs = on => {
+    on = !!on && !!legClip; if (on === legsOn) return; legsOn = on;
+    if (!curOnce || !cur || curName === 'Walk' || curUp === on) return;
+    const b = action(on ? curName + '@up' : curName), t = cur.time;
+    b.reset(); b.setLoop(THREE.LoopOnce); b.clampWhenFinished = true; b.timeScale = cur.timeScale; b.play(); b.time = Math.min(t, b.getClip().duration - 1e-3);
+    cur.crossFadeTo(b, .15, false); cur = b; curUp = on;
+  };
+  // 걷기 빠르기를 실제 이동 속도에 맞춤 (발이 바닥에서 미끄러지는 정도를 줄임)
+  const setWalkRate = r => { walkRate = r; if (legAct) legAct.timeScale = r; if (curName === 'Walk' && cur) cur.timeScale = r; };
+  const tickLegs = dt => {
+    if (!legAct) return; const want = legsOn && curUp ? 1 : 0; legW += (want - legW) * Math.min(1, dt * 12);
+    if (legW > .01) { if (!legAct.isRunning()) { legAct.reset(); legAct.timeScale = walkRate; legAct.play(); } legAct.setEffectiveWeight(legW); } else if (legAct.isRunning()) legAct.stop();
+  };
+  // 걷기 한 바퀴에 나아가는 거리 (모델 높이 단위 기준) — 발이 앞뒤로 움직이는 폭의 두 배
+  let stride = 0;
+  if (clips.Walk && (bones.LeftFoot || bones.RightFoot)) { const m = new THREE.AnimationMixer(hero.root), ac = m.clipAction(clips.Walk), ft = bones.LeftFoot || bones.RightFoot; ac.play(); let lo = 1e9, hi = -1e9;
+    for (let t = 0; t < clips.Walk.duration; t += 1 / 30) { ac.time = t; m.update(0); holder.updateMatrixWorld(true); const z = holder.worldToLocal(ft.getWorldPosition(V())).z; lo = Math.min(lo, z); hi = Math.max(hi, z); }
+    ac.stop(); m.uncacheRoot(hero.root); stride = Math.max(0, hi - lo) * 2; }
   const idle = (fade = .3) => { if (cur !== action(idleClip.name) || !cur.isRunning()) play(idleClip.name, { loop: true, fade }); };
   action(idleClip.name).play(); mixer.update(0); holder.updateMatrixWorld(true); cur = action(idleClip.name);
   // 장비: 위치는 모델 공간(앞 +Z, 높이 = 키 단위), dir = 장비 +Z 축, up = 장비 +Y 쪽
@@ -114,7 +142,7 @@ export async function makeActor(model, height, prop = null, opts = {}) {
     arm.quaternion.slerp(parW.multiply(turn.multiply(armW)), w); arm.updateMatrixWorld(true);
   };
   const wp = (o, v = V()) => o.getWorldPosition(v);
-  return { hero, holder, mixer, clips, bones, play, idle, add, restDir, aim, peak: sample, wp, has: n => !!clips[n], dur: n => clips[n]?.duration || 1, update: dt => mixer.update(dt), isPlaying: () => cur?.isRunning() };
+  return { hero, holder, mixer, clips, bones, play, idle, add, restDir, aim, peak: sample, wp, has: n => !!clips[n], dur: n => clips[n]?.duration || 1, update: dt => { tickLegs(dt); mixer.update(dt); }, isPlaying: () => cur?.isRunning(), setLegs, setWalkRate, stride, walkDur: clips.Walk?.duration || 1, get clipName() { return curName + (curUp ? '@up' : ''); }, get legW() { return legW; } };
 }
 
 // 동작 진행기: { dur, ev: [[t, fn]], tick(t, dt) }

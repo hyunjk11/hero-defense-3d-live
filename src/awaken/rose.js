@@ -154,14 +154,17 @@ export async function buildRose(variant, fx) {
   // ---------- 애니메이션 ----------
   const { mixer, clips } = hero, A = {};
   const act = (c, loop = true) => { const a = mixer.clipAction(c); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce); a.clampWhenFinished = !loop; return a; };
-  A.idle = act(clips.Idle); A.shoot = act(clips.Shoot, false); A.charged = act(duel ? clips.SpinJump : clips.Charge, false); A.flourish = act(clips.Victory, false);
+  A.idle = act(clips.Idle); A.shoot = act(clips.Shoot, false); A.charged = act(duel ? clips.SpinJump : clips.Charge, false); A.flourish = act(clips.Victory, false); A.walk = clips.Walk ? act(clips.Walk) : null; if (A.walk) A.walk.timeScale = 1.8; // 영웅 이동 속도에 맞춘 빠른 걸음
   let cur = A.idle; cur.play();
   const to = (a, f = .18) => { if (a === cur) { a.reset().play(); return; } a.reset().play(); cur.crossFadeTo(a, f, false); cur = a; };
 
   const wp = (o, v = new THREE.Vector3()) => o.getWorldPosition(v);
   const fwd = () => new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion);
   const ahead = (d, y = 1.2) => wp(root).add(fwd().multiplyScalar(d)).setY(y + fx.y0);
-  let state = null, time = 0, lit = 1, hover = 0, transform = null;
+  let state = null, time = 0, lit = 1, hover = 0, transform = null, moving = false;
+  const canWalk = () => !!A.walk && moving;
+  const base = () => canWalk() ? A.walk : A.idle;
+  function move(on) { moving = !!on; if (canWalk()) { if (cur !== A.walk) to(A.walk, .2); } else if (cur === A.walk) to(state?.name === 'special' ? A.charged : A.idle, .25); }
   const fireBolt = (from, to, col) => fx.bolt(from, to, col, { onHit: p => { fx.sparks(p, col, { n: 10, speed: 4, up: 2, dur: .4, size: .15 }); fx.disc(p.clone().setY(0), col, { r: .7, dur: .25 }); } });
 
   const hooks = {}; // 게임 변신이 발사 소리를 붙임 (render/awaken-form.js)
@@ -170,8 +173,8 @@ export async function buildRose(variant, fx) {
       if (duel) state = { name, t: 0, dur: 1.4, next: 0, k: 0 };
       else state = { name, t: 0, dur: 1.5, fired: false };
     } else if (name === 'special') {
-      if (duel) { to(A.charged); state = { name, t: 0, dur: Math.min(3.2, clips.SpinJump.duration + .1), next: 0, k: 0 }; }
-      else { to(A.charged); state = { name, t: 0, dur: 3.6, fired: false }; }
+      if (duel) { if (!moving) to(A.charged); state = { name, t: 0, dur: Math.min(3.2, clips.SpinJump.duration + .1), next: 0, k: 0 }; }
+      else { if (!moving) to(A.charged); state = { name, t: 0, dur: 3.6, fired: false }; }
     }
     return state; // 게임 변신(render/awaken-form.js)이 시작 여부를 봄
   }
@@ -216,11 +219,11 @@ export async function buildRose(variant, fx) {
     const elbow = sh.clone().add(new THREE.Vector3(0, -1, 0).addScaledVector(f, .3).addScaledVector(out, .3).normalize().multiplyScalar(up));
     pointBone(arm, fore, elbow, w);
     const e = fore.getWorldPosition(new THREE.Vector3());
-    pointBone(fore, hand, e.clone().addScaledVector(f, 8).addScaledVector(out, .4).add(new THREE.Vector3(0, .1, 0)), w);
+    pointBone(fore, hand, e.clone().addScaledVector(f, 8).addScaledVector(out, .4).add(new THREE.Vector3(0, .1 + rk[side] * 2.6, 0)), w);
   }
-  let aimW = 0;
+  let aimW = 0; const rk = { Left: 0, Right: 0 };
   function update(dt) {
-    time += dt; mixer.update(dt);
+    time += dt; mixer.update(dt); rk.Left *= Math.pow(.0008, dt); rk.Right *= Math.pow(.0008, dt);
     // 결투가: 허리춤 사격 · 저격수: 총이 어깨에 있으니 팔은 들지 않음
     const wantAim = duel && state && (state.name === 'attack' || (state.name === 'special' && state.t > .25 && state.t < state.dur - .5)) ? 1 : 0;
     aimW += (wantAim - aimW) * Math.min(1, dt * 12);
@@ -232,13 +235,13 @@ export async function buildRose(variant, fx) {
     }
     const p = wp(root);
     // 공중 부양 (필살기)
-    const hv = state?.name === 'special' && !duel ? Math.sin(Math.PI * seg(state.t, 0, state.dur)) * .5 : 0;
+    const hv = state?.name === 'special' && !duel && !moving ? Math.sin(Math.PI * seg(state.t, 0, state.dur)) * .5 : 0;
     hover += (hv - hover) * Math.min(1, dt * 6); hero.holder.position.y = hover + Math.sin(time * 2) * .015;
     if (state) {
       state.t += dt; const t = state.t;
       if (state.name === 'attack' && duel) {
         state.next -= dt;
-        if (state.next <= 0 && t < 1.25) { state.next = .1; if (state.k % 2 === 0) hooks.shot?.(false); const m = muzzles[state.k++ % 2]; const from = wp(m); const tgt = ahead(9 + Math.random() * 3, .6 + Math.random() * 1.2); tgt.x += (Math.random() - .5) * 2.2; fireBolt(from, tgt, state.k % 2 ? P.main : P.sub); }
+        if (state.next <= 0 && t < 1.25) { state.next = .1; if (state.k % 2 === 0) hooks.shot?.(false); rk[state.k % 2 ? 'Left' : 'Right'] = 1; const m = muzzles[state.k++ % 2]; const from = wp(m); const tgt = ahead(9 + Math.random() * 3, .6 + Math.random() * 1.2); tgt.x += (Math.random() - .5) * 2.2; fireBolt(from, tgt, state.k % 2 ? P.main : P.sub); }
         if (Math.floor(t * 4) !== Math.floor((t - dt) * 4) && t < 1.2) for (const d of drones) fx.beam(wp(d.g), ahead(10, .5).add(new THREE.Vector3((Math.random() - .5) * 3, 0, 0)), P.sub, { w: .03, dur: .15 });
       } else if (state.name === 'special' && duel) {
         state.next -= dt;
@@ -260,10 +263,10 @@ export async function buildRose(variant, fx) {
         }
         if (state.fired && t < 2.8) hero.holder.position.z = -.25 * (1 - seg(t, 1.75, 2.8));
       }
-      if (t >= state.dur) { if (state.name !== 'attack' || duel) to(A.idle, .3); state = null; }
+      if (t >= state.dur) { state = null; if (cur !== base()) to(base(), .3); }
     }
     hero.holder.position.z *= Math.pow(.02, dt);
-    if (!state && cur !== A.idle && !transform && !cur.isRunning()) to(A.idle, .3);
+    if (!state && cur !== A.idle && cur !== A.walk && !transform && !cur.isRunning()) to(base(), .3);
     // 변신: 스캔 고리가 지나가는 높이부터 장비가 생김
     if (transform) {
       transform.t += dt; const tt = transform.t;
@@ -271,7 +274,7 @@ export async function buildRose(variant, fx) {
       for (const d of drones) d.g.visible = tt > 1.6;
       lit = easeOut(seg(tt, 1.4, 2.1));
       if (tt > 2.1 && !transform.boom) { transform.boom = true; for (const g of gear) g.g.scale.setScalar(1); fx.flash('#ffe0f4', .55, .4); fx.ring(p, P.main, { r1: 5, dur: .6 }); fx.pillar(p, P.main, { r: 1.2, h: 8, dur: .7, op: .6 }); fx.shake(.4); }
-      if (tt > 2.6) { transform = null; to(A.idle, .4); }
+      if (tt > 2.6) { transform = null; if (cur !== base()) to(base(), .4); }
     }
     // 날개 · 드론 · 빛
     const spread = state?.name === 'special' ? .25 : .06 * Math.sin(time * 2.2);
@@ -311,5 +314,5 @@ export async function buildRose(variant, fx) {
     aura.rotation.z += dt * .6; aura.material.opacity = .7 * lit; auraDisc.material.opacity = (.18 + .06 * Math.sin(time * 4)) * lit;
     for (const m of muzzles) m.children.forEach(c => { if (c.material) c.material.opacity = (state ? .9 : .45) * lit; });
   }
-  return { root, update, play, hooks, dbg: { W, muzzles, hero }, move() {}, assemble: startTransform, height: 2.4, center: 1.2, name: duel ? '트윈 블래스터' : '네온 레일건', color: P.main, busy: () => !!(state || transform) };
+  return { root, update, play, hooks, dbg: { W, muzzles, hero, get clip() { return cur.getClip().name; } }, move, assemble: startTransform, height: 2.4, center: 1.2, name: duel ? '트윈 블래스터' : '네온 레일건', color: P.main, busy: () => !!(state || transform) };
 }

@@ -111,7 +111,8 @@ export function updateAwakenForms(dt) {
       if (st.snd) { const s = st.snd; s.el += dt; if (!s.swung && s.el >= s.sw) { s.swung = true; formSwingNow(st); } while (s.hits.length && s.el >= s.hits[0]) { s.hits.shift(); formImpact(st); } if (!s.hits.length) st.snd = null; }
       st.prevCd = h.cd || 0;
       const moved = st.last.distanceToSquared(h.g.position) > 1e-6; st.last.copy(h.g.position);
-      st.f.move(moved && !st.f.busy());
+      st.mvT = moved ? .12 : (st.mvT || 0) - dt; // 길찾기 중 한두 프레임 멈춤에 걷기가 끊기지 않게
+      st.f.move(st.mvT > 0);
       st.f.update(dt);
     }
     st.fx?.update(dt);

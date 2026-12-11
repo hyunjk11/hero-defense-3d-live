@@ -402,11 +402,11 @@ export const SPEC = {
         const from = c.bone(0, 'LeftHand'), to = c.ahead(13, 1);
         fx.bolt(from, to, P.main, { w: .07, len: 2, speed: 60, onHit: p => { flashHit(fx, p, P.main, 1); feathers(fx, p, P.main, { n: 8, r: 2, dur: .9 }); } }); fx.beam(from, to, P.main, { w: .05, dur: .2 });
         fx.ring(from, P.main, { r1: 1, dur: .3, y: from.y }); fx.shake(.2);
-      }, { speed: 1.3, cut: .45 });
+      }, { speed: 1.5, a: .18, b: .32, cut: .45 });
     },
     special(c) {
       const { fx, P } = c, tgt = c.ahead(6.5);
-      const s = strike(c, 0, 'Shot2', 'RightHand', () => {
+      const s = strike(c, 0, 'Shot', 'RightHand', () => {
         const from = c.bone(0, 'LeftHand');
         // 빛의 매가 솟아올라 내리꽂힘
         const hawk = new THREE.Group();
@@ -421,7 +421,7 @@ export const SPEC = {
           feathers(fx, p2.clone().setY(p2.y + 1.5), P.main, { n: 50, r: 6, dur: 2.2 });
           for (let i = 0; i < 7; i++) wait(() => { const q = p2.clone().add(V(rnd(-4, 4), 0, rnd(-4, 4))); fx.beam(q.clone().setY(18), q, i % 2 ? P.sub : P.main, { w: .16, dur: .4, core: .3 }); flashHit(fx, q, P.main, .9); }, 200 + i * 90);
         });
-      }, { tail: 1.8 });
+      }, { speed: .8, a: .18, b: .32, tail: 1.8 });
       s.ev.push([.05, () => { fx.converge(() => c.bone(0, 'LeftHand'), P.main, { n: 70, r: 3, dur: s.hit }); magicCircle(fx, c.at(), P.main, { r: 2.2, dur: s.hit + .4 }); feathers(fx, c.at(0, 1, 0), P.main, { n: 18, r: 1.5 }); }]);
       return s;
     },
@@ -439,11 +439,11 @@ export const SPEC = {
     update(c, dt, st) { const W = c.W, t = c.time; W.glow.material.opacity = .4 + .2 * Math.sin(t * 4) + (st ? .35 : 0); W.ribbons.forEach((r, i) => { r.position.y = .5 + i * .45 + Math.sin(t * 1.5 + i) * .1; r.rotation.set(Math.PI / 2 + Math.sin(t + i) * .25, Math.cos(t * .8 + i) * .2, t * (st ? 7 : 2) * (i % 2 ? -1 : 1)); }); },
     attack(c) {
       const { fx, P } = c;
-      return strike(c, 0, 'Shot2', 'RightHand', () => {
+      return strike(c, 0, 'Shot', 'RightHand', () => {
         const from = c.bone(0, 'LeftHand');
         for (let i = 0; i < 3; i++) { const to = c.ahead(12, 1, (i - 1) * 2.4); fx.bolt(from, to, i === 1 ? 0xffffff : P.main, { w: .06, len: 1.6, speed: 55, onHit: p => { flashHit(fx, p, P.main, .8); tornado(fx, p, p, P.main, { h: 2.2, dur: .7, r: .5 }); } }); }
         fx.ring(from, P.main, { r1: 1.4, dur: .35, y: from.y }); fx.shake(.2);
-      }, { speed: 1.3, cut: .45 });
+      }, { speed: 1.9, a: .18, b: .32, cut: .4 });
     },
     special(c) {
       const { fx, P } = c;
@@ -454,7 +454,7 @@ export const SPEC = {
         wait(() => tornado(fx, c.ahead(1.5, 0, 2.5), c.ahead(11, 0, 4), P.main, { h: 6, dur: 2.2, r: 1.1 }), 300);
         const from = c.bone(0, 'LeftHand');
         for (let i = 0; i < 14; i++) wait(() => { const an = i * .9; fx.bolt(from, c.ahead(13, 1 + Math.sin(an) * 1.5, Math.cos(an) * 3), i % 2 ? P.main : 0xffffff, { w: .05, len: 1.4, speed: 50, onHit: p => fx.sparks(p, P.main, { n: 12, speed: 4, dur: .5 }) }); }, i * 60);
-      }, { tail: 2.2 });
+      }, { a: .18, b: .32, tail: 2.2 });
       s.ev.push([.05, () => { fx.converge(() => c.bone(0, 'LeftHand'), P.main, { n: 70, r: 3, dur: s.hit }); tornado(fx, c.at(), c.at(), P.main, { h: 3.5, dur: s.hit + .2, r: .9 }); }]);
       return s;
     },
@@ -482,23 +482,26 @@ export async function buildForm(id, fx) {
   };
   D.gear?.(c);
   let transform = null;
-  let walking = false;
-  // 게임 안 이동: 동작 중이 아니면 걷기 ↔ 대기
+  let walking = false, moving = false;
+  // 게임 안 이동: 동작 중이 아니면 걷기 ↔ 대기 · 공격·필살 동작 중이면 상체는 동작, 다리는 걷기 (kit.js setLegs)
   function move(on) {
-    if (run.busy || transform) { walking = false; return; }
-    if (on === walking) return; walking = on;
+    moving = !!on;
+    for (const a of A) if (!a.spec.follow) a.setLegs(moving && run.busy);
+    if (run.busy) { walking = false; return; }
+    if (moving === walking) return; walking = moving;
     for (const a of A) { if (a.spec.follow) continue; if (on && a.has('Walk')) a.play('Walk', { loop: true, fade: .2 }); else a.idle(.25); }
   }
   function play(name) {
     if (run.busy || transform) return;
     walking = false;
-    const act = D[name]?.(c); if (!act) return;
+    for (const a of A) if (!a.spec.follow) a.setLegs(moving); // 걷는 중에 시작한 동작은 처음부터 상체만
+    const act = D[name]?.(c); if (!act) { for (const a of A) a.setLegs(false); return; }
     const done = act.done;
-    run.start({ ...act, done: () => { done?.(); for (const a of A) a.idle(.35); } });
+    run.start({ ...act, done: () => { done?.(); for (const a of A) { a.setLegs(false); if (moving && !a.spec.follow && a.has('Walk')) a.play('Walk', { loop: true, fade: .25 }); else a.idle(.35); } walking = moving; } });
     return act;
   }
   function assemble() {
-    run.stop(); for (const a of A) a.idle(0);
+    run.stop(); walking = false; for (const a of A) { a.setLegs(false); a.idle(0); }
     for (const a of A) if (a.spec.follow) { a.fw = null; a.yawW = null; a.walking = false; a.holder.position.set(...a.spec.pos); a.holder.rotation.y = a.spec.rot || 0; } // 변신 때마다 서윤 옆에서 시작
     root.updateMatrixWorld(true);
     for (const a of A) { a.holder.visible = false; wait(() => { a.holder.visible = true; const b = a.holder.getWorldPosition(V()); reveal([a.holder], fx, D.color, { h: a.spec.h * 1.05, dur: .9 + a.spec.h * .15, base: b }); magicCircle(fx, b, D.color, { r: a.spec.h * .45 + .6, dur: 2.2 }); fx.pillar(b, D.color, { r: a.spec.h * .12 + .2, h: a.spec.h * 3, dur: 1.2, op: .22 }); }, (a.spec.delay || 0) * 1000); }
@@ -518,9 +521,9 @@ export async function buildForm(id, fx) {
       a.fw.y = lead.y;
       _d.subVectors(want, a.fw).setY(0); const dist = _d.length();
       if (dist > 14 * s) a.fw.copy(want); // 순간이동 등으로 너무 멀어지면 바로 옆으로
-      const go = !transform && dist > .35 * s && (!run.busy || dist > 6 * s);
+      const go = (a.spec.float || !transform) && dist > (a.spec.float ? .12 : .35) * s && (a.spec.float || !run.busy || dist > 6 * s); // 떠 있는 배우는 공격 중에도 계속 따라옴
       if (go) {
-        const step = Math.min(dist, (a.spec.float ? Math.max(.8, dist * 2.4) : Math.max(2.2, dist * 2.2)) * s * dt); a.fw.addScaledVector(_d.normalize(), step);
+        const step = Math.min(dist, (a.spec.float ? Math.max(.8, dist * 5.5) : Math.max(2.2, dist * 2.2)) * s * dt); a.fw.addScaledVector(_d.normalize(), step);
         a.moveYaw = Math.atan2(_d.x, _d.z);
         if (!a.spec.float && !a.walking && !run.busy && a.has('Walk')) { a.walking = true; a.play('Walk', { loop: true, fade: .2 }); }
       } else if (a.walking) { a.walking = false; if (!run.busy) a.idle(.3); }
@@ -533,8 +536,12 @@ export async function buildForm(id, fx) {
       a.holder.position.copy(root.worldToLocal(a.fw.clone())); a.holder.rotation.y = a.yawW - yaw;
     }
   }
+  const _lp = V(); let spd = 0, hadLp = false;
   function update(dt) {
     time += dt;
+    // 실제 이동 속도 → 걷기 빠르기 (1~2.1배)
+    { const p = root.position; if (hadLp && dt > 0) { const v = Math.hypot(p.x - _lp.x, p.z - _lp.z) / dt; spd += (Math.min(v, 12) - spd) * Math.min(1, dt * 8); } _lp.copy(p); hadLp = true;
+      for (const a of A) if (!a.spec.follow && a.stride > .05) a.setWalkRate(Math.max(1, Math.min(2.1, spd / (a.stride * root.scale.x / a.walkDur)))); }
     for (const a of A) a.update(dt);
     run.update(dt);
     follow(dt);
@@ -542,5 +549,5 @@ export async function buildForm(id, fx) {
     root.updateMatrixWorld(true);
     D.update?.(c, dt, run.cur);
   }
-  return { root, hooks, update, play, move, assemble, midX: (D.actors.find(s => s.follow)?.pos[0] || 0) / 2, reach: D.reach ?? (D.height > 4 ? 4 : 3), get acting() { return run.busy; }, height: D.height, center: D.center, name: D.name, color: D.color, busy: () => run.busy || !!transform };
+  return { root, hooks, update, play, move, assemble, dbg: { A }, midX: (D.actors.find(s => s.follow)?.pos[0] || 0) / 2, reach: D.reach ?? (D.height > 4 ? 4 : 3), get acting() { return run.busy; }, height: D.height, center: D.center, name: D.name, color: D.color, busy: () => run.busy || !!transform };
 }
