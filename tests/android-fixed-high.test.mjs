@@ -60,7 +60,7 @@ test('Android always uses its existing High visual parameters; ignores stored, q
     {stored:'high',search:'gfx=high'},
   ]) {
     const r=probe({mobile:true,...opts});
-    assert.deepEqual(r.initial,{mode:'high',perf:false,mobilePerf:false,dpr:1.5,shadow:2048,rates:Array(10).fill(100)});
+    assert.deepEqual(r.initial,{mode:'high',perf:false,mobilePerf:false,dpr:1.5,shadow:2048,rates:[30,30,30,30,30,30,60,30,30,30]});
     assert.deepEqual(r.afterSet,r.initial);
     assert.deepEqual(r.afterTick,r.initial);
     assert.deepEqual(r.reads,[]);
@@ -85,10 +85,10 @@ test('Android quality actions are absent in both panels and other settings remai
   assert.equal(pc.title,'설정 (소리 · 그래픽 · 배속)');
 });
 
-test('Existing scheduler honors 100 draws/sec ceiling above refresh and leaves PC uncapped', () => {
+test('Scheduler caps Android battle at 60 draws/sec on any refresh rate and leaves PC uncapped', () => {
   const android=probe({mobile:true,cadence:true});
   const pc=probe({mobile:false,stored:'high',cadence:true});
-  assert.deepEqual(android.renders,{60:600,90:900,120:1000});
+  assert.deepEqual(android.renders,{60:600,90:600,120:600});
   assert.deepEqual(pc.renders,{60:600,90:900,120:1200});
 });
 

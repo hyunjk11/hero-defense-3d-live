@@ -32,7 +32,15 @@ Q.set = mode => { if (mobileApp || !MODES.includes(mode)) return; const was = Q.
 Q.label = () => NAMES[Q.mode] + (Q.mode === 'auto' ? ` (${Q.perf ? '성능' : '고품질'})` : '');
 Q.MODES = MODES; Q.NAMES = NAMES; Q.COARSE = COARSE;
 Q.mobilePerf = () => mobileApp && Q.perf;
-Q.renderHz = () => mobileApp ? 100 : 0;
+// 발열 줄이기 (폰·태블릿: 앱 + 터치 브라우저). 화질(해상도·그림자·블룸)은 그대로 두고 그리는 횟수만 줄임
+//  · 전투(웨이브) 중: 초당 60장 (120Hz 화면에서 100~120장씩 그리던 것 방지)
+//  · 그 밖(마을·건설·일시정지·메뉴): 손을 대고 있으면 60장, 1.5초 넘게 가만히 두면 30장
+//  · 그림자는 그리는 프레임 두 번에 한 번만 갱신 (render/scene.js)
+Q.lowHeat = mobileApp || COARSE;
+let lastInput = 0;
+if (Q.lowHeat && typeof addEventListener === 'function') for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'wheel', 'keydown'])
+  addEventListener(ev, () => { lastInput = performance.now(); }, { passive: true, capture: true });
+Q.renderHz = (phase, paused) => !Q.lowHeat ? 0 : phase === 'wave' && !paused ? 60 : typeof performance !== 'undefined' && lastInput && performance.now() - lastInput < 1500 ? 60 : 30;
 Q.pixelRatio = (dpr = devicePixelRatio) => Math.min(dpr, Q.mobilePerf() ? 1 : Q.perf ? 1.25 : COARSE ? 1.5 : 1.75);
 Q.shadowSize = () => Q.perf ? 1024 : 2048;
 // FPS 감시: 판 안(active=true)에서만, 탭이 보일 때만. raw = 실제 프레임 간격(초)

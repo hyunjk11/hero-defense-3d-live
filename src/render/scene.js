@@ -73,6 +73,9 @@ function applyRenderProfile() {
   }
 }
 applyRenderProfile();
+// 폰·태블릿: 그림자 맵은 두 프레임에 한 번만 다시 그림 (그림자 화질은 그대로, 그리는 양만 절반)
+if (Q.lowHeat) { let n = 0; const draw = composer.render.bind(composer); renderer.shadowMap.autoUpdate = false;
+  composer.render = (...a) => { if ((n++ & 1) === 0) renderer.shadowMap.needsUpdate = true; draw(...a); }; }
 if (mobileApp) composer.setSize(innerWidth, innerHeight);
 // 품질 전환(설정 또는 FPS 자동): 픽셀 비율·그림자 맵 크기를 즉시 반영 (몬스터 외곽선/그림자는 monsters/lod.js)
 Q.onChange(() => { applyRenderProfile(); renderer.setPixelRatio(Q.pixelRatio()); composer.setPixelRatio(renderer.getPixelRatio()); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
