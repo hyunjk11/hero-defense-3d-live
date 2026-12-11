@@ -127,6 +127,39 @@ function catMinigun(g, P) {
   return { mz, glow, spin, body };
 }
 
+// 고양이 풍선 다발 (원점 = 줄을 모아 쥔 손): 분홍 고양이 얼굴 풍선 + 형태색 풍선 + 노란 발자국 풍선
+function catBalloons(g, P) {
+  const pink = toon(0xffa9cc, { emissive: 0x80304f }), deep = toon(0xff6fa8, { emissive: 0x6a1f3c }), yel = toon(0xffe58a, { emissive: 0x5a4200 }), main = toon(P.main, { emissive: new THREE.Color(P.main).multiplyScalar(.3) });
+  const shine = neon(0xffffff, { transparent: true, opacity: .8 }), line = neon(0xffffff);
+  const make = (mat, r, len, tz, tx) => {
+    const pv = grp(g, [0, 0, 0], [tx, 0, tz]), b = grp(pv, [0, len + r * 1.3, 0]);
+    part(pv, GEO.cyl(.008, .008, len, 4), line, { p: [0, len / 2, 0], ol: 0, shadow: false });
+    part(b, GEO.sph(r, 20, 16), mat, { s: [1, 1.14, 1], ol: .014 });
+    part(b, GEO.cone(r * .17, r * .2, 8), mat, { p: [0, -r * 1.2, 0], ol: 0 });
+    for (const z of [-1, 1]) part(b, GEO.sph(r * .15, 8, 6), shine, { p: [-r * .42, r * .55, z * r * .68], s: [1, 1.6, .35], r: [0, 0, .5], ol: 0, shadow: false });
+    return { pv, b, tz, tx, r };
+  };
+  const B = [make(pink, .5, 1.25, 0, 0), make(main, .38, .95, .5, .12), make(yel, .34, .9, -.52, -.1)];
+  // 가운데: 고양이 얼굴 풍선 (귀 + 앞뒤 얼굴)
+  { const { b, r } = B[0];
+    for (const x of [-1, 1]) { part(b, GEO.cone(r * .34, r * .5, 3), pink, { p: [x * r * .52, r * 1.12, 0], r: [0, 0, x * -.38], ol: .012 }); part(b, GEO.cone(r * .19, r * .3, 3), deep, { p: [x * r * .52, r * 1.08, 0], r: [0, 0, x * -.38], s: [1, 1, 1.25], ol: 0 }); }
+    for (const z of [-1, 1]) {
+      for (const x of [-1, 1]) { part(b, GEO.sph(r * .11, 10, 8), M.dark, { p: [x * r * .34, r * .16, z * r * .9], s: [1, 1.35, .4], ol: 0 }); part(b, GEO.sph(r * .04, 6, 5), shine, { p: [x * r * .34 - r * .03, r * .24, z * r * .945], s: [1, 1, .4], ol: 0, shadow: false }); part(b, GEO.sph(r * .13, 8, 6), deep, { p: [x * r * .58, -r * .1, z * r * .78], s: [1.2, .7, .35], ol: 0 }); }
+      part(b, GEO.sph(r * .06, 8, 6), deep, { p: [0, -r * .02, z * r * .99], s: [1.3, .9, .5], ol: 0 });
+      for (const x of [-1, 1]) part(b, GEO.tor(r * .09, r * .018, 5, 10, Math.PI), M.dark, { p: [x * r * .09, -r * .1, z * r * .98], r: [0, 0, Math.PI], ol: 0 });
+    }
+    for (const x of [-1, 1]) part(b, GEO.cone(r * .16, r * .3, 4), deep, { p: [x * r * .17, -r * 1.34, 0], r: [0, 0, x * Math.PI / 2], ol: .006 }); }
+  // 노란 풍선: 분홍 발자국
+  { const { b, r } = B[2];
+    for (const z of [-1, 1]) { part(b, GEO.sph(r * .26, 10, 8), deep, { p: [0, -r * .1, z * r * .93], s: [1.15, 1, .3], ol: 0 }); for (let i = -1; i <= 1; i++) part(b, GEO.sph(r * .12, 8, 6), deep, { p: [i * r * .27, r * (.32 - Math.abs(i) * .1), z * r * .9], s: [1, 1.1, .3], ol: 0 }); } }
+  // 형태색 풍선: 흰 별
+  { const { b, r } = B[1]; for (const z of [-1, 1]) part(b, GEO.cone(r * .3, r * .02, 5), M.white, { p: [0, r * .05, z * r * .97], r: [z * Math.PI / 2, 0, 0], ol: 0 }); }
+  // 손에 쥔 매듭 리본
+  for (const x of [-1, 1]) part(g, GEO.cone(.07, .14, 4), deep, { p: [x * .075, .04, 0], r: [0, 0, x * Math.PI / 2], ol: .006 });
+  part(g, GEO.sph(.04, 8, 6), yel, { p: [0, .04, 0], ol: 0 });
+  return B;
+}
+
 // ---------- 동작 도우미 ----------
 // 배우 i 가 clip 을 재생, 손 속도가 가장 빠른 순간(타격)에 fn
 // cut: 타격 뒤 이만큼만 보이고 끝냄 (게임에서 다음 공격이 빨리 이어지게, 회수 동작 생략)
@@ -142,7 +175,7 @@ const flashHit = (fx, p, col, k = 1) => { fx.sparks(p, col, { n: Math.round(40 *
 const CAT_CALM = { Spine: .2, Spine01: .2, Spine02: .3, neck: .15, Head: .1 };
 
 // 탄환 한 발: 작은 빛줄기 + 맞은 자리에 발자국 톡
-const PINK = 0xff9ec4;
+const PINK = 0xff9ec4, _cq = new THREE.Quaternion();
 function catShot(c, x, { dist = 7, big = false } = {}) {
   const { fx, P, W } = c, a = c.obj(W.mz), b = c.ahead(dist, rnd(.45, 1.15), x), col = W.n++ % 3 === 2 ? PINK : W.n % 2 ? 0xffffff : P.main;
   fx.bolt(a, b, col, { w: big ? .11 : .055, len: big ? 1.3 : .8, speed: 60, onHit: q => { fx.sparks(q, col, { n: big ? 16 : 6, speed: big ? 5 : 3, up: 2.5, size: big ? .2 : .13, dur: .4 }); fx.ring(q, col, { r1: big ? 1.4 : .6, dur: .25, w: .12, y: q.y }); } });
@@ -153,20 +186,41 @@ function catGunner({ name, color, model, punch }) {
   return {
     name, color, P: { main: color, sub: 0xffffff }, height: 2.4, center: 1.1,
     // 고양이: 서윤보다 조금 작게(예전 3.8 → 1.9) · 머리는 더 크게 · 서윤 바로 옆 뒤
-    actors: [{ model: 'seoyun_meshy', h: 2.05 }, { model, h: 1.75, prop: { Head: 1.16 }, pos: [1.55, 0, -1.0], rot: -.18, delay: .5, calm: CAT_CALM, follow: true, gap: 1.45 }],
+    actors: [{ model: 'seoyun_meshy', h: 2.05 }, { model, h: 1.75, prop: { Head: 1.16 }, pos: [1.55, 0, -1.0], rot: -.18, delay: .5, calm: CAT_CALM, follow: true, float: true, gap: 1.45 }],
     gear(c) {
       const cat = c.A[1], W = c.W;
       W.gun = cat.add('RightHand', g => { Object.assign(W, catMinigun(g, c.P)); g.scale.setScalar(.85); }, { pos: [0, 0, .05], dir: cat.restDir('RightForeArm', 'RightHand'), up: [0, 0, 1] });
       W.aimW = 0; W.rev = 0; W.kick = 0; W.n = 0; W.hop = 0;
+      // 풍선 다발: 왼손으로 줄을 쥐고 매달림 (걷지 않고 둥실둥실)
+      W.bal = grp(cat.holder, [0, 0, 0]); W.B = catBalloons(W.bal, c.P);
+      W.legs = ['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'].map(n => cat.bones[n]).filter(Boolean);
+      W.vx = 0; W.vz = 0; W.prev = null;
     },
     update(c, dt, st) {
       const W = c.W, cat = c.A[1]; W.aimW += ((st ? 1 : 0) - W.aimW) * Math.min(1, dt * 9);
-      cat.aim('Right', c.ahead(9, 1.0, .5), W.aimW); cat.aim('Left', c.ahead(2.2, .9, .9), W.aimW * .7);
+      const t = c.time, H = cat.holder, R = cat.hero.root;
+      // 이동 속도(고양이 기준) → 몸은 뒤로 끌리고 풍선은 더 뒤로 기움
+      const now = H.getWorldPosition(V());
+      if (W.prev && dt > 0) { const v = now.clone().sub(W.prev).divideScalar(dt).applyQuaternion(H.getWorldQuaternion(_cq).invert()); const k = Math.min(1, dt * 4); W.vx += (Math.max(-6, Math.min(6, v.x)) - W.vx) * k; W.vz += (Math.max(-6, Math.min(6, v.z)) - W.vz) * k; }
+      W.prev = now;
+      // 손(줄 쥔 곳)을 축으로 흔들리는 진자 + 위아래 둥실
+      const Hh = 1.45, a = Math.sin(t * 1.25) * .07 - W.vx * .035, b = Math.sin(t * .9 + 1) * .05 + W.vz * .035 - W.kick * .06;
+      R.rotation.z = a; R.rotation.x = b;
+      R.position.set(Hh * Math.sin(a), 1.0 + Math.sin(t * 1.7) * .09 + Math.abs(Math.sin(t * 26)) * .03 * Math.min(1, W.rev * 1.5), -Hh * Math.sin(b) - W.kick * .08);
+      R.updateMatrixWorld(true);
+      // 다리는 대롱대롱
+      W.legs.forEach((l, i) => l.rotateX((i < 2 ? .3 : -.2) * Math.sin(t * 2.3 + (i % 2) * Math.PI) + (i < 2 ? -.12 : .25)));
+      // 왼손은 머리 위로 줄을 쥐고, 오른손은 늘 총을 앞으로
+      cat.aim('Left', cat.bones.LeftArm.getWorldPosition(V()).add(c.at(0, 0, 0).sub(c.at(.12, -1, 0)).normalize().multiplyScalar(2)), 1);
+      cat.aim('Right', c.ahead(9, 1.0, .5), Math.max(.6, W.aimW));
+      R.updateMatrixWorld(true);
+      W.bal.position.copy(H.worldToLocal(cat.bones.LeftHand.getWorldPosition(V())));
+      W.bal.rotation.set(-W.vz * .05, 0, W.vx * .05);
+      W.B.forEach((o, i) => o.pv.rotation.set(o.tx + Math.sin(t * 1.1 + i * 2.1) * .06, 0, o.tz + Math.sin(t * 1.4 + i * 1.7) * .07 + W.kick * .03 * (i - 1)));
       W.rev *= Math.pow(.08, dt); W.kick *= Math.pow(.0005, dt);
       W.spin.rotation.z += dt * (2 + W.rev * 38);
       W.body.position.z = -W.kick * .1; W.spin.position.z = .43 - W.kick * .06;
       // 쏠 때마다 몸이 통통 튐 (반동) · 평소엔 총구 불빛만 깜빡
-      cat.hero.root.position.y = Math.abs(Math.sin(c.time * 26)) * .05 * Math.min(1, W.rev * 1.5); cat.hero.root.rotation.x = -W.kick * .05;
       W.glow.material.opacity = .25 + .2 * Math.sin(c.time * 6) + W.kick * .5; W.glow.scale.setScalar(.8 + W.kick * 1.6);
     },
     attack(c) {
@@ -466,15 +520,15 @@ export async function buildForm(id, fx) {
       if (dist > 14 * s) a.fw.copy(want); // 순간이동 등으로 너무 멀어지면 바로 옆으로
       const go = !transform && dist > .35 * s && (!run.busy || dist > 6 * s);
       if (go) {
-        const step = Math.min(dist, Math.max(2.2, dist * 2.2) * s * dt); a.fw.addScaledVector(_d.normalize(), step);
+        const step = Math.min(dist, (a.spec.float ? Math.max(.8, dist * 2.4) : Math.max(2.2, dist * 2.2)) * s * dt); a.fw.addScaledVector(_d.normalize(), step);
         a.moveYaw = Math.atan2(_d.x, _d.z);
-        if (!a.walking && !run.busy && a.has('Walk')) { a.walking = true; a.play('Walk', { loop: true, fade: .2 }); }
+        if (!a.spec.float && !a.walking && !run.busy && a.has('Walk')) { a.walking = true; a.play('Walk', { loop: true, fade: .2 }); }
       } else if (a.walking) { a.walking = false; if (!run.busy) a.idle(.3); }
       // 서윤이 가까이 오면 겹치지 않게 비켜섬
       _d.subVectors(a.fw, lead).setY(0); const near = _d.length(), minG = (a.spec.gap ?? 2.4) * s;
       if (near < minG) { if (near < 1e-3) _d.set(1, 0, 0); a.fw.addScaledVector(_d.normalize(), Math.min(minG - near, 7 * s * dt)); }
       // 걸을 땐 가는 방향, 서 있거나 공격할 땐 서윤과 같은 방향(+약간 안쪽)
-      const face = go && !run.busy ? a.moveYaw : yaw + (a.spec.rot || 0);
+      const face = go && !run.busy && !a.spec.float ? a.moveYaw : yaw + (a.spec.rot || 0);
       let dy = face - (a.yawW ?? face); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.yawW = (a.yawW ?? face) + dy * Math.min(1, dt * 8);
       a.holder.position.copy(root.worldToLocal(a.fw.clone())); a.holder.rotation.y = a.yawW - yaw;
     }
