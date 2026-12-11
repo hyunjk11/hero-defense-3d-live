@@ -49,8 +49,10 @@ export function castAdvanceE(s,target,FX){
  const angle=Math.atan2(dir.x,dir.z),radius=s.radius||1,reach=s.reach*(s.reachMul||1),baseDamage=stat.dmg()*stat.skillMul(),damage=baseDamage*s.mul,color=roseJudgment?0xff638e:COLORS[s.b],txt='#'+color.toString(16).padStart(6,'0');
  if(awakened)pulseAwakeningAura(h,G.t);
  h.face=angle;h.eCastAngle=angle;h.path=[];h.eCastT=s.kind==='volley'||s.kind==='cone'||s.kind==='paw'?s.cast+(s.ticks-1)*s.interval+.12:s.cast;h.atkT=Math.max(h.atkT,h.eCastT);
- const clip=h.cls==='mage'?'Spellcast_Long':h.cls==='warrior'?(h.ch.acts?.['1H_Melee_Attack_Chop']?'1H_Melee_Attack_Chop':'2H_Melee_Attack_Chop'):h.cls==='gunner'?'ShootStand':h.cls==='fighter'?(s.kind==='paw'?'PalmS':'PunchCombo'):'2H_Ranged_Shoot';
- play(h.ch,clip,{once:true,force:true,speed:1.3});
+ const clip=h.cls==='mage'?'Spellcast_Long':h.cls==='warrior'?(h.ch.acts?.['1H_Melee_Attack_Chop']?'1H_Melee_Attack_Chop':'2H_Melee_Attack_Chop'):h.cls==='gunner'?'ShootStand':h.cls==='fighter'?(s.kind==='paw'?'PalmS':h.ch.acts?.JabLs?'JabLs':'PunchCombo'):'2H_Ranged_Shoot';
+ // 연타(cone): 타격마다 다음 동작을 다시 틀어 정점을 다음 타격 순간에 맞춤 (서윤 백호연격 = 왼·오른 잽 번갈아)
+ const coneClip=i=>h.cls==='fighter'&&h.ch.acts?.JabLs?(i%2?'JabRs':'JabLs'):clip;
+ if(!h.ch.strikeAt?.(clip,s.cast))play(h.ch,clip,{once:true,force:true,speed:1.3});
  banner(s.n+'!',txt,850);Snd.play(h.cls==='gunner'?'draw':h.cls==='warrior'?'stomp':'magic',{pos:origin,force:true});
  const root=new THREE.Group();root.name='advance-e:'+s.key;if(awakened)root.userData.awakening=s.b;scene.add(root);
  const terrain=G.tiles,bolts=[],sharedHits=new Set(),aim=target.clone();let time=0,fired=0,ended=false,shield=null,hitCues=0;
@@ -86,6 +88,7 @@ export function castAdvanceE(s,target,FX){
    if(s.kind==='field'||s.kind==='shield')cue('pulse',s.kind==='field'?aim:h.g.position,s.area*radius,.32);
    else cue('pulse',h.g.position,s.kind==='cone'?1.8:1.25,.32);
   }
+  if(s.kind==='cone'&&fired<s.ticks-1)h.ch.strikeAt?.(coneClip(fired+1),s.interval);
   if(s.kind==='fan')for(const k of [-1,0,1])shoot(angle+k*s.spread*radius,sharedHits,99);
   else if(s.kind==='line'){if(s.b==='thorn')thornShotFeedback(h);if(roseJudgment)cue('aim',origin,1.35,.24,angle,reach);shoot(angle);
    const o=h.g.position,first=eligible().map(e=>{const dx=e.g.position.x-o.x,dz=e.g.position.z-o.z,al=dx*dir.x+dz*dir.z;return {al,d2:dx*dx+dz*dz-al*al};}).filter(x=>x.al>0&&x.al<=reach&&x.d2<=(s.width*radius+.4)**2).sort((a,b)=>a.al-b.al)[0];

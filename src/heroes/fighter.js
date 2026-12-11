@@ -30,7 +30,8 @@ const ORANGE = 0xff9a3a, GOLD = 0xffd27a, fade = (m, dur) => { scene.add(m); G.f
 const fwd = () => new THREE.Vector3(Math.sin(hero.face), 0, Math.cos(hero.face));
 const faceTo = p => { const h = hero.g.position; hero.face = Math.atan2(p.x - h.x, p.z - h.z); };
 // 클립 안의 타격 시점(초, 속도 1) — tools: /workspace/seoyun3d/timing.mjs 로 손/발 앞 끝 정점에서 측정
-const HIT = { JabLs: .30, JabRs: .34, SpinK: .51, PalmS: .40 }, LEN = { JabLs: .7, JabRs: .7, SpinK: 1, PalmS: 1.1 };
+// HIT = 클립 안에서 실제로 맞는 순간(초): 잽은 주먹이 가장 멀리 뻗은 때, 돌려차기는 왼발이 정면 높이로 올라온 때(0.62~0.70), 장풍은 두 손이 다 뻗은 때
+const HIT = { JabLs: .30, JabRs: .34, SpinK: .64, PalmS: .40 }, LEN = { JabLs: .7, JabRs: .7, SpinK: 1, PalmS: 1.1 };
 
 // ---------- 초기화 (spawnHero) ----------
 export function fighterInit(h) {

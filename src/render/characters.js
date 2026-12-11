@@ -77,6 +77,10 @@ function extraClips(list, M) {
   // yaw: 몸 전체가 옆으로 서 있는 클립 → Hips 회전 키 전체에 Y축 회전(도)을 미리 곱해 정면으로 (루트를 돌리는 방식이 아니라 데이터 보정)
   for (const [n, deg] of Object.entries(M.yaw || {})) { const c = by(n); if (!c) continue; const qy = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), deg * Math.PI / 180), q = new THREE.Quaternion();
     for (const t of c.tracks) if (t.name === 'Hips.quaternion') { const v = t.values; for (let i = 0; i < v.length; i += 4) { q.fromArray(v, i).premultiply(qy); q.toArray(v, i); } } }
+  // tilt = [클립, 뼈, 축[x,y,z], 각도(도), 시작초, 끝초, 램프초]: 그 뼈 회전에 국소 회전을 곱함 (무기가 몸·머리를 뚫는 구간 보정, 시작/끝 없으면 전체)
+  for (const [n, bn, axis, deg, a = -1, b = 1e9, ramp = .12] of M.tilt || []) { const c = by(n), tr = c && c.tracks.find(t => t.name === bn + '.quaternion'); if (!tr) continue;
+    const q = new THREE.Quaternion(), d = new THREE.Quaternion(), ax = new THREE.Vector3(...axis).normalize(), w = t => t < a - ramp || t > b + ramp ? 0 : t < a ? (t - a + ramp) / ramp : t > b ? (b + ramp - t) / ramp : 1;
+    for (let i = 0; i < tr.times.length; i++) { const k = w(tr.times[i]); if (!k) continue; d.setFromAxisAngle(ax, deg * Math.PI / 180 * k); q.fromArray(tr.values, i * 4).multiply(d); q.toArray(tr.values, i * 4); } }
   for (const [n, src, a, b] of M.sub || []) { const c = by(src); if (c) list.push(THREE.AnimationUtils.subclip(c, n, Math.round(a * 30), Math.round(b * 30), 30)); }
   for (const [n, up, lo] of M.mix || []) { const u = by(up), l = by(lo); if (!u || !l) continue; const k = u.duration / l.duration, bone = t => t.name.split('.')[0];
     const tr = [...u.tracks.filter(t => !LEG_RE.test(bone(t))).map(t => t.clone()), ...l.tracks.filter(t => LEG_RE.test(bone(t))).map(t => { const c = t.clone(); c.times = c.times.map(x => x * k); return c; })];
@@ -103,9 +107,13 @@ function bowGrip(ch, hp) { const v = new THREE.Vector3(), c = new THREE.Vector3(
 const MAGE_ALIAS = { Running_A: 'Run', Death_A: 'Death', Cheer: 'IdleLookAround', Spellcast_Shoot: 'Cast', Spellcast_Long: 'CastCharged' };
 // Meshy 궁수/전사: 기존 KayKit 동작 이름 → 새 클립. hitAt = 클립 내 타격 시점(초, 오른손 속도 최대 = 칼 휘두름 정점)
 const MESHY = {
-  mage_meshy: { alias: MAGE_ALIAS },
+  // 루나: 큰 모자와 긴 지팡이가 겹치는 구간 보정 (tests/clip-check.browser.mjs 로 지팡이 꼭짓점이 몸·모자 안으로 들어간 정도를 재서 고른 값)
+  // 기본 공격 CastT = Cast 0–0.7초(지팡이를 앞으로 내지른 뒤 머리 위로 되돌리는 부분은 모자를 뚫어서 자름) · hitAt 0.6 = 지팡이를 내지르는 순간에 구슬 발사
+  mage_meshy: { alias: { ...MAGE_ALIAS, Spellcast_Shoot: 'CastT' }, hitAt: .6, sub: [['CastT', 'Cast', 0, .7]], strike: { Spellcast_Long: .6 }, // CastCharged 0.6초 = 지팡이로 땅을 내리찍는 순간
+    tilt: [['Cast', 'RightArm', [0, 1, 0], -25, .5, .95, .15], ['Cast', 'RightForeArm', [0, 1, 0], -25, .5, .95, .15], ['Run', 'RightHand', [0, 1, 0], 20], ['Run', 'RightArm', [0, 0, 1], 15],
+      ['CastCharged', 'RightForeArm', [1, 0, 0], 30, .1, .45, .1], ['CastCharged', 'RightHand', [1, 0, 0], 30, .6, 2.2, .15]] },
   archer_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'IdleLookAround', '2H_Ranged_Shoot': 'Shoot', Ranged_Skill: 'ShootQuick' },
-    aim: { Shoot: -2.15, ShootQuick: -1.7, ShootCharged: -1.75 } }, // 사격 클립은 몸이 옆으로 서서 활이 왼쪽(+X)을 겨눔 → 활 방향이 정면(목표)이 되게 모델 회전
+    aim: { Shoot: -2.15, ShootQuick: -1.7, ShootCharged: -1.75 }, hitAt: .27, strike: { '2H_Ranged_Shoot': .27 } }, // hitAt = 활을 끝까지 당겼다 놓는 순간(두 손 거리 최대 직후) // 사격 클립은 몸이 옆으로 서서 활이 왼쪽(+X)을 겨눔 → 활 방향이 정면(목표)이 되게 모델 회전
   // Meshy 총사 로즈: 쌍권총(왼손·오른손 뼈에 스킨). ShootLoop = Shoot 1.1–2.7초(뽑기 동작 제외) 반복, ShootCharged = 회전 사격(스킬), Flourish = 총 돌리기(선택 화면·승리)
   gunner_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'Flourish', Melee_Show: 'Flourish' }, sub: [['ShootLoop', 'Shoot', 1.1, 2.7]], mix: [['ShootStand', 'ShootWalk', 'Idle']] }, // 각 팔과 손이 같은 사격 방향을 겨누게 gunPose 에서 보정
   // 로즈 2차 전직 '장미 저격수' 전용 몸 (총 없는 로즈 + Meshy 소총 동작). 소총은 별도 강체 모델 rose_rifle_gun → 오른손 손잡이·왼손 받침을 각 팔 관절로 맞춤 (늘어남 없음)
@@ -113,13 +121,16 @@ const MESHY = {
   rose_rifle_meshy: { alias: { Idle: 'IdleR', Running_A: 'Run', Death_A: 'Death', Cheer: 'Flourish', Melee_Show: 'Flourish', ShootStand: 'AimR', ShootWalk: 'AimRun', ShootLoop: 'AimR', ShootCharged: 'AimR', IdleLookAround: 'IdleR', Walk: 'Run' },
     graft: [['IdleR', 'IdleBase', 'Ready', '(Shoulder|Arm|ForeArm|Hand)$'], ['AimR', 'IdleBase', 'Ready', '(Shoulder|Arm|ForeArm|Hand)$'], ['AimRun', 'Run', 'Ready', '(Shoulder|Arm|ForeArm|Hand)$']],
     calm: [{ clips: ['Hit'], bones: ['LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'], k: .85, ref: 'Ready' }],
-    rifle: { s: .85, grip: [.44, -.01, 0], fore: [-.10, .06, 0], muz: [-.95, .085, .008], aim: ['AimR', 'AimRun'], one: ['Death', 'Flourish'], pitch: .05 } },
+    rifle: { s: .85, anchor: [-.24, 1.38, .12], grip: [.44, -.01, 0], fore: [-.10, .06, 0], muz: [-.95, .085, .008], aim: ['AimR', 'AimRun'], one: ['Death', 'Flourish'], pitch: .05 } },
   // Meshy 격투가 진서윤 (고양이 귀 후드 = 몸 메시 일부, 무기·부착물 없음). 클립: /workspace/seoyun3d (merge.json · build.mjs), 타격 시점은 heroes/fighter.js HIT
   // JabLs/JabRs = 가드에서 왼/오른 잽 · SpinK = 회전 돌려차기 · ChargeIn/ChargeHold = 장풍 기 모으기(두 손 가슴 앞) · PalmS = 두 손 장풍 내지르기 · SlamS = 뛰어올라 내려찍기 · QuakeS = 제자리 땅 내려치기(백호진천권, 주먹을 머리 위로 → 1.15초에 땅)
   seoyun_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'CheerJ', Melee_Show: 'SpinK', IdleLookAround: 'Combat' },
-    sub: [['JabLs', 'JabL', .25, .95], ['JabRs', 'JabR', .3, 1.0], ['SpinK', 'SpinKick', .55, 1.55], ['PalmS', 'Palm', 1.2, 2.3], ['ChargeIn', 'Charge', .27, .75], ['ChargeHold', 'Charge', .75, 1.45], ['SlamS', 'Slam', .25, 1.9], ['QuakeS', 'GroundSlam', .55, 2.45], ['CheerJ', 'Cheer', 0, 3.2]] },
+    sub: [['JabLs', 'JabL', .25, .95], ['JabRs', 'JabR', .3, 1.0], ['SpinK', 'SpinKick', .55, 1.55], ['PalmS', 'Palm', 1.2, 2.3], ['ChargeIn', 'Charge', .27, .75], ['ChargeHold', 'Charge', .75, 1.45], ['SlamS', 'Slam', .25, 1.9], ['QuakeS', 'GroundSlam', .55, 2.45], ['CheerJ', 'Cheer', 0, 3.2]], strike: { JabLs: .30, JabRs: .34, PalmS: .40 } },
   lich_meshy: {}, // 던전 5층 보스 '망령 여왕 모르비아' (몬스터, 지연 로딩 · 클립 이름은 makeLich 에서 해골 클립 이름으로도 연결)
-  warrior_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'IdleLookAround', '1H_Melee_Attack_Chop': 'Slash', '1H_Melee_Attack_Slice_Horizontal': 'Slash', '2H_Melee_Attack_Spinning': 'Spin', Melee_Show: 'SlashHeavy' }, hitAt: .53 },
+  // SlashT = Slash 0–0.72초 (휘두른 뒤 칼을 얼굴 앞으로 세우는 마무리 동작은 칼날이 얼굴·머리를 뚫어서 잘라냄 → 마지막 자세를 잡은 채 대기로 넘어감)
+  // tilt: 달리기 중 칼날이 오른쪽 허벅지를 뚫음 → 오른손목을 z축 20° 바깥으로
+  warrior_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'IdleLookAround', '1H_Melee_Attack_Chop': 'SlashT', '1H_Melee_Attack_Slice_Horizontal': 'SlashT', '2H_Melee_Attack_Spinning': 'Spin', Melee_Show: 'SlashHeavy' }, hitAt: .53,
+    sub: [['SlashT', 'Slash', 0, .72]], tilt: [['Run', 'RightHand', [0, 0, 1], 20]], strike: { '1H_Melee_Attack_Chop': .53, '1H_Melee_Attack_Slice_Horizontal': .53 } },
 };
 const wsV = new THREE.Vector3();
 // shared: 같은 종류 몬스터끼리 공유하는 몸 머티리얼 배열(메시 순서대로). 주면 복제하지 않고 그대로 씀 (피격 플래시는 flashCh 가 메시별로 플래시 머티리얼로 교체)
@@ -141,6 +152,12 @@ function play(ch, name, o = {}) {
   a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = once; a.timeScale = speed; a.setEffectiveWeight(1); a.fadeIn(fade).play();
   if (ch.cur) ch.cur.fadeOut(fade); ch.cur = a; if (ch.aim) ch.yawT = ch.aim[a.getClip().name] || 0; return a;
 }
+// strike = 클립별 '때리는 순간'(클립 초). strikeAt: 그 순간이 lead 초 뒤에 오도록 재생 (빠르면 중간부터, 느리면 속도를 낮춰 천천히 당김 — 스킬의 실제 타격 시점에 동작 정점을 맞춤)
+function strikeAt(ch, name, lead, { speed = 1.3, min = .4 } = {}) {
+  const rel = ch.strike && ch.strike[name]; if (!rel || !(lead > 0)) return play(ch, name, { once: true, force: true, speed });
+  let spd = speed, t0 = rel - lead * spd; if (t0 < 0) { spd = Math.max(min, rel / lead); t0 = Math.max(0, rel - lead * spd); }
+  const a = play(ch, name, { once: true, force: true, speed: spd }); if (a) a.time = t0; return a;
+}
 function flashMats(mats, on, col = 0xffffff) { for (const m of mats) { if (!m.emissive) continue; if (on) m.emissive.setHex(col); else if (m.userData.e) m.emissive.copy(m.userData.e); else m.emissive.setHex(0); } }
 // 몬스터 피격 플래시: 개체별 머티리얼(ch.mats)은 emissive 변경, 종류별 공유 몸 머티리얼(ch.shMeshes)은 (공유 머티리얼, 색)별 플래시 복제본으로 메시의 material 을 잠시 교체
 const FLASH_V = new WeakMap();
@@ -159,7 +176,7 @@ const altOk = alt => !!(alt && GL[alt] && MESHY[alt] && (!MESHY[alt].rifle || GL
 function makeHeroModel(cls, key0, alt) {
   const want = key0 || (altOk(alt) ? alt : CLASSES[cls].model), key = FB[want] || want, M = MESHY[key], ch = makeChar(key, M ? M.h || 2.8 : 2.5, M ? GL[key].animations : heroClips(), .032);
   if (M) { for (const [a, b] of Object.entries(M.alias)) if (ch.acts[b]) ch.acts[a] = ch.acts[b]; // 기존 동작 이름 → 새 클립
-    ch.hitAt = M.hitAt || 0; ch.root.updateMatrixWorld(true);
+    ch.hitAt = M.hitAt || 0; ch.strike = M.strike || null; ch.strikeAt = (n, lead, o) => strikeAt(ch, n, lead, o); ch.root.updateMatrixWorld(true);
     if (M.aim) { ch.aim = M.aim; ch.yawT = 0; const up = ch.mixer.update.bind(ch.mixer); ch.mixer.update = dt => { ch.root.rotation.y += (ch.yawT - ch.root.rotation.y) * Math.min(1, dt * 16); return up(dt); }; }
     if (key === 'mage_meshy') { const hand = ch.root.getObjectByName('RightHand'), st = ch.root.getObjectByName('StaffTip'); if (st) ch.tip = st; /* 새 루나(2026-12-09): 손에 붙인 지팡이 모델의 수정 위치 */ else if (hand) { const hp = hand.getWorldPosition(new THREE.Vector3()), tip = new THREE.Object3D();
       tip.position.copy(hand.worldToLocal(staffTop(ch, hp))); hand.add(tip); ch.tip = tip; } } // 지팡이 수정 위치

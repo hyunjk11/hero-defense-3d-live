@@ -59,7 +59,7 @@ export function gunPose(ch,rifle=null){
     if(rifle){
       const {gun,R}=rifle,pitch=-.18+(Math.min(.12,(ch.recoil||0)*.07)+.18)*e;
       const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-pitch,Math.PI/2,0,'XYZ'));
-      const anchor=new THREE.Vector3(-.08,1.38+.14*e,.12-(ch.recoil||0)*.035);
+      const A=R.anchor||[-.08,1.38,.12],anchor=new THREE.Vector3(A[0],A[1]+.14*e,A[2]-(ch.recoil||0)*.035);
       gun.quaternion.copy(q);gun.position.copy(anchor).sub(new THREE.Vector3(...R.grip).multiplyScalar(R.s).applyQuaternion(q));
       // Gun stays rigid; each hand reaches its own grip instead of steering the entire spine from the hand line.
       gun.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(UP,ch.root.rotation.y));gun.position.applyAxisAngle(UP,ch.root.rotation.y);gun.updateWorldMatrix(true,true);

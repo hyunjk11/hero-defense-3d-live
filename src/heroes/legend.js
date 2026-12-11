@@ -242,9 +242,11 @@ function quake(s, at) {
   const h = hero.g.position, tg = aim(8, at), from = h.clone(); let to = tg.clone(); const n = 16;
   for (let k = 0; k <= n && !passAt(to.x, to.z); k++) to = tg.clone().lerp(from, k / n); if (!passAt(to.x, to.z)) to = from.clone();
   hero.face = Math.atan2(to.x - h.x, to.z - h.z) || hero.face; hero.path = []; banner(s.pool ? '분화 일격!' : '천지파열무!', s.pool ? '#ff7a3a' : '#ffaa5a', 1000);
-  play(hero.ch, hero.ch.acts.Jump_Full_Long ? 'Jump_Full_Long' : hero.ch.acts.Jump_Full_Short ? 'Jump_Full_Short' : '2H_Melee_Attack_Chop', { once: true, force: true, speed: 1.4 });
+  // Meshy 세라(점프 클립 없음): 뛰는 동안 칼을 치켜들었다가 착지(0.6초) 순간 내려베기
+  const chop = !!(hero.ch.strike?.['1H_Melee_Attack_Chop'] && !hero.ch.acts.Jump_Full_Long && hero.ch.strikeAt?.('1H_Melee_Attack_Chop', .6));
+  if (!chop) play(hero.ch, hero.ch.acts.Jump_Full_Long ? 'Jump_Full_Long' : hero.ch.acts.Jump_Full_Short ? 'Jump_Full_Short' : '2H_Melee_Attack_Chop', { once: true, force: true, speed: 1.4 });
   Snd.whoosh(h, .6, 200, 1400, .5); Snd.play('stomp', { pos: h, rate: 1.3 }); emit(P, h.x, .3, h.z, 30, 0xc8b090, 4, .5, -4, 1.5);
-  hero.leap = { t: 0, dur: .6, from, to, s };
+  hero.leap = { t: 0, dur: .6, from, to, s, chop: chop ? 1 : 0 };
 }
 // hero.js updHero에서 hero.leap이 있을 때만 호출
 export function updLeap(dt) { return asSkill(updLeap0, dt); }
