@@ -13,6 +13,7 @@ import { activePacts } from '../core/pacts.js';
 import { load as equipmentSave } from '../account/account.js';
 import { equippedItems } from '../account/equip.js';
 import { setsForItems } from '../account/set-status.js';
+import { idleAnim } from './idle-fidget.js';
 // 장비 외형(몸에 붙는 부품)은 표시하지 않음 (2026-12-11 요청) — 능력치·세트 효과는 그대로. 그리는 코드는 render/chapter-gear.js 에 남아 있음
 import { Snd } from '../audio/audio.js';
 import * as THREE from 'three';
@@ -210,18 +211,6 @@ function updHero(dt) {
   h.hb.set(h.hp / h.max);
 }
 // 대기 동작 (연출만): 적이 없고 가만히 서 있으면 7초 뒤 첫 딴짓, 그 뒤 9~15초마다 한 번 (ch.fidget = 모델별 클립 목록: 두리번·총 돌리기·하품 등). 적이 오거나 움직이면 바로 끊김
-function idleAnim(h, dt, tgt) {
-  if (tgt) { h.idleT = 0; h.fidgetT = 0; h.lookSeq = 0; h.dozeT = 0; } else if (h.fidgetT > 0) { h.fidgetT -= dt; return; }
-  // 꾸벅 졸기: 2.6초짜리 끄덕임 두 번 — 1.9초 동안 스르르 숙였다가 화들짝 들고 제자리
-  if (h.dozeT > 0) { h.dozeT -= dt; const u = (5.2 - h.dozeT) % 2.6; h.ch.nod = h.dozeT <= 0 ? 0 : u < 1.9 ? .52 * (u / 1.9) ** 2 : u < 2.1 ? -.1 : 0; } else h.ch.nod = 0;
-  if (h.lookSeq > 0) h.lookSeq -= dt;
-  const F = h.ch.fidget; h.idleT = tgt ? 0 : (h.idleT || 0) + dt;
-  if (F && F.length && h.idleT > (h.fidgetAt || 7)) { h.fidN = (h.fidN || 0) + 1; h.idleT = 0; h.fidgetAt = 9 + (h.fidN * 5) % 7;
-    const f = F[h.fidN % F.length]; if (f === '@doze') { h.dozeT = 5.2; h.idleT = -5.2; play(h.ch, 'Idle', { fade: .25 }); return; }
-    const a = play(h.ch, f, { once: true, fade: .3 }); if (a && a.getClip) { h.fidgetT = Math.max(.5, a.getClip().duration - .3); return; } }
-  else if (F && h.idleT > (h.fidgetAt || 7)) { h.fidN = (h.fidN || 0) + 1; h.idleT = 0; h.fidgetAt = 9 + (h.fidN * 5) % 7; h.lookSeq = 3.3; } // 딴짓 클립이 없는 모델(서윤·소총 로즈): 고개만 좌우로 두리번
-  play(h.ch, 'Idle', { fade: .25 });
-}
 // 파티 업데이트 (G.heroes 2명 이상일 때만 main.js 에서 호출): 영웅마다 그 영웅 문맥으로 AI(G.partyAI, 조작 영웅 제외) → updHero
 function updParty(dt) {
   for (const h of G.heroes) withHero(h, () => { if ((h !== G.hero || (G.dungeon && G.dg?.auto)) && G.partyAI && h.dead <= 0) G.partyAI(h, dt); updHero(dt); if (h !== G.hero && h.skillCd > 0) h.skillCd -= dt; });

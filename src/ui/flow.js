@@ -12,6 +12,7 @@ import { definePanel } from './panel.js';
 import { go, reload, configureNavigation } from '../core/nav.js';
 import { settleNavigation } from '../account/navigation-save.js';
 import { CLASSES, VISIBLE_HEROES, heroLabel } from '../data/heroes.js';
+import { idleAnim } from '../heroes/idle-fidget.js';
 import { G } from '../core/state.js';
 import { cam, camera, scene, renderer } from '../render/scene.js';
 
@@ -181,7 +182,7 @@ function openBless() { if (G.screen !== 'town') return; if (!blessOpen) { Snd.pl
 function closeBless() { if (blessOpen) Snd.play('ui'); blessOpen = false; BP.hide(); closeAdvConfirm(); resetAdvPreview(); endPv(); }
 const BP = definePanel('bless', { id: 'twBless', z: 40, isOpen: () => blessOpen, close: () => closeBless() });
 G.openBlessing = openBless; G.closeBlessing = closeBless;
-G.townHero = () => th && { x: th.g.position.x, z: th.g.position.z, cls: th.cls, key: th.key, acts: Object.keys(th.acts || {}), fallback: !!th.fallback };
+G.townHero = () => th && { x: th.g.position.x, z: th.g.position.z, cls: th.cls, key: th.key, acts: Object.keys(th.acts || {}), fallback: !!th.fallback, nod: th.nod || 0, fidN: th.idle?.fidN || 0, fidgetT: th.idle?.fidgetT || 0 };
 G.townTeleport = (x, z) => { if (th) { th.g.position.set(x, 0, z); th.goal = null; } };
 G.townGoal = (x, z) => { if (th) th.goal = new THREE.Vector3(x, 0, z); };
 G.townLab = () => { const f = labFront(); return [LAB.x, LAB.y, f.x, f.z]; }; G.closeLab = closeLab;
@@ -384,8 +385,9 @@ export function updFlow(dt) {
   const p = th.g.position; if (mv.lengthSq()) { th.goal = null; th.goals = null; } else if (th.goal) { mv.subVectors(th.goal, p); if (mv.length() < .2) { th.goal = th.goals && th.goals.length ? th.goals.shift() : null; if (!th.goal) mv.set(0, 0, 0); } }
   if (mv.lengthSq()) { const step = Math.min(6.5 * dt, th.goal ? mv.length() : 99); mv.normalize().multiplyScalar(step); let moved = false;
     if (townPass(p.x + mv.x, p.z)) { p.x += mv.x; moved = true; } if (townPass(p.x, p.z + mv.z)) { p.z += mv.z; moved = true; } if (!moved) th.goal = null;
-    let d = Math.atan2(mv.x, mv.z) - th.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); th.g.rotation.y += d * Math.min(1, dt * 12); if (!th.cheerT) play(th, 'Running_A', { speed: 1.1 }); }
-  else if (!th.cheerT) play(th, 'Idle', { fade: .25 });
+    let d = Math.atan2(mv.x, mv.z) - th.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); th.g.rotation.y += d * Math.min(1, dt * 12); th.idle = null; th.nod = 0; if (!th.cheerT) play(th, 'Running_A', { speed: 1.1 }); }
+  else if (!th.cheerT) idleAnim(th.idle ||= { ch: th }, dt, null); // 마을에서도 가만히 서 있으면 딴짓 (heroes/idle-fidget.js)
+  else { th.idle = null; th.nod = 0; }
   if (th.cheerT) { th.cheerT -= dt; if (th.cheerT <= 0) th.cheerT = 0; }
   th.ring.material.opacity = .5 + Math.sin(G.t * 4) * .2;
   cam.target.lerp(_v.set(p.x * .5, 1, TOWN_Z + p.z * .5 - 3), Math.min(1, dt * 3));

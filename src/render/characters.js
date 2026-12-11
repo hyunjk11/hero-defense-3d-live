@@ -109,7 +109,7 @@ const MAGE_ALIAS = { Running_A: 'Run', Death_A: 'Death', Cheer: 'IdleLookAround'
 const MESHY = {
   // 루나: 큰 모자와 긴 지팡이가 겹치는 구간 보정 (tests/clip-check.browser.mjs 로 지팡이 꼭짓점이 몸·모자 안으로 들어간 정도를 재서 고른 값)
   // 기본 공격 CastT = Cast 0–0.7초(지팡이를 앞으로 내지른 뒤 머리 위로 되돌리는 부분은 모자를 뚫어서 자름) · hitAt 0.6 = 지팡이를 내지르는 순간에 구슬 발사
-  mage_meshy: { alias: { ...MAGE_ALIAS, Spellcast_Shoot: 'CastT' }, hitAt: .6, sub: [['CastT', 'Cast', 0, .7]], strike: { Spellcast_Long: .6 }, fidget: ['IdleLookAround', 'Sway', '@doze'], // fidget = 대기 중 가끔 하는 딴짓 · CastCharged 0.6초 = 지팡이로 땅을 내리찍는 순간
+  mage_meshy: { alias: { ...MAGE_ALIAS, Spellcast_Shoot: 'CastT' }, hitAt: .6, sub: [['CastT', 'Cast', 0, .7]], strike: { Spellcast_Long: .6 }, fidget: ['IdleLookAround', '@doze', 'Sway'], // fidget = 대기 중 가끔 하는 딴짓 · CastCharged 0.6초 = 지팡이로 땅을 내리찍는 순간
     tilt: [['Cast', 'RightArm', [0, 1, 0], -25, .5, .95, .15], ['Cast', 'RightForeArm', [0, 1, 0], -25, .5, .95, .15], ['Run', 'RightHand', [0, 1, 0], 20], ['Run', 'RightArm', [0, 0, 1], 15],
       ['CastCharged', 'RightForeArm', [1, 0, 0], 30, .1, .45, .1], ['CastCharged', 'RightHand', [1, 0, 0], 30, .6, 2.2, .15]] },
   archer_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'IdleLookAround', '2H_Ranged_Shoot': 'Shoot', Ranged_Skill: 'ShootQuick' },
@@ -118,19 +118,19 @@ const MESHY = {
   gunner_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'Flourish', Melee_Show: 'Flourish' }, sub: [['ShootLoop', 'Shoot', 1.1, 2.7]], mix: [['ShootStand', 'ShootWalk', 'Idle']], fidget: ['Flourish', 'Tuck', 'IdleLookAround'] }, // Tuck = 총 든 손을 모자챙 옆으로 척 (Meshy 동작 315) // 각 팔과 손이 같은 사격 방향을 겨누게 gunPose 에서 보정
   // 로즈 2차 전직 '장미 저격수' 전용 몸 (총 없는 로즈 + Meshy 소총 동작). 소총은 별도 강체 모델 rose_rifle_gun → 오른손 손잡이·왼손 받침을 각 팔 관절로 맞춤 (늘어남 없음)
   // Ready 팔 + 원래 대기/달리기 몸. AimR/AimRun 은 팔 IK로 조준하며 원본 Aim의 큰 상체 비틀림을 재사용하지 않음.
-  rose_rifle_meshy: { fidget: ['@doze', 'Tuck'], /* 대기 딴짓: 총을 한 손으로 내리고 왼손으로 모자챙 고쳐쓰기(Tuck = Meshy 동작 315, 왼팔을 챙까지 올림) · 서서 꾸벅 졸기 */ tilt: [['Tuck', 'LeftArm', [1, 0, 0], -110, 1.5, 3.1, .5]], alias: { Idle: 'IdleR', Running_A: 'Run', Death_A: 'Death', Cheer: 'Flourish', Melee_Show: 'Flourish', ShootStand: 'AimR', ShootWalk: 'AimRun', ShootLoop: 'AimR', ShootCharged: 'AimR', IdleLookAround: 'IdleR', Walk: 'Run' },
+  rose_rifle_meshy: { fidget: ['Tuck', '@doze'], /* 대기 딴짓: 총을 한 손으로 내리고 왼손으로 모자챙 고쳐쓰기(Tuck = Meshy 동작 315, 왼팔을 챙까지 올림) · 서서 꾸벅 졸기 */ tilt: [['Tuck', 'LeftArm', [1, 0, 0], -110, 1.5, 3.1, .5]], alias: { Idle: 'IdleR', Running_A: 'Run', Death_A: 'Death', Cheer: 'Flourish', Melee_Show: 'Flourish', ShootStand: 'AimR', ShootWalk: 'AimRun', ShootLoop: 'AimR', ShootCharged: 'AimR', IdleLookAround: 'IdleR', Walk: 'Run' },
     graft: [['IdleR', 'IdleBase', 'Ready', '(Shoulder|Arm|ForeArm|Hand)$'], ['AimR', 'IdleBase', 'Ready', '(Shoulder|Arm|ForeArm|Hand)$'], ['AimRun', 'Run', 'Ready', '(Shoulder|Arm|ForeArm|Hand)$']],
     calm: [{ clips: ['Hit'], bones: ['LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'], k: .85, ref: 'Ready' }],
     rifle: { s: .85, anchor: [-.24, 1.38, .12], grip: [.44, -.01, 0], fore: [-.10, .06, 0], muz: [-.95, .085, .008], aim: ['AimR', 'AimRun'], one: ['Death', 'Flourish', 'Tuck'], pitch: .05 } },
   // Meshy 격투가 진서윤 (고양이 귀 후드 = 몸 메시 일부, 무기·부착물 없음). 클립: /workspace/seoyun3d (merge.json · build.mjs), 타격 시점은 heroes/fighter.js HIT
   // JabLs/JabRs = 가드에서 왼/오른 잽 · SpinK = 회전 돌려차기 · ChargeIn/ChargeHold = 장풍 기 모으기(두 손 가슴 앞) · PalmS = 두 손 장풍 내지르기 · SlamS = 뛰어올라 내려찍기 · QuakeS = 제자리 땅 내려치기(백호진천권, 주먹을 머리 위로 → 1.15초에 땅)
-  seoyun_meshy: { fidget: ['@doze', 'ScratchS', 'Sway'], /* 대기 딴짓: 서서 꾸벅 졸기(@doze = 머리만 끄덕, hero.js) · 머리 긁적이기(Meshy 동작 36을 2026-12-11 재리깅 뼈대에서 옮겨 붙임 · 머리가 커서 손이 파묻히므로 아래팔을 35° 바깥으로) */ tilt: [['Scratch', 'RightForeArm', [1, 0, 0], -35, .5, 3.4, .3]], alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'CheerJ', Melee_Show: 'SpinK', IdleLookAround: 'Combat' },
+  seoyun_meshy: { fidget: ['Sway', '@doze', 'ScratchS'], /* 대기 딴짓: 서서 꾸벅 졸기(@doze = 머리만 끄덕, hero.js) · 머리 긁적이기(Meshy 동작 36을 2026-12-11 재리깅 뼈대에서 옮겨 붙임 · 머리가 커서 손이 파묻히므로 아래팔을 35° 바깥으로) */ tilt: [['Scratch', 'RightForeArm', [1, 0, 0], -35, .5, 3.4, .3]], alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'CheerJ', Melee_Show: 'SpinK', IdleLookAround: 'Combat' },
     sub: [['JabLs', 'JabL', .25, .95], ['JabRs', 'JabR', .3, 1.0], ['SpinK', 'SpinKick', .55, 1.55], ['PalmS', 'Palm', 1.2, 2.3], ['ChargeIn', 'Charge', .27, .75], ['ChargeHold', 'Charge', .75, 1.45], ['SlamS', 'Slam', .25, 1.9], ['QuakeS', 'GroundSlam', .55, 2.45], ['CheerJ', 'Cheer', 0, 3.2], ['ScratchS', 'Scratch', .15, 3.4]], strike: { JabLs: .30, JabRs: .34, PalmS: .40 } },
   lich_meshy: {}, // 던전 5층 보스 '망령 여왕 모르비아' (몬스터, 지연 로딩 · 클립 이름은 makeLich 에서 해골 클립 이름으로도 연결)
   // SlashT = Slash 0–0.72초 (휘두른 뒤 칼을 얼굴 앞으로 세우는 마무리 동작은 칼날이 얼굴·머리를 뚫어서 잘라냄 → 마지막 자세를 잡은 채 대기로 넘어감)
   // tilt: 달리기 중 칼날이 오른쪽 허벅지를 뚫음 → 오른손목을 z축 20° 바깥으로
   warrior_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'IdleLookAround', '1H_Melee_Attack_Chop': 'SlashT', '1H_Melee_Attack_Slice_Horizontal': 'SlashT', '2H_Melee_Attack_Spinning': 'Spin', Melee_Show: 'SlashHeavy' }, hitAt: .53,
-    sub: [['SlashT', 'Slash', 0, .72]], tilt: [['Run', 'RightHand', [0, 0, 1], 20]], strike: { '1H_Melee_Attack_Chop': .53, '1H_Melee_Attack_Slice_Horizontal': .53 }, fidget: ['IdleLookAround', 'Sway', '@doze'] }, // Sway = 몸을 좌우로 흔들흔들 (Meshy 동작 415)
+    sub: [['SlashT', 'Slash', 0, .72]], tilt: [['Run', 'RightHand', [0, 0, 1], 20]], strike: { '1H_Melee_Attack_Chop': .53, '1H_Melee_Attack_Slice_Horizontal': .53 }, fidget: ['IdleLookAround', '@doze', 'Sway'] }, // Sway = 몸을 좌우로 흔들흔들 (Meshy 동작 415)
 };
 const wsV = new THREE.Vector3();
 // shared: 같은 종류 몬스터끼리 공유하는 몸 머티리얼 배열(메시 순서대로). 주면 복제하지 않고 그대로 씀 (피격 플래시는 flashCh 가 메시별로 플래시 머티리얼로 교체)
