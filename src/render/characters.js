@@ -124,8 +124,8 @@ const MESHY = {
     rifle: { s: .85, anchor: [-.24, 1.38, .12], grip: [.44, -.01, 0], fore: [-.10, .06, 0], muz: [-.95, .085, .008], aim: ['AimR', 'AimRun'], one: ['Death', 'Flourish'], pitch: .05 } },
   // Meshy 격투가 진서윤 (고양이 귀 후드 = 몸 메시 일부, 무기·부착물 없음). 클립: /workspace/seoyun3d (merge.json · build.mjs), 타격 시점은 heroes/fighter.js HIT
   // JabLs/JabRs = 가드에서 왼/오른 잽 · SpinK = 회전 돌려차기 · ChargeIn/ChargeHold = 장풍 기 모으기(두 손 가슴 앞) · PalmS = 두 손 장풍 내지르기 · SlamS = 뛰어올라 내려찍기 · QuakeS = 제자리 땅 내려치기(백호진천권, 주먹을 머리 위로 → 1.15초에 땅)
-  seoyun_meshy: { fidget: false, /* 대기 클립이 이미 두리번거림 → 딴짓 추가 안 함 */ alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'CheerJ', Melee_Show: 'SpinK', IdleLookAround: 'Combat' },
-    sub: [['JabLs', 'JabL', .25, .95], ['JabRs', 'JabR', .3, 1.0], ['SpinK', 'SpinKick', .55, 1.55], ['PalmS', 'Palm', 1.2, 2.3], ['ChargeIn', 'Charge', .27, .75], ['ChargeHold', 'Charge', .75, 1.45], ['SlamS', 'Slam', .25, 1.9], ['QuakeS', 'GroundSlam', .55, 2.45], ['CheerJ', 'Cheer', 0, 3.2]], strike: { JabLs: .30, JabRs: .34, PalmS: .40 } },
+  seoyun_meshy: { fidget: ['@doze', 'ScratchS'], /* 대기 딴짓: 서서 꾸벅 졸기(@doze = 머리만 끄덕, hero.js) · 머리 긁적이기(Meshy 동작 36을 2026-12-11 재리깅 뼈대에서 옮겨 붙임 · 머리가 커서 손이 파묻히므로 아래팔을 35° 바깥으로) */ tilt: [['Scratch', 'RightForeArm', [1, 0, 0], -35, .5, 3.4, .3]], alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'CheerJ', Melee_Show: 'SpinK', IdleLookAround: 'Combat' },
+    sub: [['JabLs', 'JabL', .25, .95], ['JabRs', 'JabR', .3, 1.0], ['SpinK', 'SpinKick', .55, 1.55], ['PalmS', 'Palm', 1.2, 2.3], ['ChargeIn', 'Charge', .27, .75], ['ChargeHold', 'Charge', .75, 1.45], ['SlamS', 'Slam', .25, 1.9], ['QuakeS', 'GroundSlam', .55, 2.45], ['CheerJ', 'Cheer', 0, 3.2], ['ScratchS', 'Scratch', .15, 3.4]], strike: { JabLs: .30, JabRs: .34, PalmS: .40 } },
   lich_meshy: {}, // 던전 5층 보스 '망령 여왕 모르비아' (몬스터, 지연 로딩 · 클립 이름은 makeLich 에서 해골 클립 이름으로도 연결)
   // SlashT = Slash 0–0.72초 (휘두른 뒤 칼을 얼굴 앞으로 세우는 마무리 동작은 칼날이 얼굴·머리를 뚫어서 잘라냄 → 마지막 자세를 잡은 채 대기로 넘어감)
   // tilt: 달리기 중 칼날이 오른쪽 허벅지를 뚫음 → 오른손목을 z축 20° 바깥으로
@@ -161,18 +161,19 @@ function strikeAt(ch, name, lead, { speed = 1.3, min = .4 } = {}) {
 // 머리가 목표를 바라봄 (Meshy 영웅): ch.lookYaw = 바라볼 방향(월드 Y각, 라디안) · null 이면 동작 그대로.
 // 동작이 끝난 뒤 Head 뼈만 월드 Y축으로 돌림. 가슴 기준 좌우 LOOK_MAX 까지만, 목표가 등 뒤(가슴 기준 125° 밖)면 풀고, 누웠거나 숙인 자세(머리 앞축이 위/아래)도 풀어 줌.
 // 왜: 활쏘기(몸을 옆으로 세움)·지팡이 시전·왼손 잽은 원본 동작에서 얼굴이 표적의 45~90° 옆을 봄
-const LOOK_MAX = 1.3, LOOK_OFF = /Death|Cheer|IdleLookAround|Flourish|Spin$/, _lq = new THREE.Quaternion(), _lp = new THREE.Quaternion(), _lf = new THREE.Vector3(), _ly = new THREE.Vector3(0, 1, 0), _lr = new THREE.Quaternion();
+const LOOK_MAX = 1.3, LOOK_OFF = /Death|Cheer|IdleLookAround|Flourish|Spin$/, _lq = new THREE.Quaternion(), _lp = new THREE.Quaternion(), _lf = new THREE.Vector3(), _ly = new THREE.Vector3(0, 1, 0), _lx = new THREE.Vector3(1, 0, 0), _lr = new THREE.Quaternion();
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 function headLook(ch) {
   const head = ch.root.getObjectByName('Head'), chest = ch.root.getObjectByName('Spine02') || ch.root.getObjectByName('Spine01'); if (!head || !chest || !head.parent) return;
   const yaw = b => { _lf.set(0, 0, 1).applyQuaternion(b.getWorldQuaternion(_lq)); return Math.hypot(_lf.x, _lf.z) > .6 ? Math.atan2(_lf.x, _lf.z) : null; };
-  const up = ch.mixer.update.bind(ch.mixer); let a = 0; ch.lookYaw = null;
+  const up = ch.mixer.update.bind(ch.mixer); let a = 0, nod = 0; ch.lookYaw = null; ch.nod = 0; // nod = 고개 숙임(라디안, 꾸벅 졸기)
   ch.mixer.update = dt => { const r = up(dt); let need = 0;
     if (ch.lookYaw != null || Math.abs(a) > .01) { ch.g.updateWorldMatrix(true, true); // 뼈 월드 행렬 (영웅 한두 명뿐이라 비용 작음)
       const nm = ch.cur ? ch.cur.getClip().name : '', hy = yaw(head), cy = yaw(chest);
       if (ch.lookYaw != null && hy != null && cy != null && !LOOK_OFF.test(nm) && Math.abs(wrapA(ch.lookYaw - cy)) < 2.2) { const rel = Math.max(-LOOK_MAX, Math.min(LOOK_MAX, wrapA(ch.lookYaw - cy))); need = wrapA(cy + rel - hy); }
       a += (need - a) * Math.min(1, dt * 12); if (Math.abs(a) < .002) a = 0;
       if (a) { head.getWorldQuaternion(_lq); head.parent.getWorldQuaternion(_lp).invert(); head.quaternion.copy(_lp).multiply(_lr.setFromAxisAngle(_ly, a)).multiply(_lq); head.updateWorldMatrix(false, true); } }
+    const nt = ch.nod || 0; if (nt || Math.abs(nod) > .003) { nod += (nt - nod) * Math.min(1, dt * 16); head.quaternion.multiply(_lr.setFromAxisAngle(_lx, nod)); chest.quaternion.multiply(_lr.setFromAxisAngle(_lx, nod * .25)); }
     return r; };
 }
 function flashMats(mats, on, col = 0xffffff) { for (const m of mats) { if (!m.emissive) continue; if (on) m.emissive.setHex(col); else if (m.userData.e) m.emissive.copy(m.userData.e); else m.emissive.setHex(0); } }
@@ -193,7 +194,7 @@ const altOk = alt => !!(alt && GL[alt] && MESHY[alt] && (!MESHY[alt].rifle || GL
 function makeHeroModel(cls, key0, alt) {
   const want = key0 || (altOk(alt) ? alt : CLASSES[cls].model), key = FB[want] || want, M = MESHY[key], ch = makeChar(key, M ? M.h || 2.8 : 2.5, M ? GL[key].animations : heroClips(), .032);
   if (M) { for (const [a, b] of Object.entries(M.alias)) if (ch.acts[b]) ch.acts[a] = ch.acts[b]; // 기존 동작 이름 → 새 클립
-    ch.hitAt = M.hitAt || 0; ch.strike = M.strike || null; ch.fidget = M.fidget === false ? null : (M.fidget || []).filter(n => ch.acts[n]); ch.strikeAt = (n, lead, o) => strikeAt(ch, n, lead, o); ch.root.updateMatrixWorld(true);
+    ch.hitAt = M.hitAt || 0; ch.strike = M.strike || null; ch.fidget = M.fidget === false ? null : (M.fidget || []).filter(n => n[0] === '@' || ch.acts[n]); ch.strikeAt = (n, lead, o) => strikeAt(ch, n, lead, o); ch.root.updateMatrixWorld(true);
     if (M.aim) { ch.aim = M.aim; ch.yawT = 0; const up = ch.mixer.update.bind(ch.mixer); ch.mixer.update = dt => { ch.root.rotation.y += (ch.yawT - ch.root.rotation.y) * Math.min(1, dt * 16); return up(dt); }; }
     if (key === 'mage_meshy') { const hand = ch.root.getObjectByName('RightHand'), st = ch.root.getObjectByName('StaffTip'); if (st) ch.tip = st; /* 새 루나(2026-12-09): 손에 붙인 지팡이 모델의 수정 위치 */ else if (hand) { const hp = hand.getWorldPosition(new THREE.Vector3()), tip = new THREE.Object3D();
       tip.position.copy(hand.worldToLocal(staffTop(ch, hp))); hand.add(tip); ch.tip = tip; } } // 지팡이 수정 위치
