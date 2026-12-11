@@ -97,32 +97,35 @@ function lightBow(g, P, col2) { // 빛의 활 (손잡이 원점 · 활대 = ±Z 
   const str = new THREE.Mesh(GEO.cyl(.006, .006, 1.3, 4), glowMat(0xffffff, .9)); str.rotation.x = Math.PI / 2; str.position.x = .0; g.add(str);
   return { glow, str };
 }
-function catCannon(g, P) { // 고양이 대포 (+Z = 총구)
-  part(g, GEO.rbox(.55, .5, 1.1, .12), M.white, { p: [0, .05, .2], ol: .012 });
-  part(g, GEO.cyl(.2, .22, 1.2, 20), M.pearl, { p: [0, .08, 1.15], r: [Math.PI / 2, 0, 0], ol: .012 });
-  for (let i = 0; i < 3; i++) part(g, GEO.tor(.23, .035, 6, 24), neon(P.main), { p: [0, .08, .8 + i * .25], ol: 0 });
-  part(g, GEO.cyl(.27, .24, .2, 20), M.white, { p: [0, .08, 1.8], r: [Math.PI / 2, 0, 0], ol: .012 });
-  // 고양이 귀 장식 + 발바닥 문양
-  for (const s of [-1, 1]) part(g, GEO.cone(.12, .22, 3), M.pearl, { p: [s * .18, .38, -.05], ol: .01 });
-  const paw = new THREE.Mesh(GEO.sph(.1, 10, 8), neon(P.main)); paw.scale.set(1, 1, .3); paw.position.set(0, .06, -.36); g.add(paw);
-  for (let i = 0; i < 3; i++) { const t = new THREE.Mesh(GEO.sph(.045, 8, 6), neon(P.main)); t.scale.set(1, 1, .3); t.position.set((i - 1) * .08, .17 - Math.abs(i - 1) * .02, -.36); g.add(t); }
-  part(g, GEO.rbox(.14, .35, .2, .04), M.dark, { p: [0, -.3, .2], ol: .01 });
-  const mz = grp(g, [0, .08, 1.95]);
-  const glow = new THREE.Mesh(GEO.sph(.2, 12, 10), glowMat(P.main, .6)); mz.add(glow);
-  return { mz, glow };
+// 냥냥 기관총 (+Z = 총구): 통통한 흰 몸통 + 분홍 귀·리본·발바닥 + 돌아가는 총열 6개 + 발자국 탄창
+function catMinigun(g, P) {
+  const pink = toon(0xff9ec4, { emissive: 0x7a2a4a }), body = grp(g, [0, 0, 0]);
+  part(body, GEO.rbox(.5, .46, .66, .16), M.white, { p: [0, .04, .1], ol: .012 });
+  part(body, GEO.rbox(.36, .12, .5, .05), pink, { p: [0, -.2, .1], ol: .008 });
+  // 귀 (겉 흰색 + 안쪽 분홍)
+  for (const s of [-1, 1]) { part(body, GEO.cone(.13, .24, 3), M.white, { p: [s * .16, .36, .0], r: [0, 0, s * -.18], ol: .01 }); part(body, GEO.cone(.075, .15, 3), pink, { p: [s * .16, .345, .035], r: [0, 0, s * -.18], ol: 0 }); }
+  // 뒤쪽 얼굴: 눈 둘 + 분홍 코 + 볼터치
+  for (const s of [-1, 1]) { part(body, GEO.sph(.05, 10, 8), M.dark, { p: [s * .11, .1, -.235], s: [1, 1.25, .35], ol: 0 }); part(body, GEO.sph(.045, 8, 6), pink, { p: [s * .18, .0, -.23], s: [1.2, .7, .3], ol: 0 }); }
+  part(body, GEO.sph(.028, 8, 6), pink, { p: [0, .03, -.24], s: [1.2, .9, .4], ol: 0 });
+  // 리본
+  for (const s of [-1, 1]) part(body, GEO.cone(.09, .16, 4), pink, { p: [s * .09, .29, .3], r: [0, 0, s * Math.PI / 2], ol: .008 });
+  part(body, GEO.sph(.045, 8, 6), neon(P.main), { p: [0, .29, .3], ol: 0 });
+  // 발자국 탄창 (왼쪽 옆구리)
+  const drum = grp(body, [-.3, .0, .12]);
+  part(drum, GEO.cyl(.2, .2, .14, 20), M.pearl, { r: [0, 0, Math.PI / 2], ol: .01 });
+  const pw = grp(drum, [-.075, 0, 0]); part(pw, GEO.sph(.07, 10, 8), pink, { p: [0, -.03, 0], s: [.3, 1, 1.15], ol: 0 });
+  for (let i = 0; i < 3; i++) part(pw, GEO.sph(.032, 8, 6), pink, { p: [0, .065 - Math.abs(i - 1) * .02, (i - 1) * .065], s: [.3, 1, 1], ol: 0 });
+  // 손잡이
+  part(body, GEO.rbox(.12, .26, .16, .04), M.dark, { p: [0, -.32, .02], ol: .008 });
+  // 총열 묶음 (돌아감)
+  const spin = grp(g, [0, .06, .43]);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; part(spin, GEO.cyl(.04, .04, .78, 8), M.pearl, { p: [Math.cos(a) * .12, Math.sin(a) * .12, .39], r: [Math.PI / 2, 0, 0], ol: .008 }); }
+  part(spin, GEO.cyl(.05, .05, .82, 8), M.dark, { p: [0, 0, .39], r: [Math.PI / 2, 0, 0], ol: 0 });
+  for (const z of [.12, .62]) part(spin, GEO.tor(.17, .03, 6, 24), z > .5 ? neon(P.main) : pink, { p: [0, 0, z], ol: 0 });
+  const mz = grp(g, [0, .06, 1.26]);
+  const glow = new THREE.Mesh(GEO.sph(.14, 12, 10), glowMat(P.main, .5)); mz.add(glow);
+  return { mz, glow, spin, body };
 }
-function catShield(g, P) { // 고양이 얼굴 대방패 (+Z = 앞면)
-  part(g, GEO.cyl(1.05, 1.05, .18, 40), M.white, { r: [Math.PI / 2, 0, 0], ol: .015 });
-  part(g, GEO.tor(1.0, .07, 8, 48), M.gold, { p: [0, 0, .06], ol: 0 });
-  for (const s of [-1, 1]) part(g, shapeGeo([[0, 0], [.32, 0], [.12, .45]], .14, .03), M.white, { p: [s * .62 - (s > 0 ? .3 : 0), .72, 0], r: [0, 0, s * -.25], ol: .012 });
-  part(g, GEO.cyl(.75, .75, .06, 40), M.pearl, { p: [0, 0, .11], r: [Math.PI / 2, 0, 0], ol: 0 });
-  const face = grp(g, [0, 0, .16]);
-  for (const s of [-1, 1]) { part(face, GEO.sph(.12, 12, 8), neon(P.main), { p: [s * .3, .15, 0], s: [1, 1.2, .3], ol: 0 }); for (let i = 0; i < 2; i++) part(face, GEO.box(.36, .025, .02), M.gold, { p: [s * .55, -.08 - i * .1, 0], r: [0, 0, s * (i ? .15 : -.08)], ol: 0 }); }
-  part(face, GEO.sph(.06, 8, 6), M.gold, { p: [0, -.05, 0], s: [1.3, 1, .4], ol: 0 });
-  const halo = new THREE.Mesh(GEO.ring(1.08, 1.35, 48), glowMat(P.main, .35)); g.add(halo);
-  return { halo };
-}
-
 
 // ---------- 동작 도우미 ----------
 // 배우 i 가 clip 을 재생, 손 속도가 가장 빠른 순간(타격)에 fn
@@ -137,6 +140,56 @@ const flashHit = (fx, p, col, k = 1) => { fx.sparks(p, col, { n: Math.round(40 *
 // ---------- 형태 정의 ----------
 // 고양이 동작이 상체·고개를 좌우로 크게 비틂(최대 80°) → 척추·목·머리 움직임은 일부만 남김
 const CAT_CALM = { Spine: .2, Spine01: .2, Spine02: .3, neck: .15, Head: .1 };
+
+// 탄환 한 발: 작은 빛줄기 + 맞은 자리에 발자국 톡
+const PINK = 0xff9ec4;
+function catShot(c, x, { dist = 7, big = false } = {}) {
+  const { fx, P, W } = c, a = c.obj(W.mz), b = c.ahead(dist, rnd(.45, 1.15), x), col = W.n++ % 3 === 2 ? PINK : W.n % 2 ? 0xffffff : P.main;
+  fx.bolt(a, b, col, { w: big ? .11 : .055, len: big ? 1.3 : .8, speed: 60, onHit: q => { fx.sparks(q, col, { n: big ? 16 : 6, speed: big ? 5 : 3, up: 2.5, size: big ? .2 : .13, dur: .4 }); fx.ring(q, col, { r1: big ? 1.4 : .6, dur: .25, w: .12, y: q.y }); } });
+  fx.sparks(a, big ? 0xffffff : P.main, { n: big ? 8 : 3, speed: 2.5, up: 1, size: .1, dur: .2 });
+  W.kick = big ? 1.4 : .7; W.rev = 1; c.hooks.shot?.(false, { rate: (big ? 1.25 : 1.7) + Math.random() * .12, vol: big ? .55 : .34 });
+}
+function catGunner({ name, color, model, punch }) {
+  return {
+    name, color, P: { main: color, sub: 0xffffff }, height: 2.4, center: 1.1,
+    // 고양이: 서윤보다 조금 작게(예전 3.8 → 1.9) · 머리는 더 크게 · 서윤 바로 옆 뒤
+    actors: [{ model: 'seoyun_meshy', h: 2.05 }, { model, h: 1.75, prop: { Head: 1.16 }, pos: [1.55, 0, -1.0], rot: -.18, delay: .5, calm: CAT_CALM, follow: true, gap: 1.45 }],
+    gear(c) {
+      const cat = c.A[1], W = c.W;
+      W.gun = cat.add('RightHand', g => { Object.assign(W, catMinigun(g, c.P)); g.scale.setScalar(.85); }, { pos: [0, 0, .05], dir: cat.restDir('RightForeArm', 'RightHand'), up: [0, 0, 1] });
+      W.aimW = 0; W.rev = 0; W.kick = 0; W.n = 0; W.hop = 0;
+    },
+    update(c, dt, st) {
+      const W = c.W, cat = c.A[1]; W.aimW += ((st ? 1 : 0) - W.aimW) * Math.min(1, dt * 9);
+      cat.aim('Right', c.ahead(9, 1.0, .5), W.aimW); cat.aim('Left', c.ahead(2.2, .9, .9), W.aimW * .7);
+      W.rev *= Math.pow(.08, dt); W.kick *= Math.pow(.0005, dt);
+      W.spin.rotation.z += dt * (2 + W.rev * 38);
+      W.body.position.z = -W.kick * .1; W.spin.position.z = .43 - W.kick * .06;
+      // 쏠 때마다 몸이 통통 튐 (반동) · 평소엔 총구 불빛만 깜빡
+      cat.hero.root.position.y = Math.abs(Math.sin(c.time * 26)) * .05 * Math.min(1, W.rev * 1.5); cat.hero.root.rotation.x = -W.kick * .05;
+      W.glow.material.opacity = .25 + .2 * Math.sin(c.time * 6) + W.kick * .5; W.glow.scale.setScalar(.8 + W.kick * 1.6);
+    },
+    attack(c) {
+      const { fx, P } = c, sy = c.A[0], [clip, bone] = punch;
+      sy.play(clip, { fade: .1 }); const jh = sy.peak(clip, bone);
+      const ev = [[jh, () => { const p = c.bone(0, bone); fx.ring(p, P.main, { r1: 1.1, dur: .3, y: p.y }); flashHit(fx, c.ahead(1.8, p.y - fx.y0, 0), P.main, .55); }]];
+      for (let i = 0; i < 9; i++) ev.push([.18 + i * .075, () => catShot(c, (i % 3 - 1) * .45 + rnd(-.15, .15))]);
+      return { dur: Math.max(1.0, sy.dur(clip)), ev, hit: jh };
+    },
+    special(c) {
+      const { fx, P, W } = c, sy = c.A[0], cat = c.A[1];
+      sy.play('Charge', { fade: .15 }); const ch = .7, n = 30, span = 1.5;
+      const ev = [
+        [.05, () => { magicCircle(fx, c.obj(cat.holder), PINK, { r: 1.6, dur: 2.6 }); fx.converge(() => c.obj(W.mz), 0xffffff, { n: 40, r: 2, dur: ch }); W.rev = 1; }],
+        [ch, () => { sy.play('Palm', { fade: .1 }); fx.shake(.3); }],
+        [ch + span + .25, () => { const b = c.ahead(7, .8, 0); for (let i = -1; i <= 1; i++) catShot(c, i * 1.1, { big: true }); fx.ring(b, P.main, { r1: 4.5, dur: .5, w: .4 }); fx.ring(b, PINK, { r1: 3, dur: .4, w: .3 }); fx.sparks(b, 0xffffff, { n: 50, speed: 8, up: 5, dur: .8, size: .22 }); fx.shake(.7); }],
+      ];
+      // 좌우로 쓸어 쏘기
+      for (let i = 0; i < n; i++) ev.push([ch + i * span / n, () => catShot(c, Math.sin(i / n * Math.PI * 3) * 2.6 + rnd(-.2, .2))]);
+      return { dur: ch + span + 1.0, ev, tick: t => { if (t < ch) W.rev = Math.max(W.rev, t / ch); } };
+    },
+  };
+}
 
 export const SPEC = {
   // ===== 세라 · 성기사: 순백 · 금빛 거대 기사 로봇 =====
@@ -352,88 +405,9 @@ export const SPEC = {
       return s;
     },
   },
-  // ===== 서윤 · 천기권사: 대포 고양이 소환 =====
-  catgun: {
-    name: '냥포 소환사', color: 0x6ae4ff, P: { main: 0x6ae4ff, sub: 0xffffff }, height: 3.8, center: 1.8,
-    actors: [{ model: 'seoyun_meshy', h: 2.05 }, { model: 'cat_dragon', h: 3.8, pos: [2.8, 0, -2.6], rot: -.25, delay: .9, calm: CAT_CALM, follow: true }],
-    gear(c) {
-      const cat = c.A[1], P = c.P, W = c.W;
-      W.cannon = cat.add('RightHand', g => { Object.assign(W, catCannon(g, P)); g.scale.setScalar(1.25); }, { pos: [0, 0, .1], dir: cat.restDir('RightForeArm', 'RightHand'), up: [0, 0, -1] });
-      cat.add('Head', g => { const v = new THREE.Mesh(GEO.plane(.9, .3), glowMat(P.main, .5, { map: TEX.dot })); g.add(v); }, { pos: [0, .25, .45], dir: [0, 0, 1], up: [0, 1, 0] });
-      W.aimW = 0;
-    },
-    update(c, dt, st) {
-      const W = c.W, cat = c.A[1]; W.aimW += ((st ? 1 : 0) - W.aimW) * Math.min(1, dt * 8);
-      cat.aim('Right', c.ahead(14, 2.2, .9), W.aimW); cat.aim('Left', c.ahead(3, 2.0, .9), W.aimW * .8);
-      W.glow.material.opacity = .4 + .3 * Math.sin(c.time * 6) + (W.charge || 0); W.glow.scale.setScalar(1 + (W.charge || 0) * 3);
-      W.kick = (W.kick || 0) * Math.pow(.01, dt); W.cannon.children[0].position.z = -W.kick * .4;
-    },
-    attack(c) {
-      const { fx, P, W } = c, sy = c.A[0];
-      sy.play('JabR', { fade: .1 }); const jh = sy.peak('JabR', 'RightHand');
-      const ev = [[jh, () => { const p = c.bone(0, 'RightHand'); fx.ring(p, P.main, { r1: 1.2, dur: .3, y: p.y }); fx.bolt(p, c.ahead(10, 1, -1.6), P.main, { w: .12, len: 1, speed: 40, onHit: q => flashHit(fx, q, P.main, .8) }); }]];
-      for (let i = 0; i < 4; i++) ev.push([.35 + i * .16, () => { const a = c.obj(W.mz), b = c.ahead(13, .8, .9 + (i - 1.5) * .9); fx.bolt(a, b, i % 2 ? 0xffffff : P.main, { w: .16, len: 1.8, speed: 55, onHit: p => { flashHit(fx, p, P.main, 1.1); fx.shake(.25); } }); fx.sparks(a, P.main, { n: 12, speed: 4, up: 1, dur: .3 }); W.kick = 1; }]);
-      return { dur: Math.max(1.3, sy.dur('JabR')), ev };
-    },
-    special(c) {
-      const { fx, P, W } = c, sy = c.A[0];
-      sy.play('Charge', { fade: .15 }); const ch = 1.3;
-      return { dur: 3.2, ev: [
-        [.05, () => { magicCircle(fx, c.ahead(0, 0, .9), P.main, { r: 3, dur: 3 }); fx.converge(() => c.obj(W.mz), 0xffffff, { n: 90, r: 4, dur: ch }); fx.converge(() => c.bone(0, 'RightHand'), P.main, { n: 40, r: 2, dur: ch }); }],
-        [ch, () => { sy.play('Palm', { fade: .1 }); }],
-        [ch + .25, () => {
-          const a = c.obj(W.mz), b = c.ahead(26, .8, .9), h = c.bone(0, 'RightHand'), hb = c.ahead(24, 1, -1.6);
-          fx.flash('#d8f8ff', .3, .4); fx.shake(1.4); W.kick = 2; W.charge = 0;
-          fx.beam(a, b, P.main, { w: .7, dur: 1.2, core: .4 }); fx.beam(a, b, 0xffffff, { w: .25, dur: 1.3, core: .6 }); fx.beam(h, hb, P.main, { w: .45, dur: 1, core: .5 });
-          for (let i = 0; i < 6; i++) wait(() => fx.ring(a.clone().lerp(b, .1 + i * .15), P.main, { r1: 3, dur: .5, y: .2 }), i * 50);
-          fx.scar(c.ahead(2, 0, .9), c.ahead(24, 0, .9), P.main, { w: 1.6, dur: 2 }); fx.sparks(b, P.main, { n: 120, speed: 12, up: 6, dur: 1.4, size: .3 }); fx.pillar(b, 0xffffff, { r: 2, h: 10, dur: .9 });
-        }],
-      ], tick: t => { W.charge = t < ch + .25 ? easeIn(seg(t, 0, ch)) * .6 : 0; } };
-    },
-  },
-  // ===== 서윤 · 백호권성: 방패 고양이 소환 =====
-  catshield: {
-    name: '냥방패 소환사', color: 0xffa24a, P: { main: 0xffa24a, sub: 0xffffff }, height: 3.8, center: 1.8,
-    actors: [{ model: 'seoyun_meshy', h: 2.05 }, { model: 'cat_tiger', h: 3.8, pos: [2.8, 0, -2.6], rot: -.25, delay: .9, calm: CAT_CALM, follow: true }],
-    gear(c) {
-      const cat = c.A[1], P = c.P, W = c.W;
-      const sg = new THREE.Group(); Object.assign(W, catShield(sg, P)); sg.scale.setScalar(.95); c.root.add(sg); W.sh = sg; W.shP = V();
-      W.guard = 0;
-    },
-    update(c, dt, st) {
-      const W = c.W, cat = c.A[1]; W.guard += ((W.guardOn ? 1 : 0) - W.guard) * Math.min(1, dt * 8);
-      cat.aim('Left', c.ahead(6, 2.2, .3), W.guard);
-      // 방패는 왼손을 따라가되 항상 앞을 봄 (막기 때는 가슴 앞 중앙으로)
-      const h = c.root.worldToLocal(c.bone(1, 'LeftHand')).add(V(.45, .2, .4)), gp = V(.55, 2.1, 1.3);
-      W.shP.lerpVectors(h, gp, W.guard); W.sh.position.copy(W.shP); W.sh.rotation.set(-.1 * (1 - W.guard), .35 * (1 - W.guard), 0); W.sh.scale.setScalar(.75 + W.guard * .4);
-      W.halo.material.opacity = .3 + .2 * Math.sin(c.time * 5) + W.guard * .4; W.halo.rotation.z += dt;
-    },
-    attack(c) {
-      const { fx, P, W } = c, sy = c.A[0], cat = c.A[1];
-      sy.play('SpinKick', { fade: .1 }); const kh = sy.peak('SpinKick', 'RightFoot');
-      cat.play('Push', { fade: .15 }); const ph = cat.peak('Push', 'LeftHand');
-      return { dur: Math.max(sy.dur('SpinKick'), cat.dur('Push')) + .1, ev: [
-        [kh, () => { const p = c.bone(0, 'RightFoot'); fx.slash(c.A[0].holder.getWorldPosition(V()), 0, 1.6, P.main, { y: .9, w: .5, arc: 5, dur: .3 }); flashHit(fx, p, P.main, .7); }],
-        [ph, () => { const p = c.ahead(3.5, 0, .9); for (let i = 0; i < 3; i++) wait(() => fx.slash(c.ahead(0, 0, .9), 0, 2.8 + i * 1.2, i ? P.main : 0xffffff, { y: 1.8, w: 1, arc: 1.8, tilt: Math.PI / 2 - .2, dur: .35 }), i * 60); flashHit(fx, p, P.main, 1.5); fx.shake(.6); }],
-      ] };
-    },
-    special(c) {
-      const { fx, P, W } = c, sy = c.A[0], cat = c.A[1];
-      cat.play('Block', { fade: .15 }); sy.play('Charge', { fade: .15 });
-      const sh = cat.peak('Slam', 'RightHand', .3, 1), d0 = 1.6;
-      return { dur: d0 + cat.dur('Slam') + .3, ev: [
-        [.1, () => { W.guardOn = true; dome(fx, c.at(-.3, 0, .1), P.main, { r: 3.6, dur: d0 + .3 }); fx.ring(c.at(), P.main, { r1: 4, dur: .5 }); fx.shake(.4); }],
-        [.4, () => { for (let i = 0; i < 8; i++) wait(() => { const p = c.ahead(4, rnd(.5, 3), rnd(-2, 2)); fx.bolt(c.ahead(14, rnd(.5, 3), rnd(-3, 3)), p, 0xff5a5a, { w: .08, speed: 40, onHit: q => fx.sparks(q, P.main, { n: 12, speed: 4, dur: .4 }) }); }, i * 110); }],
-        [d0, () => { W.guardOn = false; cat.play('Slam', { fade: .15 }); sy.play('GroundSlam', { fade: .15, speed: 1.4 }); fx.converge(c.at(.9, 2, 0), P.main, { n: 70, r: 5, dur: sh }); }],
-        [d0 + sh, () => {
-          fx.flash('#fff0d8', .6, .5); fx.shake(1.7); const p = c.ahead(2.2, 0, .5);
-          fx.ring(p, P.main, { r1: 11, dur: 1, w: 1 }); fx.ring(p, 0xffffff, { r1: 6, dur: .6, w: .5 }); fx.disc(p, P.main, { r: 5, dur: .5 });
-          for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2, q = p.clone().add(V(Math.cos(an) * 5.5, 0, Math.sin(an) * 5.5)); wait(() => { fx.pillar(q, i % 2 ? P.main : 0xffffff, { r: .7, h: 6, dur: .7 }); fx.sparks(q, P.main, { n: 18, speed: 5, up: 7 }); }, 60 + i * 30); }
-          fx.sparks(p, 0xffffff, { n: 100, speed: 12, up: 9, size: .3, dur: 1.3 });
-        }],
-      ], done: () => { W.guardOn = false; } };
-    },
-  },
+  // ===== 서윤 · 천기권사 / 백호권성: 기관총 아기 고양이 소환 (두 분기 모두 같은 고양이 동작 · 고양이 모델과 색만 다름) =====
+  catgun: catGunner({ name: '냥냥 기관총 (용)', color: 0x6ae4ff, model: 'cat_dragon', punch: ['JabR', 'RightHand'] }),
+  catshield: catGunner({ name: '냥냥 기관총 (호)', color: 0xffa24a, model: 'cat_tiger', punch: ['SpinKick', 'RightFoot'] }),
 };
 
 // ---------- 배우 · 무기 · 동작을 묶어 화면용 형태로 ----------
@@ -443,9 +417,9 @@ export async function buildForm(id, fx) {
   for (const s of D.actors) { const a = await makeActor(s.model, s.h, s.prop, { deblush: !/^(mech|cat)_/.test(s.model), calm: s.calm, rebase: s.rebase }); if (s.tint) a.hero.root.traverse(m => { if (m.isMesh && m.material?.map) { m.material.color.setScalar(s.tint); if (s.emis) m.material.emissive.setHex(s.emis); } }); a.holder.position.set(...(s.pos || [0, 0, 0])); a.holder.rotation.y = s.rot || 0; a.holder.updateMatrixWorld(true); a.spec = s; root.add(a.holder); A.push(a); }
   root.updateMatrixWorld(true);
   let time = 0;
-  const run = runner(), W = {};
+  const run = runner(), W = {}, hooks = {};
   const c = {
-    fx, A, P: D.P, root, W, get time() { return time; },
+    fx, A, P: D.P, root, W, hooks, get time() { return time; },
     fwd: () => V(0, 0, 1).transformDirection(root.matrixWorld),
     bone: (i, b) => A[i].bones[b].getWorldPosition(V()),
     obj: o => o.getWorldPosition(V()),
@@ -497,7 +471,7 @@ export async function buildForm(id, fx) {
         if (!a.walking && !run.busy && a.has('Walk')) { a.walking = true; a.play('Walk', { loop: true, fade: .2 }); }
       } else if (a.walking) { a.walking = false; if (!run.busy) a.idle(.3); }
       // 서윤이 가까이 오면 겹치지 않게 비켜섬
-      _d.subVectors(a.fw, lead).setY(0); const near = _d.length(), minG = 2.4 * s;
+      _d.subVectors(a.fw, lead).setY(0); const near = _d.length(), minG = (a.spec.gap ?? 2.4) * s;
       if (near < minG) { if (near < 1e-3) _d.set(1, 0, 0); a.fw.addScaledVector(_d.normalize(), Math.min(minG - near, 7 * s * dt)); }
       // 걸을 땐 가는 방향, 서 있거나 공격할 땐 서윤과 같은 방향(+약간 안쪽)
       const face = go && !run.busy ? a.moveYaw : yaw + (a.spec.rot || 0);
@@ -514,5 +488,5 @@ export async function buildForm(id, fx) {
     root.updateMatrixWorld(true);
     D.update?.(c, dt, run.cur);
   }
-  return { root, update, play, move, assemble, midX: (D.actors.find(s => s.follow)?.pos[0] || 0) / 2, reach: D.reach ?? (D.height > 4 ? 4 : 3), get acting() { return run.busy; }, height: D.height, center: D.center, name: D.name, color: D.color, busy: () => run.busy || !!transform };
+  return { root, hooks, update, play, move, assemble, midX: (D.actors.find(s => s.follow)?.pos[0] || 0) / 2, reach: D.reach ?? (D.height > 4 ? 4 : 3), get acting() { return run.busy; }, height: D.height, center: D.center, name: D.name, color: D.color, busy: () => run.busy || !!transform };
 }

@@ -38,7 +38,7 @@ export function prepareAwakenForm(hero) {
     st.fx.disc = (p, col, o = {}) => disc0(p, col, { ...o, op: (o.op ?? .7) * .55 });
     st.f = id === 'twin' ? await R.buildRose('duel', st.fx) : id === 'rail' ? await R.buildRose('thorn', st.fx) : await F.buildForm(id, st.fx);
     st.f.root.scale.setScalar(SCALE[id] || 1.2);
-    if (st.f.hooks) st.f.hooks.shot = big => { if (st.on) G.Snd?.gun?.(st.hero.g.position, big ? { rate: .62, vol: 1.25, big: true } : { rate: .97 + Math.random() * .08, vol: .8 }); }; // 로즈: 실제 사격음 대신 변신 동작의 발사 순간에
+    if (st.f.hooks) st.f.hooks.shot = (big, o) => { if (st.on) G.Snd?.gun?.(st.hero.g.position, o || (big ? { rate: .62, vol: 1.25, big: true } : { rate: .97 + Math.random() * .08, vol: .8 })); }; // 로즈: 실제 사격음 대신 변신 동작의 발사 순간에
     st.f.root.traverse(m => { dim(m); if (m.isMesh && m.material?.emissiveMap) m.material.emissive.multiplyScalar(MODEL_EMISSIVE); }); // 몸에 붙은 빛 장식도 같은 비율로
     st.f.root.name = 'awaken-form:' + id;
     return st;
