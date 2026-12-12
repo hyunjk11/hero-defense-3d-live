@@ -49,14 +49,14 @@ function routeSet() { const s = new Set(); for (const r of G.routes || []) for (
 const walk = (c, r) => { if (c < 0 || r < 0 || c >= GW || r >= GH) return false; const t = tileAt(c, r); return !!t && (t.t === T.GRASS || t.t === T.CARVED || t.t === T.SPAWN || t.t === T.CORE) && !t.tower && !t.bar; };
 function reach() { const s = toTile(hp().x, hp().z), seen = new Set([s[0] + ',' + s[1]]), q = [s]; while (q.length) { const [c, r] = q.shift(); for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (c + dc) + ',' + (r + dr); if (!seen.has(k) && walk(c + dc, r + dr)) { seen.add(k); q.push([c + dc, r + dr]); } } } return seen; }
 function freeTile(near, maxD = 9, minD = 2) {
-  const ok = reach(); let t = null; for (const [d, onRoute] of [[maxD, 0], [16, 0], [40, 0], [maxD, 1], [40, 1]]) { t = freeTile0(near, d, minD, ok, onRoute); if (t) break; } return t; } // 빈 풀밭이 거의 없는 맵(화산 등)은 길 위에라도 둔다
-function freeTile0(near, maxD, minD, ok, onRoute) {
+  const ok = reach(); let t = null; for (const [d, onRoute, gap] of [[maxD, 0, 2.5], [16, 0, 2.5], [40, 0, 2.5], [maxD, 1, 2.5], [40, 1, 2.5], [40, 1, 1]]) { t = freeTile0(near, d, gap > 1 ? minD : 1, ok, onRoute, gap); if (t) break; } return t; } // 빈 풀밭이 거의 없는 맵(화산 등)은 길 위에라도 둔다
+function freeTile0(near, maxD, minD, ok, onRoute, gap) {
   const rs = routeSet(), [hc, hr] = toTile(near.x, near.z), list = [];
   for (let c = 1; c < GW - 1; c++) for (let r = 1; r < GH - 1; r++) { const t = tileAt(c, r); if (!t || (t.t !== T.GRASS && t.t !== T.CARVED) || t.tower || t.bar || t.hellSeal || t.lava || (!onRoute && rs.has(c + ',' + r)) || !ok.has(c + ',' + r) || occupied(c, r)) continue;
-    const d = Math.hypot(c - hc, r - hr); if (d < minD || d > maxD) continue; if (A.objs.some(o => Math.hypot(o.c - c, o.r - r) < 2.5)) continue; list.push([c, r]); }
+    const d = Math.hypot(c - hc, r - hr); if (d < minD || d > maxD) continue; if (A.objs.some(o => !o.gone && Math.hypot(o.c - c, o.r - r) < gap)) continue; list.push([c, r]); }
   return list.length ? pick(list) : null;
 }
-function routeTile(a = .3, b = .75, needWalk = false) { const rt = pick((G.routes || []).filter(r => r.length > 6)); if (!rt) return null; const i = Math.min(rt.length - 1, Math.floor(rt.length * (a + R() * (b - a)))); if (!needWalk) return rt[i]; const ok = reach(); for (let k = 0; k < rt.length; k++) for (const j of [i + k, i - k]) { const t = rt[j]; if (t && ok.has(t[0] + ',' + t[1]) && !tileAt(t[0], t[1]).tower) return t; } return null; }
+function routeTile(a = .3, b = .75, needWalk = false) { const rt = pick((G.routes || []).filter(r => r.length > 6)); if (!rt) return null; const i = Math.min(rt.length - 1, Math.floor(rt.length * (a + R() * (b - a)))); if (!needWalk) return rt[i]; const ok = reach(); for (let k = 0; k < rt.length; k++) for (const j of [i + k, i - k]) { const t = rt[j]; if (t && ok.has(t[0] + ',' + t[1]) && !tileAt(t[0], t[1]).tower && !A.objs.some(o => !o.gone && Math.hypot(o.c - t[0], o.r - t[1]) < 2)) return t; } return null; }
 const near = (x, z, r) => G.enemies.filter(e => !e.dead && !e.dying && e.state !== 'spawn' && Math.hypot(e.g.position.x - x, e.g.position.z - z) < r);
 const hit = (e, frac, col) => hurt(e, e.max * (e.E.boss ? frac * .15 : frac), col, true);
 
