@@ -49,10 +49,10 @@ function routeSet() { const s = new Set(); for (const r of G.routes || []) for (
 const walk = (c, r) => { if (c < 0 || r < 0 || c >= GW || r >= GH) return false; const t = tileAt(c, r); return !!t && (t.t === T.GRASS || t.t === T.CARVED || t.t === T.SPAWN || t.t === T.CORE) && !t.tower && !t.bar; };
 function reach() { const s = toTile(hp().x, hp().z), seen = new Set([s[0] + ',' + s[1]]), q = [s]; while (q.length) { const [c, r] = q.shift(); for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (c + dc) + ',' + (r + dr); if (!seen.has(k) && walk(c + dc, r + dr)) { seen.add(k); q.push([c + dc, r + dr]); } } } return seen; }
 function freeTile(near, maxD = 9, minD = 2) {
-  const ok = reach(); let t = null; for (const d of [maxD, 16, 40]) { t = freeTile0(near, d, minD, ok); if (t) break; } return t; }
-function freeTile0(near, maxD, minD, ok) {
+  const ok = reach(); let t = null; for (const [d, onRoute] of [[maxD, 0], [16, 0], [40, 0], [maxD, 1], [40, 1]]) { t = freeTile0(near, d, minD, ok, onRoute); if (t) break; } return t; } // 빈 풀밭이 거의 없는 맵(화산 등)은 길 위에라도 둔다
+function freeTile0(near, maxD, minD, ok, onRoute) {
   const rs = routeSet(), [hc, hr] = toTile(near.x, near.z), list = [];
-  for (let c = 1; c < GW - 1; c++) for (let r = 1; r < GH - 1; r++) { const t = tileAt(c, r); if (!t || t.t !== T.GRASS || t.tower || t.bar || t.hellSeal || t.lava || rs.has(c + ',' + r) || !ok.has(c + ',' + r) || occupied(c, r)) continue;
+  for (let c = 1; c < GW - 1; c++) for (let r = 1; r < GH - 1; r++) { const t = tileAt(c, r); if (!t || (t.t !== T.GRASS && t.t !== T.CARVED) || t.tower || t.bar || t.hellSeal || t.lava || (!onRoute && rs.has(c + ',' + r)) || !ok.has(c + ',' + r) || occupied(c, r)) continue;
     const d = Math.hypot(c - hc, r - hr); if (d < minD || d > maxD) continue; if (A.objs.some(o => Math.hypot(o.c - c, o.r - r) < 2.5)) continue; list.push([c, r]); }
   return list.length ? pick(list) : null;
 }
