@@ -200,7 +200,8 @@ export function updAdventure(dt) {
   if (A.pending && !A.pending.shop && G.t - A.pending.t > 25) choose(Math.floor(R() * A.pending.list.length)); // 오래 안 고르면 무작위로
 }
 G.advState = () => A; G.advTest = { addObj, EVENTS, GIM, OBJ, offerCards, choose, special, ENTRIES }; // 점검용
-if (typeof document !== 'undefined') document.addEventListener('click', e => { if (e.target.closest?.('#twAdvBook')) openAdventureBook(); });
+if (typeof document !== 'undefined') { document.addEventListener('click', e => { if (e.target.closest?.('#twAdvBook')) openAdventureBook(); else document.getElementById('advBook')?.remove(); }); // 도감 밖을 누르면 닫힘 (다른 화면 위에 남지 않게)
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('advBook')?.remove(); }); }
 
 // ---------- 도감 창 ----------
 export function openAdventureBook() {
