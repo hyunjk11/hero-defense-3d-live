@@ -200,7 +200,7 @@ export function updAdventure(dt) {
   if (A.pending && !A.pending.shop && G.t - A.pending.t > 25) choose(Math.floor(R() * A.pending.list.length)); // 오래 안 고르면 무작위로
 }
 G.advState = () => A; G.advTest = { addObj, EVENTS, GIM, OBJ, offerCards, choose, special, ENTRIES }; // 점검용
-if (typeof document !== 'undefined') document.addEventListener('click', e => { if (e.target.closest?.('#twAdv')) openAdventureBook(); });
+if (typeof document !== 'undefined') document.addEventListener('click', e => { if (e.target.closest?.('#twAdvBook')) openAdventureBook(); });
 
 // ---------- 도감 창 ----------
 export function openAdventureBook() {
