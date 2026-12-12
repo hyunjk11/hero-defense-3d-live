@@ -16,7 +16,7 @@ export function updAutoWave(clearBonus) {
   if (!auto || G.phase !== 'build' || !(G.wave > 0) || G.practice || G.dungeon || G.coreHp <= 0 || (STAGE && G.wave >= STAGE.waves)) {
     G.autoWaveAt = 0; show(''); return;
   }
-  if (G.paused || G.navigating) return;
+  if (G.paused || G.navigating || G.advChoosing) return;
   // Give the optional seal choice the ordinary countdown once; never stall.
   if (instant && !(STAGE?.hell&&hellSealPending(STAGE,G.wave,G.hellFront?.seal))) { G.autoWaveAt=0; show(''); startWave(clearBonus); return; }
   if (!G.autoWaveAt) G.autoWaveAt = G.t + AUTO_WAVE_S;

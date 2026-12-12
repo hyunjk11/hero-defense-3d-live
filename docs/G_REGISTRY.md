@@ -13,10 +13,15 @@
 |---|---|---:|---|
 | `adv` | ui/flow.js | 3 |  |
 | `advBar` | ui/flow.js | 2 |  |
+| `advChoosing` | world/adventure.js | 0 |  |
 | `advDmg` | heroes/advfx.js | 2 | 계측/카운터 (테스트·통계용) |
+| `advForce` | world/adventure.js | 0 |  |
 | `advHeal` | heroes/advfx.js · heroes/fighter.js | 2 |  |
 | `advModelFail` | dungeon/run.js · heroes/hard-party.js · heroes/practice-party.js · ui/flow.js · ui/select.js | 1 |  |
+| `advMods` | world/adventure.js | 0 |  |
 | `advN` | heroes/advfx.js | 43 | 계측/카운터 (테스트·통계용) |
+| `advState` | world/adventure.js | 0 |  |
+| `advTest` | world/adventure.js | 0 |  |
 | `allModels` | main.js | 3 | main.js 가 노출하는 값/함수 |
 | `autoSkill` | heroes/autoskill.js | 3 | ⚡ 스킬 자동 사용 켜짐 여부 (localStorage hd3d_autoSkill, 기본 false · 2026-10-24) |
 | `autoSkillLast` | heroes/autoskill.js | 7 | ⚡ 마지막 자동 시전 {cls, skill, why(cluster/boss/elite/line/hp), n, x, z, t} (테스트·디버그용) |
@@ -52,8 +57,8 @@
 | `computeDist` | main.js | 5 | main.js 가 노출하는 값/함수 |
 | `CORE` | main.js | 22 | main.js 가 노출하는 값/함수 |
 | `coreHb` | world/terrain.js | 0 |  |
-| `coreHp` | core/state.js · monsters/enemy.js | 34 | 기본 상태 (state.js 초기값) |
-| `coreMax` | core/state.js | 15 | 기본 상태 (state.js 초기값) |
+| `coreHp` | core/state.js · monsters/enemy.js · world/adventure.js | 34 | 기본 상태 (state.js 초기값) |
+| `coreMax` | core/state.js · world/adventure.js | 15 | 기본 상태 (state.js 초기값) |
 | `curHero` | heroes/hero.js | 0 |  |
 | `D` | core/state.js · world/pathfinding.js | 0 | 기본 상태 (state.js 초기값) |
 | `damageTile` | main.js | 1 | 함수 훅 (다른 모듈·테스트가 호출) |
@@ -100,7 +105,7 @@
 | `gear` | ui/flow.js | 253 | 장비 UI·세이브 핸들 (E·Acc·P·openInv…). 2026-10-24 📦 창고: 새 키 `G.gear.SG` = account/storage.js 모듈 (테스트용 · 새 최상위 G 속성 없음), `openInv('stor')` 로 창고 탭 |
 | `GH` | main.js | 23 | main.js 가 노출하는 값/함수 |
 | `GL` | main.js | 8 | main.js 가 노출하는 값/함수 |
-| `gold` | core/state.js · core/waves.js · dungeon/run.js · monsters/enemy.js · ui/flow.js · ui/input.js · world/towers.js | 67 | 기본 상태 (state.js 초기값) |
+| `gold` | core/state.js · core/waves.js · dungeon/run.js · monsters/enemy.js · ui/flow.js · ui/input.js · world/adventure.js · world/towers.js | 67 | 기본 상태 (state.js 초기값) |
 | `grow` | core/state.js · dungeon/run.js · ui/flow.js · ui/practice.js | 7 | 기본 상태 (state.js 초기값) |
 | `GROW` | main.js | 3 | main.js 가 노출하는 값/함수 |
 | `growthEnabled` | dungeon/run.js · ui/flow.js · ui/practice.js | 1 |  |
@@ -197,7 +202,7 @@
 | `setPaused` | ui/speed.js | 9 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `setSpeed` | ui/speed.js | 7 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `setTool` | main.js | 5 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `shake` | combat/projectiles.js · core/state.js · dungeon/boss.js · dungeon/run.js · heroes/advance-e.js · heroes/advfx.js · heroes/fighter.js · heroes/gunner.js · heroes/hero.js · heroes/legend.js · main.js · monsters/abilities.js · monsters/ai.js · monsters/enemy.js · render/awaken-form.js · render/hit-feel.js · render/spin-fx.js · world/growth.js · world/terrain.js · world/towers.js | 1 | 기본 상태 (state.js 초기값) |
+| `shake` | combat/projectiles.js · core/state.js · dungeon/boss.js · dungeon/run.js · heroes/advance-e.js · heroes/advfx.js · heroes/fighter.js · heroes/gunner.js · heroes/hero.js · heroes/legend.js · main.js · monsters/abilities.js · monsters/ai.js · monsters/enemy.js · render/awaken-form.js · render/hit-feel.js · render/spin-fx.js · world/adventure.js · world/growth.js · world/terrain.js · world/towers.js | 1 | 기본 상태 (state.js 초기값) |
 | `shop` | ui/shop.js | 80 |  |
 | `sim` | main.js | 476 | main.js 가 노출하는 값/함수 |
 | `slowF` | heroes/fighter.js | 0 |  |

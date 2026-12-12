@@ -1297,3 +1297,30 @@ body.drawn-game-icons .hcard .heroBadge.level svg path{opacity:0}
 @keyframes bossJolt{0%{transform:translateX(-50%) translate(0,0);filter:brightness(2.2)}20%{transform:translateX(-50%) translate(-6px,2px)}40%{transform:translateX(-50%) translate(5px,-2px)}60%{transform:translateX(-50%) translate(-3px,1px)}100%{transform:translateX(-50%) translate(0,0);filter:none}}
 
 .scAutoWhy{display:block;margin-top:6px;font-size:12px;opacity:.78}
+
+/* ===== 모험 요소 (world/adventure.js): 3택 카드 · 상인 · 도감 ===== */
+#advCards{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:auto}
+#advCards .advTitle{padding:5px 16px;border-radius:999px;background:rgba(20,14,34,.92);border:1px solid #c9a85a;color:#ffe9a8;font-weight:800;font-size:15px}
+#advCards .advTitle small{font-weight:500;opacity:.8;margin-left:6px}
+#advCards .advRow{display:flex;gap:10px}
+.advCard{width:170px;min-height:150px;padding:12px 10px;border-radius:14px;border:2px solid #c9a85a;background:linear-gradient(180deg,#2c2148,#171126);color:#fff;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font:inherit;transition:transform .12s,box-shadow .12s}
+.advCard:hover,.advCard:focus-visible{transform:translateY(-6px);box-shadow:0 8px 22px rgba(255,214,120,.45);outline:none}
+.advCard i{font-style:normal;font-size:34px;line-height:1}
+.advCard b{font-size:15px;color:#ffe9a8}
+.advCard span{font-size:12.5px;line-height:1.35;opacity:.92;text-align:center}
+.advCard em{font-style:normal;margin-top:auto;padding:2px 10px;border-radius:999px;background:#3a2c10;color:#ffd86a;font-weight:800;font-size:13px}
+#advChip{position:fixed;left:12px;bottom:12px;z-index:40}
+#advBook{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:300;width:min(760px,94vw);max-height:86vh;overflow:auto;padding:14px 16px;color:#fff}
+#advBook .advBookHead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+#advBook .advBookHead b{font-size:18px;color:#ffe9a8}
+#advBook .advBookHead span{flex:1;font-size:13px;opacity:.85}
+#advBook .advBookRun{font-size:13px;padding:6px 10px;border-radius:8px;background:rgba(255,214,120,.12);margin-bottom:6px}
+#advBook h4{margin:10px 0 6px;font-size:14px;color:#c9b8ff}
+#advBook .advBookGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.advEnt{position:relative;padding:8px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:2px;opacity:.55}
+.advEnt.on{opacity:1;border-color:#c9a85a}
+.advEnt i{font-style:normal;font-size:22px}
+.advEnt b{font-size:13px}
+.advEnt span{font-size:11.5px;line-height:1.3;opacity:.85}
+.advEnt small{position:absolute;right:8px;top:6px;font-size:11px;opacity:.7}
+@media (max-width:640px){#advCards{bottom:120px}#advCards .advRow{gap:6px}.advCard{width:31vw;min-height:128px;padding:8px 6px}.advCard i{font-size:26px}}

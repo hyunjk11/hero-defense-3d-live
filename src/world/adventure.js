@@ -1,0 +1,208 @@
+// ================= 모험 요소 (2026-12): 판마다 다른 일이 생기게 =================
+// 돌발 사건 · 맵 물체(영웅이 직접 가야 얻음) · 3택 카드 · 장별 고유 장치 · 깜짝 손님 · 모험 도감
+// 난수는 따로 쓰는 흐름(Math.random 씨앗) → 게임 난수열(rand)·테스트 기준값을 건드리지 않는다.
+// 테스트(?test)·클래식·연습장·던전·첨탑·인페르노에서는 꺼짐. G.advForce = true 면 테스트에서도 켬.
+import * as THREE from 'three';
+import { G } from '../core/state.js';
+import { $, mulberry32, esc } from '../core/util.js';
+import { STAGE, DUNGEON, T } from '../core/grid.js';
+import { GW, GH, tileX, tileZ, toTile } from '../core/grid-metrics.js';
+import { tileAt } from './terrain.js';
+import { dAt } from './pathfinding.js';
+import { recalc } from './growth.js';
+import { occupied } from '../combat/build.js';
+import { spawnEnemy, hurt, removeEnemy } from '../monsters/enemy.js';
+import { groundY } from '../monsters/ai.js';
+import { ETYPES } from '../data/monsters.js';
+import { hero, heroDamage } from '../heroes/hero.js';
+import { scene } from '../render/scene.js';
+import { toon, mk, disposeObj, shareGeo } from '../render/toon.js';
+import { ringFx, emit, P, PB, dmgText, popCoins } from '../render/vfx.js';
+import { banner } from '../ui/hud.js';
+import { Snd } from '../audio/audio.js';
+
+// ---------- 도감 (이 기기에 저장) ----------
+const KEY = 'hd3d_live_adventure';
+const book = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } })();
+const CAT = { event: '돌발 사건', object: '맵 물체', gimmick: '장별 장치', card: '카드', visitor: '깜짝 손님' };
+const ENTRIES = []; // [id, 분류, 아이콘, 이름, 설명]
+const entry = (id, cat, icon, name, desc) => { ENTRIES.push({ id, cat, icon, name, desc }); return id; };
+function seen(id) { const first = !book[id]; book[id] = (book[id] || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(book)); } catch {} if (first) { const e = ENTRIES.find(x => x.id === id); if (e) banner(`📖 도감 등록: ${e.name}`, '#ffe9a8', 1500); } return first; }
+export const adventureFound = () => ENTRIES.filter(e => book[e.id]).length;
+
+// ---------- 판 상태 ----------
+let A = null, R = Math.random;
+const fresh = () => ({ heroRef: hero, wave: G.wave, phase: G.phase, done: G.completedWaves || 0, objs: [], zones: [], cards: [], pending: null, mods: { hDmg: 1, hRate: 1, hCd: 1, tDmg: 1, tRate: 1 }, k: { hDmg: 1, hRate: 1, hCd: 1, tDmg: 1, tRate: 1, waveGold: 1, loot: 1, enemyHp: 1 }, buffUntil: 0, nextObj: 0, gimT: 0, waveT: G.t, curse: 0, goblin: null, visitor: null, visitWave: 0, track: [], cardT: 0 });
+const eligible = () => !!hero && (G.phase === 'build' || G.phase === 'wave') && (!G.manual || G.advForce) && !G.classic && !G.practice && !G.practiceSandbox && !DUNGEON && !G.dungeon && !G.spire && !STAGE?.inferno && !STAGE?.hell;
+const lastWave = () => !!STAGE && G.wave >= STAGE.waves;
+const pick = a => a[Math.floor(R() * a.length)];
+const hp = () => hero.g.position;
+const lootMul = () => A.k.loot;
+function gold(v, at) { v = Math.round(v); G.gold += v; G.stats.goldEarned += v; if (at) { dmgText(at, '+' + v + 'G', '#ffe066', true); popCoins(at, Math.min(8, Math.ceil(v / 25))); } Snd.play('coins'); }
+function syncMods() { const m = A.mods, k = A.k, b = A.buffUntil > G.t ? 1.25 : 1; m.hDmg = k.hDmg * b; m.hRate = k.hRate; m.hCd = k.hCd; if (m.tDmg !== k.tDmg || m.tRate !== k.tRate) { m.tDmg = k.tDmg; m.tRate = k.tRate; for (const tw of G.towers) recalc(tw); }
+  if (m.tDmg !== 1 || m.tRate !== 1) for (const tw of G.towers) if (tw.S && tw.advS !== tw.S) { tw.S.dmg *= m.tDmg; tw.S.rate *= m.tRate; tw.advS = tw.S; } } // recalc 가 새로 만든 능력치에만 한 번 곱함
+function end() { if (!A) return; for (const o of A.objs) dropObj(o); for (const z of A.zones) dropZone(z); closeCards(); A = null; G.advMods = null; G.advChoosing = false; for (const tw of G.towers || []) recalc(tw); chip(); }
+
+// ---------- 자리 찾기 ----------
+function routeSet() { const s = new Set(); for (const r of G.routes || []) for (const [c, r2] of r) s.add(c + ',' + r2); return s; }
+function freeTile(near, maxD = 9, minD = 2) {
+  const rs = routeSet(), [hc, hr] = toTile(near.x, near.z), list = [];
+  for (let c = 1; c < GW - 1; c++) for (let r = 1; r < GH - 1; r++) { const t = tileAt(c, r); if (!t || t.t !== T.GRASS || t.tower || t.bar || t.hellSeal || t.lava || rs.has(c + ',' + r) || !Number.isFinite(dAt(c, r)) || occupied(c, r)) continue;
+    const d = Math.hypot(c - hc, r - hr); if (d < minD || d > maxD) continue; if (A.objs.some(o => Math.hypot(o.c - c, o.r - r) < 2.5)) continue; list.push([c, r]); }
+  return list.length ? pick(list) : null;
+}
+function routeTile(a = .3, b = .75) { const rt = pick((G.routes || []).filter(r => r.length > 6)); if (!rt) return null; const i = Math.floor(rt.length * (a + R() * (b - a))); return rt[Math.min(rt.length - 1, i)]; }
+const near = (x, z, r) => G.enemies.filter(e => !e.dead && !e.dying && e.state !== 'spawn' && Math.hypot(e.g.position.x - x, e.g.position.z - z) < r);
+const hit = (e, frac, col) => hurt(e, e.max * (e.E.boss ? frac * .15 : frac), col, true);
+
+// ---------- 물체 ----------
+const iconTex = {};
+function iconSprite(ch) { let tx = iconTex[ch]; if (!tx) { const cv = document.createElement('canvas'); cv.width = cv.height = 96; const x = cv.getContext('2d'); x.font = '72px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 48, 52); tx = iconTex[ch] = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, transparent: true })); s.scale.setScalar(1.5); s.renderOrder = 30; return s; }
+const GEO = { box: new THREE.BoxGeometry(1, 1, 1), /* 아래에서 공유 표시 */ cyl: new THREE.CylinderGeometry(.5, .5, 1, 10), oct: new THREE.OctahedronGeometry(.5), cone: new THREE.ConeGeometry(.5, 1, 8), ring: new THREE.RingGeometry(.86, 1, 40), disc: new THREE.CircleGeometry(1, 40) };
+for (const k in GEO) shareGeo(GEO[k]);
+const part = (g, geo, col, p, s, e) => { const m = mk(geo, toon(col, e ? { emissive: e } : {}), p[0], p[1], p[2], g); m.scale.set(s[0], s[1], s[2]); return m; };
+const OBJ = {
+  ore: { id: entry('o_ore', 'object', '⛏', '금광맥', '곁에 서 있으면 캐서 골드를 얻어요 (3번)'), icon: '⛏', col: 0xffd24a, charges: 3, hold: .9, build: g => { part(g, GEO.oct, 0x7d8598, [0, .45, 0], [1.3, .9, 1.2]); part(g, GEO.oct, 0xffd24a, [.3, .75, .1], [.5, .5, .5], 0x6a4a00); part(g, GEO.oct, 0xffd24a, [-.35, .6, -.2], [.4, .4, .4], 0x6a4a00); },
+    use(o) { gold((30 + G.wave * 5) * lootMul(), o.pos()); emit(P, o.x, 1, o.z, 10, 0xffd24a, 4, .5); Snd.play('dig'); } },
+  shrine: { id: entry('o_shrine', 'object', '✨', '힘의 샘', '밟으면 20초 동안 영웅 공격력 +25%'), icon: '✨', col: 0x7ad8ff, build: g => { part(g, GEO.cyl, 0xb9c6d8, [0, .15, 0], [1.5, .3, 1.5]); part(g, GEO.cyl, 0x7ad8ff, [0, .34, 0], [1.1, .1, 1.1], 0x2a7ab0); part(g, GEO.oct, 0xdff6ff, [0, 1.0, 0], [.45, .7, .45], 0x4aa0d0); },
+    use(o) { A.buffUntil = G.t + 20 * lootMul(); banner('✨ 힘의 샘: 공격력 +25%', '#9fe6ff', 1400); ringFx(o.pos(), 3, 0x7ad8ff, .6); Snd.play('upgrade'); } },
+  barrel: { id: entry('o_barrel', 'object', '💣', '폭발 통', '건드리면 1.5초 뒤 터져 주변 적에게 큰 피해'), icon: '💣', col: 0xff7a3a, onRoute: true, build: g => { part(g, GEO.cyl, 0x8a4a2a, [0, .5, 0], [.9, 1, .9]); part(g, GEO.cyl, 0x3a3a44, [0, .5, 0], [.95, .12, .95]); part(g, GEO.cyl, 0xff5a3a, [0, 1.05, 0], [.2, .2, .2], 0x7a1a00); },
+    use(o) { zone(o.x, o.z, 4.2, 0xff7a3a, 1.5, () => { for (const e of near(o.x, o.z, 4.2)) hit(e, .45, '#ffb36a'); emit(PB, o.x, 1, o.z, 40, 0xff7a3a, 9, .8, -4, 2); G.shake = Math.max(G.shake || 0, .5); Snd.play('boom', { pos: o.pos() }); }); Snd.fuse?.(o.pos()); } },
+  hourglass: { id: entry('o_hourglass', 'object', '⏳', '시간의 모래시계', '밟으면 모든 적이 6초 동안 느려져요'), icon: '⏳', col: 0xd9b0ff, build: g => { part(g, GEO.cone, 0xd9b0ff, [0, .45, 0], [.8, .7, .8], 0x5a2a8a); const t = part(g, GEO.cone, 0xd9b0ff, [0, 1.1, 0], [.8, .7, .8], 0x5a2a8a); t.rotation.x = Math.PI; part(g, GEO.cyl, 0xffe9a8, [0, .08, 0], [1, .12, 1]); },
+    use(o) { const s = 6 * lootMul(); for (const e of G.enemies) if (!e.dead) { e.slowT = Math.max(e.slowT || 0, s); e.slowAmt = Math.max(e.slowAmt || 0, .5); } banner('⏳ 적들이 느려졌다!', '#e2c8ff', 1400); ringFx(o.pos(), 9, 0xd9b0ff, .8); Snd.play('magic'); } },
+  heart: { id: entry('o_heart', 'object', '💎', '수호석', '밟으면 코어 체력을 회복해요'), icon: '💎', col: 0x7affc8, build: g => { part(g, GEO.oct, 0x7affc8, [0, .8, 0], [.7, 1.1, .7], 0x1a7a5a); part(g, GEO.cyl, 0x8a93a8, [0, .12, 0], [1.1, .24, 1.1]); },
+    use(o) { const v = Math.round(3 * lootMul()); G.coreHp = Math.min(G.coreMax, G.coreHp + v); hero.hp = hero.max; dmgText(o.pos(), '코어 +' + v, '#7affc8', true); ringFx(o.pos(), 3, 0x7affc8, .6); Snd.play('repair'); } },
+  crate: { id: entry('o_crate', 'object', '🎁', '보급 상자', '열면 골드가 들어 있어요'), icon: '🎁', col: 0xffb36a, build: g => { part(g, GEO.box, 0xc98a4a, [0, .45, 0], [1, .9, 1]); part(g, GEO.box, 0xff5a7a, [0, .45, 0], [1.05, .2, .25]); part(g, GEO.box, 0xff5a7a, [0, .45, 0], [.25, .2, 1.05]); },
+    use(o) { gold((60 + G.wave * 8) * lootMul(), o.pos()); emit(P, o.x, 1, o.z, 14, 0xffb36a, 5, .6); } },
+  // 사건 전용
+  star: { id: entry('e_meteor', 'event', '⭐', '유성 낙하', '별조각이 떨어져요. 주우면 골드'), icon: '⭐', col: 0xfff08a, build: g => { part(g, GEO.oct, 0xfff08a, [0, .6, 0], [.6, .6, .6], 0x8a6a00); },
+    use(o) { gold((45 + G.wave * 6) * lootMul(), o.pos()); emit(P, o.x, 1, o.z, 12, 0xfff08a, 5, .6); } },
+  altar: { id: entry('e_altar', 'event', '☠', '저주받은 제단', '건드리면 다음 웨이브 적 체력 +35%, 대신 클리어 골드 2배'), icon: '☠', col: 0xc04aff, build: g => { part(g, GEO.box, 0x3a2a4a, [0, .35, 0], [1.4, .7, 1]); part(g, GEO.oct, 0xc04aff, [0, 1.1, 0], [.45, .6, .45], 0x5a1a8a); },
+    use(o) { A.curse = 1; banner('☠ 저주를 받았다: 다음 웨이브 적 강화 · 보상 2배', '#d38cff', 2200); ringFx(o.pos(), 4, 0xc04aff, .8); Snd.play('meteorCast'); } },
+  merchant: { id: entry('e_merchant', 'event', '💰', '떠돌이 상인', '다가가면 골드로 이번 판 강화를 팔아요'), icon: '💰', col: 0xffe066, keep: true, build: g => { part(g, GEO.box, 0x8a5a3a, [0, .4, 0], [1.6, .8, 1]); part(g, GEO.cone, 0xff5a7a, [0, 1.5, 0], [2.2, .9, 1.6]); part(g, GEO.cyl, 0x6a4a2a, [-.7, .9, 0], [.1, 1, .1]); part(g, GEO.cyl, 0x6a4a2a, [.7, .9, 0], [.1, 1, .1]); },
+    use(o) { if (A.pending) return false; openCards(shopOffers(), '💰 떠돌이 상인', true); } },
+  valve: { id: entry('g_8', 'gimmick', '⚙', '증기 밸브 (8장)', '돌리면 주변 적이 2초 동안 멈춰요'), icon: '⚙', col: 0xffa24a, onRoute: true, build: g => { part(g, GEO.cyl, 0x6a7080, [0, .5, 0], [.5, 1, .5]); const w = part(g, GEO.cyl, 0xffa24a, [0, 1.1, 0], [1, .12, 1], 0x6a3a00); w.rotation.x = .3; },
+    use(o) { for (const e of near(o.x, o.z, 5.5)) { e.stunT = Math.max(e.stunT || 0, 2); } emit(P, o.x, 1.2, o.z, 30, 0xffffff, 6, .9, 2, 2); ringFx(o.pos(), 5.5, 0xffffff, .5); Snd.whoosh?.(o.pos(), .6, 900, 3000, .5); seen('g_8'); } },
+  rune: { id: entry('g_4', 'gimmick', '🔮', '고대 룬 (4장)', '밟으면 스킬 쿨타임이 바로 돌아와요'), icon: '🔮', col: 0xb08aff, build: g => { part(g, GEO.cyl, 0x4a3a6a, [0, .08, 0], [1.6, .16, 1.6]); part(g, GEO.oct, 0xb08aff, [0, .8, 0], [.4, .6, .4], 0x4a2a9a); },
+    use(o) { hero.skillCd = 0; hero.lcd = Math.max(0, (hero.lcd || 0) - 8); banner('🔮 스킬 준비 완료!', '#c8b0ff', 1200); ringFx(o.pos(), 3, 0xb08aff, .6); Snd.play('upgrade'); seen('g_4'); } },
+  oasis: { id: entry('g_6', 'gimmick', '🌴', '신기루 오아시스 (6장)', '밟으면 영웅 체력 전부 + 코어 +1'), icon: '🌴', col: 0x5ad8c8, build: g => { part(g, GEO.cyl, 0x5ad8c8, [0, .06, 0], [1.8, .12, 1.8], 0x1a6a6a); part(g, GEO.cyl, 0x8a6a3a, [.3, .7, 0], [.14, 1.4, .14]); part(g, GEO.cone, 0x4ac06a, [.3, 1.6, 0], [1.2, .5, 1.2]); },
+    use(o) { hero.hp = hero.max; G.coreHp = Math.min(G.coreMax, G.coreHp + 1); dmgText(o.pos(), '회복!', '#7affc8', true); ringFx(o.pos(), 3, 0x5ad8c8, .6); Snd.play('repair'); seen('g_6'); } },
+};
+function addObj(type, tile, life = 2) {
+  const D = OBJ[type]; tile ||= D.onRoute ? routeTile() : freeTile(hp()); if (!tile || !D) return null; const [c, r] = tile, x = tileX(c), z = tileZ(r);
+  const g = new THREE.Group(); g.position.set(x, groundY(x, z), z); D.build(g); const ring = new THREE.Mesh(GEO.ring, new THREE.MeshBasicMaterial({ color: D.col, transparent: true, opacity: .7, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .08; ring.scale.setScalar(1.25); g.add(ring);
+  const ic = iconSprite(D.icon); ic.position.y = 2.6; g.add(ic); g.scale.setScalar(.01); scene.add(g);
+  const o = { type, D, g, ring, ic, c, r, x, z, charges: D.charges || 1, prog: 0, born: G.t, left: life, pos: () => new THREE.Vector3(x, 1, z) }; A.objs.push(o); ringFx(o.pos(), 2, D.col, .5); return o;
+}
+function dropObj(o) { scene.remove(o.g); o.g.traverse(m => { if (m.isSprite) m.material.dispose(); }); o.ring.material.dispose(); disposeObj(o.g); }
+function updObjs(dt) {
+  const p = hp(), alive = !(hero.dead > 0);
+  for (let i = A.objs.length - 1; i >= 0; i--) { const o = A.objs[i], age = G.t - o.born; o.g.scale.setScalar(Math.min(1, age * 3) * (o.gone ? Math.max(.01, 1 - (G.t - o.gone) * 4) : 1)); o.ic.position.y = 2.6 + Math.sin(G.t * 3 + o.x) * .15; o.ring.rotation.z = G.t * 1.2;
+    if (o.gone) { if (G.t - o.gone > .25) { dropObj(o); A.objs.splice(i, 1); } continue; }
+    if (o.left <= 0) { o.gone = G.t; continue; }
+    const d = Math.hypot(p.x - o.x, p.z - o.z); if (!alive || d > 1.9 || age < .4 || o.cool > G.t) { o.prog = 0; o.ring.material.opacity = .7; continue; }
+    o.prog += dt; o.ring.material.opacity = .4 + .6 * Math.abs(Math.sin(G.t * 10)); if (o.prog < (o.D.hold || 0)) continue; o.prog = 0;
+    if (o.D.use(o) === false) continue; seen(o.D.id); if (--o.charges <= 0 && !o.D.keep) o.gone = G.t; else if (o.D.keep) o.cool = G.t + 4; // 상인: 창을 닫고 4초 뒤 다시 열 수 있음
+  }
+}
+
+// ---------- 예고 원 → 효과 ----------
+function zone(x, z, r, col, delay, fire, hold = 0, tick = null) { const m = new THREE.Mesh(GEO.disc, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .18, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, groundY(x, z) + .12, z); m.scale.setScalar(r); scene.add(m); const zn = { m, x, z, r, t0: G.t, delay, fire, hold, tick, fired: false }; A.zones.push(zn); return zn; }
+function dropZone(z) { scene.remove(z.m); z.m.material.dispose(); }
+function updZones(dt) { for (let i = A.zones.length - 1; i >= 0; i--) { const z = A.zones[i], t = G.t - z.t0; if (!z.fired) { z.m.material.opacity = .14 + .3 * (t / z.delay) + .08 * Math.sin(G.t * 14); if (t >= z.delay) { z.fired = true; z.fire?.(z); z.m.material.opacity = .3; } } else if (t < z.delay + z.hold) z.tick?.(z, dt); else { dropZone(z); A.zones.splice(i, 1); } } }
+const heroIn = z => !(hero.dead > 0) && Math.hypot(hp().x - z.x, hp().z - z.z) < z.r;
+
+// ---------- 장별 고유 장치 (웨이브 중 주기적으로) ----------
+const GIM = {
+  1: { id: entry('g_1', 'gimmick', '🌿', '덩굴 올가미 (1장)', '길 위에 덩굴이 돋아 적을 5초 동안 느리게'), every: 14, go() { const t = routeTile(.2, .8); if (!t) return; const x = tileX(t[0]), z = tileZ(t[1]); zone(x, z, 3.2, 0x5ad06a, .8, null, 5, zn => { for (const e of near(zn.x, zn.z, zn.r)) { e.slowT = Math.max(e.slowT || 0, .4); e.slowAmt = Math.max(e.slowAmt || 0, .6); } }); return true; } },
+  2: { id: entry('g_2', 'gimmick', '❄', '고드름 낙하 (2장)', '예고된 원에 고드름이 떨어져 적을 얼려요'), every: 13, go() { const t = routeTile(.25, .8); if (!t) return; const x = tileX(t[0]), z = tileZ(t[1]); zone(x, z, 3, 0x9fe6ff, 1.5, zn => { for (const e of near(zn.x, zn.z, zn.r)) { hit(e, .18, '#bff0ff'); e.stunT = Math.max(e.stunT || 0, 1.5); } emit(PB, x, 1.5, z, 30, 0xdff6ff, 7, .7, -8, 2); Snd.play('glass', { pos: zn.m.position }); }); return true; } },
+  3: { id: entry('g_3', 'gimmick', '🌋', '용암 분출 (3장)', '영웅 발밑이 끓어올라요. 피하면 적만 맞아요'), every: 15, go() { const p = hp(); zone(p.x, p.z, 3.4, 0xff5a2a, 1.8, zn => { for (const e of near(zn.x, zn.z, zn.r)) hit(e, .25, '#ffb36a'); if (heroIn(zn)) heroDamage(hero.max * .18); emit(PB, zn.x, 1, zn.z, 40, 0xff7a2a, 9, .8, -3, 2); G.shake = Math.max(G.shake || 0, .4); Snd.play('boom', { pos: zn.m.position }); }); return true; } },
+  4: { every: 22, go() { return !!(A.objs.some(o => o.type === 'rune') || addObj('rune', null, 1)); } },
+  5: { id: entry('g_5', 'gimmick', '🍄', '독 포자 구름 (5장)', '길 위 포자 구름이 적을 서서히 녹여요'), every: 16, go() { const t = routeTile(.2, .7); if (!t) return; zone(tileX(t[0]), tileZ(t[1]), 3.6, 0x9ad04a, 1, null, 6, (zn, dt) => { for (const e of near(zn.x, zn.z, zn.r)) hurt(e, e.max * (e.E.boss ? .004 : .04) * dt, '#b8e06a'); }); return true; } },
+  6: { every: 24, go() { return !!(A.objs.some(o => o.type === 'oasis') || addObj('oasis', null, 1)); } },
+  7: { id: entry('g_7', 'gimmick', '⚡', '낙뢰 (7장)', '번개가 무작위 적 셋을 내리쳐요'), every: 11, go() { const es = G.enemies.filter(e => !e.dead && e.state !== 'spawn'); if (!es.length) return; for (let i = 0; i < 3 && es.length; i++) { const e = es.splice(Math.floor(R() * es.length), 1)[0], p = e.g.position; zone(p.x, p.z, 1.8, 0x8ad0ff, .7, zn => { for (const x of near(zn.x, zn.z, zn.r)) hit(x, .22, '#cfe8ff'); emit(PB, zn.x, 2, zn.z, 16, 0xcfe8ff, 8, .4); Snd.crackle?.(zn.m.position); }); } return true; } },
+  8: { every: 18, go() { return !!(A.objs.some(o => o.type === 'valve') || addObj('valve', null, 1)); } },
+  9: { id: entry('g_9', 'gimmick', '👁', '심연의 균열 (9장)', '균열에서 잔챙이가 나오지만 잡으면 골드가 넉넉해요'), every: 20, go() { const t = routeTile(.3, .6); if (!t || !ETYPES.imp) return; const x = tileX(t[0]), z = tileZ(t[1]); zone(x, z, 2.2, 0x9a4aff, 1.2, () => { for (let i = 0; i < 3; i++) { const e = spawnEnemy('imp', G.hpMul, { x: x + (i - 1) * .8, z, tile: t.slice() }); if (e) e.E = { ...e.E, hardSummoned: true, gold: Math.round((12 + G.wave * 2) * lootMul()) }; } emit(PB, x, 1, z, 24, 0x9a4aff, 6, .7); }); return true; } },
+  10: { id: entry('g_10', 'gimmick', '🔥', '용의 숨결 (10장)', '불길이 길을 따라 번져요. 영웅도 피해야 해요'), every: 16, go() { const rt = pick((G.routes || []).filter(r => r.length > 8)); if (!rt) return; const i0 = Math.floor(rt.length * (.2 + R() * .4)); for (let k = 0; k < 4; k++) { const t = rt[Math.min(rt.length - 1, i0 + k * 2)]; zone(tileX(t[0]), tileZ(t[1]), 2.4, 0xff4a2a, 1.4 + k * .25, zn => { for (const e of near(zn.x, zn.z, zn.r)) hit(e, .2, '#ff9a6a'); if (heroIn(zn)) heroDamage(hero.max * .15); emit(PB, zn.x, 1, zn.z, 22, 0xff6a2a, 8, .7, -3, 2); Snd.play('boom', { pos: zn.m.position, vol: .6 }); }); } return true; } },
+};
+function updGimmick(dt) { if (G.phase !== 'wave') return; const ch = STAGE ? STAGE.ch : 1 + (Math.floor((G.wave - 1) / 4) % 10), g = GIM[ch]; if (!g) return; A.gimT -= dt; if (A.gimT > 0) return; A.gimT = g.every * (.8 + R() * .4); if (g.go() && g.id) seen(g.id); }
+
+// ---------- 3택 카드 ----------
+const pct = v => Math.round(v * 100);
+const CARDS = [
+  ['c_hdmg', '🗡', '날카로운 칼날', '영웅 공격력 +12%', () => A.k.hDmg *= 1.12], ['c_hrate', '💨', '신속', '영웅 공격 속도 +10%', () => A.k.hRate *= 1.1], ['c_hcd', '📘', '재사용', '스킬 쿨타임 -10%', () => A.k.hCd *= .9],
+  ['c_tdmg', '🔨', '장인의 손길', '모든 타워 공격력 +10%', () => A.k.tDmg *= 1.1], ['c_trate', '⚙', '속사 장치', '모든 타워 공격 속도 +8%', () => A.k.tRate *= 1.08],
+  ['c_gold', '💰', '금고', () => `즉시 골드 +${100 + G.wave * 15}`, () => gold(100 + G.wave * 15, hp().clone().setY(1.5))], ['c_interest', '📈', '이자', '웨이브 클리어 골드 +25%', () => A.k.waveGold += .25],
+  ['c_core', '🛡', '수호', '코어 최대 체력 +4 · 즉시 회복', () => { G.coreMax += 4; G.coreHp = Math.min(G.coreMax, G.coreHp + 4); }], ['c_loot', '🍀', '행운', '맵 물체 보상·효과 +50%', () => A.k.loot += .5],
+  ['c_risk', '🎲', '위험한 거래', '적 체력 +15% · 웨이브 클리어 골드 +60%', () => { A.k.enemyHp *= 1.15; A.k.waveGold += .6; }],
+].map(([id, icon, name, desc, apply]) => ({ id: entry(id, 'card', icon, name, typeof desc === 'function' ? '즉시 골드를 얻어요' : desc), icon, name, desc, apply }));
+function shopOffers() { const w = G.wave, list = [
+  { icon: '🗡', name: '숫돌', desc: '영웅 공격력 +10%', price: 90 + w * 12, apply: () => A.k.hDmg *= 1.1 }, { icon: '🔨', name: '강화 부품', desc: '모든 타워 공격력 +8%', price: 110 + w * 14, apply: () => A.k.tDmg *= 1.08 },
+  { icon: '🛡', name: '수리 도구', desc: '코어 체력 +5', price: 70 + w * 8, apply: () => { G.coreHp = Math.min(G.coreMax, G.coreHp + 5); } }, { icon: '📘', name: '비전서', desc: '스킬 쿨타임 -8%', price: 100 + w * 12, apply: () => A.k.hCd *= .92 } ];
+  return list.sort(() => R() - .5).slice(0, 3); }
+function openCards(list, title, shop = false) {
+  closeCards(); A.pending = { list, shop, t: G.t }; G.advChoosing = !shop; const el = document.createElement('div'); el.id = 'advCards'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title);
+  el.innerHTML = `<div class="advTitle">${esc(title)}${shop ? '' : ' <small>하나를 고르세요</small>'}</div><div class="advRow">${list.map((c, i) => `<button type="button" class="advCard" data-i="${i}"><i>${c.icon}</i><b>${esc(c.name)}</b><span>${esc(typeof c.desc === 'function' ? c.desc() : c.desc)}</span>${shop ? `<em>${c.price}G</em>` : ''}</button>`).join('')}</div>${shop ? '<button type="button" class="gbtn sm advClose">닫기</button>' : ''}`;
+  el.onpointerdown = e => e.stopPropagation(); el.onclick = e => { e.stopPropagation(); const b = e.target.closest('.advCard'); if (e.target.closest('.advClose')) return closeCards(); if (b) choose(+b.dataset.i); };
+  ($('hud') || document.body).appendChild(el); Snd.play('confirm');
+}
+function closeCards() { document.getElementById('advCards')?.remove(); if (A) A.pending = null; G.advChoosing = false; }
+function choose(i) { const pd = A?.pending, c = pd?.list[i]; if (!c) return; if (pd.shop) { if (G.gold < c.price) { Snd.play('error'); banner('골드가 부족해요', '#ff8a8a', 900); return; } G.gold -= c.price; seen('e_merchant'); for (const o of A.objs) if (o.type === 'merchant') o.left = 0; } else { A.cards.push(c); seen(c.id); }
+  c.apply(); banner(`${c.icon} ${c.name}`, '#ffe9a8', 1300); Snd.play('upgrade'); closeCards(); syncMods(); chip(); }
+function offerCards() { const pool = CARDS.slice().sort(() => R() - .5).slice(0, 3); openCards(pool, `🃏 웨이브 ${G.completedWaves} 돌파 보상`); if (G.repeatAuto) choose(Math.floor(R() * 3)); }
+function chip() { let el = document.getElementById('advChip'); const hud = $('hud'); if (!A || !hud) { el?.remove(); return; } if (!el) { el = document.createElement('button'); el.id = 'advChip'; el.type = 'button'; el.className = 'gbtn sm'; el.title = '모험 도감 · 이번 판 카드'; el.onpointerdown = e => e.stopPropagation(); el.onclick = e => { e.stopPropagation(); openAdventureBook(); }; hud.appendChild(el); }
+  el.textContent = `📖 ${adventureFound()}/${ENTRIES.length}` + (A.cards.length ? ` · 🃏${A.cards.length}` : ''); }
+
+// ---------- 돌발 사건 (웨이브 사이) ----------
+const E_GOBLIN = entry('e_goblin', 'event', '👺', '보물 고블린', '다음 웨이브에 금 자루를 멘 고블린이 달려요. 잡으면 큰 골드, 놓치면 도망');
+const EVENTS = [
+  () => { addObj('merchant', null, 1); banner('💰 떠돌이 상인이 찾아왔다!', '#ffe066', 2000); },
+  () => { A.goblin = 'due'; banner('👺 보물 고블린의 발소리가 들린다…', '#ffd24a', 2000); },
+  () => { let n = 0; for (let i = 0; i < 3; i++) { const t = freeTile(hp(), 10, 2); if (!t) continue; n++; const x = tileX(t[0]), z = tileZ(t[1]); zone(x, z, 1.6, 0xfff08a, .9 + i * .35, () => { addObj('star', t, 2); emit(PB, x, 1, z, 20, 0xfff08a, 7, .6); Snd.play('meteor', { pos: new THREE.Vector3(x, 0, z), vol: .5 }); }); } if (n) banner('⭐ 유성이 떨어진다!', '#fff08a', 1800); },
+  () => { if (addObj('altar', null, 1)) banner('☠ 저주받은 제단이 솟아올랐다', '#d38cff', 2000); },
+  () => { if (addObj('crate', null, 2)) banner('🎁 보급 상자가 도착했다!', '#ffb36a', 1800); },
+];
+// ---------- 깜짝 손님 ----------
+const VISITORS = ['treant', 'yeti', 'frostgolem', 'magmagolem', 'gargoyle', 'golem'].filter(t => ETYPES[t] && !ETYPES[t].boss);
+for (const t of VISITORS) entry('v_' + t, 'visitor', '👹', '거대 ' + (ETYPES[t].n || t), '예고 없이 나타나는 덩치. 잡으면 큰 골드');
+function special(type, hpMul, goldV, scale, tag) { const e = spawnEnemy(type, G.hpMul * hpMul); if (!e) return null; e.E = { ...e.E, hardSummoned: true, gold: Math.round(goldV) }; e.g.scale.multiplyScalar(scale); e.advTag = tag; A.track.push(e); return e; }
+function updSpecials() {
+  if (A.goblin === 'due' && G.phase === 'wave' && G.t - A.waveT > 5 && ETYPES.goblin) { A.goblin = special('goblin', 3.5, (160 + G.wave * 22) * lootMul(), 1.35, 'goblin'); if (A.goblin) { banner('👺 보물 고블린 등장! 잡아라!', '#ffd24a', 1800); A.goblin.slowT = 0; } else A.goblin = null; }
+  if (A.visitWave === G.wave && !A.visitor && G.phase === 'wave' && G.t - A.waveT > 8 && VISITORS.length) { const type = pick(VISITORS); A.visitor = special(type, 6, (220 + G.wave * 30) * lootMul(), 1.5, 'v_' + type) || 'none'; if (A.visitor !== 'none') { banner(`👹 깜짝 손님: 거대 ${ETYPES[type].n || type}!`, '#ff8a6a', 2400); Snd.roar?.(); } }
+  for (let i = A.track.length - 1; i >= 0; i--) { const e = A.track[i], p = e.g.position; if (e.advTag === 'goblin' && !e.dead && e.hp > 0) { if (G.t % .5 < .05) emit(P, p.x, 1.4, p.z, 2, 0xffd24a, 2, .5); const [c, r] = toTile(p.x, p.z); if (dAt(c, r) <= 2.5) { banner('👺 보물 고블린이 도망쳤다…', '#c8c8c8', 1600); ringFx(p, 2, 0xffd24a, .4); removeEnemy(e); const k = G.enemies.indexOf(e); if (k >= 0) G.enemies.splice(k, 1); A.track.splice(i, 1); continue; } }
+    if (e.dead || e.hp <= 0 || !G.enemies.includes(e)) { if (e.hp <= 0) seen(e.advTag === 'goblin' ? E_GOBLIN : e.advTag); A.track.splice(i, 1); } }
+}
+
+// ---------- 웨이브 전환 ----------
+function onWaveStart() { A.waveT = G.t; A.gimT = 6 + R() * 4; let k = A.k.enemyHp; if (A.curse === 1) { A.curse = 2; k *= 1.35; } if (k !== 1) G.hpMul *= k; }
+function onWaveClear() {
+  const base = Math.round(25 + G.completedWaves * 6); let extra = base * (A.k.waveGold - 1); if (A.curse === 2) { A.curse = 0; extra += base * A.k.waveGold; banner('☠ 저주를 이겨냈다: 보상 2배!', '#d38cff', 1600); } if (extra > 0) gold(extra, hp().clone().setY(2));
+  for (const o of A.objs) o.left--; if (lastWave() || G.phase !== 'build') return;
+  if (G.completedWaves % 3 === 0) offerCards();
+  const want = 2 - A.objs.filter(o => !o.D.keep && o.left > 0).length; for (let i = 0; i < want; i++) addObj(pick(['ore', 'ore', 'shrine', 'barrel', 'hourglass', 'heart', 'crate']));
+  if (R() < .5) pick(EVENTS)();
+}
+
+// ---------- 매 프레임 (main.js step) ----------
+export function updAdventure(dt) {
+  if (!eligible()) { if (A) end(); return; }
+  if (!A || A.heroRef !== hero || G.wave < A.wave) { end(); R = mulberry32((Math.random() * 2 ** 32) >>> 0); A = fresh(); G.advMods = A.mods; const total = STAGE ? STAGE.waves : 0; A.visitWave = STAGE ? Math.max(2, Math.ceil(total * (.4 + R() * .3))) : 4 + Math.floor(R() * 3);
+    if (G.wave === 0) { const b = Math.min(160, adventureFound() * 4); if (b) { G.gold += b; banner(`📖 도감 보너스: 시작 골드 +${b}`, '#ffe9a8', 1800); } addObj(pick(['ore', 'crate'])); addObj(pick(['shrine', 'barrel', 'hourglass'])); } chip(); }
+  if (G.phase !== A.phase) { if (G.phase === 'wave') onWaveStart(); A.phase = G.phase; }
+  if ((G.completedWaves || 0) !== A.done) { A.done = G.completedWaves || 0; if (A.done > 0) onWaveClear(); if (!STAGE && A.done % 6 === 0) A.visitWave = G.wave + 2 + Math.floor(R() * 3), A.visitor = null; chip(); }
+  A.wave = G.wave; syncMods(); updObjs(dt); updZones(dt); updGimmick(dt); updSpecials();
+  if (A.pending && !A.pending.shop && G.t - A.pending.t > 25) choose(Math.floor(R() * A.pending.list.length)); // 오래 안 고르면 무작위로
+}
+G.advState = () => A; G.advTest = { addObj, EVENTS, GIM, OBJ, offerCards, choose, special, ENTRIES }; // 점검용
+if (typeof document !== 'undefined') document.addEventListener('click', e => { if (e.target.closest?.('#twAdv')) openAdventureBook(); });
+
+// ---------- 도감 창 ----------
+export function openAdventureBook() {
+  document.getElementById('advBook')?.remove(); const el = document.createElement('div'); el.id = 'advBook'; el.className = 'gpanel'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '모험 도감');
+  const found = adventureFound(), cards = A?.cards || [];
+  el.innerHTML = `<div class="advBookHead"><b>📖 모험 도감</b><span>${found}/${ENTRIES.length} 발견 · 시작 골드 +${Math.min(160, found * 4)}</span><button type="button" class="gbtn sm" id="advBookX">✕</button></div>` +
+    (cards.length ? `<div class="advBookRun">이번 판 카드: ${cards.map(c => `${c.icon} ${esc(c.name)}`).join(' · ')}</div>` : '') +
+    Object.entries(CAT).map(([k, n]) => `<h4>${n}</h4><div class="advBookGrid">${ENTRIES.filter(e => e.cat === k).map(e => book[e.id] ? `<div class="advEnt on"><i>${e.icon}</i><b>${esc(e.name)}</b><span>${esc(e.desc)}</span><small>${book[e.id]}회</small></div>` : `<div class="advEnt"><i>❔</i><b>???</b><span>아직 만나지 못했어요</span></div>`).join('')}</div>`).join('');
+  el.onpointerdown = e => e.stopPropagation(); el.onclick = e => { e.stopPropagation(); if (e.target.closest('#advBookX')) el.remove(); }; document.body.appendChild(el);
+}
