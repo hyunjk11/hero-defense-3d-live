@@ -25,6 +25,10 @@ const store = (() => { try { return Object.assign({ bgm: .6, sfx: .8, bgmOn: tru
 const raw = {}; // 미리 받아둔 ArrayBuffer (AudioContext는 첫 입력 때 생성)
 for (const k in SFX_FILES) for (const f of SFX_FILES[k]) if (!raw[f]) raw[f] = fetch(`audio/sfx/${f}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
 
+// 필살기 음성 (Q·E 한마디씩 · Google 음성 합성으로 만든 짧은 mp3)
+const VOICE_FILES = ['archer', 'mage', 'warrior', 'gunner', 'fighter'].flatMap(c => [c + '_q', c + '_e']), rawVoice = {};
+for (const f of VOICE_FILES) rawVoice[f] = fetch(`audio/voice/${f}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+
 export const Snd = {
   ctx: null, buf: {}, last: {}, voices: 0, music: null, want: 'build', tracks: {}, listener: { x: 0, z: 0 }, project: null, cfg: store,
   unlock() {
@@ -34,6 +38,7 @@ export const Snd = {
     this.sfxG = c.createGain(); this.bgmG = c.createGain(); this.sfxG.connect(this.master); this.bgmG.connect(this.master); this.apply();
     const len = c.sampleRate; this.noise = c.createBuffer(1, len, c.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     for (const f in raw) raw[f].then(ab => ab && c.decodeAudioData(ab.slice(0)).then(b => this.buf[f] = b).catch(() => {}));
+    for (const f in rawVoice) rawVoice[f].then(ab => ab && c.decodeAudioData(ab.slice(0)).then(b => this.vbuf[f] = b).catch(() => {}));
     for (const k in BGM) { const a = new Audio(BGM[k]); a.loop = true; a.preload = 'auto'; const src = c.createMediaElementSource(a), g = c.createGain(); g.gain.value = 0; src.connect(g); g.connect(this.bgmG); this.tracks[k] = { a, g, on: false }; }
     this.setMusic(this.want, true);
   },
@@ -71,6 +76,13 @@ export const Snd = {
     const list = SFX_FILES[name]; if (!list) return; const b = this.buf[list[Math.floor(Math.random() * list.length)]]; if (!b) return;
     const s = this.ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = (o.rate || 1) * (o.exact ? 1 : .93 + Math.random() * .14);
     s.connect(this.out(o.pos, (VOL[name] || .5) * (o.vol ?? 1))); this.voices++; s.onended = () => this.voices--; s.start(now + (o.delay || 0));
+  },
+  // 필살기 음성: 같은 대사는 6초, 아무 대사나 1.2초 안에는 다시 내지 않음 (자동 시전 때 시끄럽지 않게)
+  vbuf: {},
+  voice(name, vol = 1) {
+    if (!this.ctx || this.ctx.state !== 'running' || this.sfxOff() || !(this.cfg.sfx > 0)) return false; const b = this.vbuf[name]; if (!b) return false;
+    const now = this.ctx.currentTime, key = 'voice:' + name; if (now - (this.last[key] ?? -Infinity) < 6 || now - (this.last.voice ?? -Infinity) < 1.2) return false; this.last[key] = this.last.voice = now;
+    const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.out(null, .95 * vol)); this.voices++; s.onended = () => this.voices--; s.start(now); return true;
   },
   // ---- 합성음 ----
   skill(kind, pos) {

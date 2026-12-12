@@ -24,6 +24,7 @@ function castSkill(at) {
   const cd = hero && hero.skillCd, result = asSkill(castSkill0, at);
   if (hero && hero.skillCd > cd) {
     // Visual hold only: basic attacks, cooldowns and movement keep their original timing.
+    G.Snd?.voice?.(hero.cls+'_q');
     const k=hero.adv?.skill;
     hero.qPoseT=((!k&&(hero.cls==='archer'||hero.cls==='mage'))||['storm','snipe','meteors','glacier','sanct','dragonwave'].includes(k))?Math.max(0,hero.atkT||0):0;
     hero.qPoseTerrain=G.tiles;hero.ePoseT=0;

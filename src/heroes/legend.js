@@ -192,7 +192,7 @@ function castLegend0(at) {
   if (!s.kind) legendFeedback(hero,hero,s,[],FX,true);
   if (s.kind) castAdvanceE(s, aim((s.reach*(s.reachMul||1)) || 1, at,s.awakening&&s.b==='dragon'), FX); else if (key === 'rosebarrage') rosebarrage(s, aim(14, at)); else if (key === 'tigerdash') tigerdash(s, aim(9, at)); else ({ pierce, meteorstorm, quake })[key](s, at);
   if(!s.kind&&(key==='pierce'||key==='meteorstorm')){hero.ePoseT=Math.max(0,hero.atkT||0);hero.ePoseTerrain=G.tiles;}
-  if(s.awakening)awakenFormCast(hero); // 각성 변신 연출 (PC · render/awaken-form.js)
+  G.Snd?.voice?.(hero.cls+'_e');if(s.awakening)awakenFormCast(hero); // 각성 변신 연출 (PC · render/awaken-form.js)
   if(hero.treeMods?.weave||hero.treeMods?.pursuit||hero.treeMods?.pursuitRanged)treeSkillUsed(hero,'e',G.t);hero.autoSkillUntil = G.t + Math.max(.8, hero.atkT || 0); return true;
 }
 // 관통샷: 충전 → 일직선 모든 적 관통하는 황금 화살 + 큰 잔상
