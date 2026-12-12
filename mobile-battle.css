@@ -156,7 +156,7 @@ body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
 .mobileBattle #hud #mobileBattleTools[data-tab="set"]>:not(.mbtHead,#sndBtn,#sndPanel,#retreat){display:none!important}
 .mobileBattle #hud #mobileBattleTools>#ups{display:flex;flex-direction:column;gap:8px;overflow:visible;max-height:none;border:0;background:none;padding:0;box-shadow:none}
 .mobileBattle #hud #mobileBattleTools #ups button{min-height:52px;touch-action:pan-y}
-.mobileBattle #hud #mobileBattleTools>#wavePrev{overflow:visible;max-height:none;align-self:stretch;width:auto;box-sizing:border-box;padding:8px 12px}
+.mobileBattle #hud #mobileBattleTools>#wavePrev{overflow:visible;max-height:none;align-self:stretch;width:auto!important;min-width:0;box-sizing:border-box;padding:4px 6px;border:0;background:none;box-shadow:none}
 .mobileBattle #hud #mobileBattleTools>#wavePrev .wpRow{height:30px;font-size:15px;gap:8px}
 .mobileBattle #hud #mobileBattleTools>#wavePrev .wpNm em{font-size:14px}
 .mobileBattle #hud #mobileBattleTools[data-tab="wave"]>#wavePrev.hidden{display:block!important}
