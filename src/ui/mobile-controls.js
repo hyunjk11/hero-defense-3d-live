@@ -124,6 +124,12 @@ function mountBattleTools($,close,reset){
   toggle.id='mobileBattleMenu';toggle.type='button';toggle.textContent='☰';toggle.setAttribute('aria-label','전투 도구');toggle.setAttribute('aria-controls',shelf.id);
   const show=on=>{shelf.hidden=!on;toggle.setAttribute('aria-expanded',String(on));if(!on)$('sndPanel')?.classList.add('hidden');};
   toggle.onclick=()=>{reset();show(shelf.hidden);};hud.append(toggle,shelf);
+  // 2026-12-13: 서랍 = 전체 높이 패널. 위에 탭과 닫기 버튼을 고정하고 본문만 스크롤 (보이는 항목은 mobile-battle.css 가 data-tab 으로 고른다)
+  const head=document.createElement('div');head.className='mbtHead';
+  const tabs=[['up','강화'],['wave','다음 웨이브'],['set','설정']].map(([k,label])=>{const b=document.createElement('button');b.type='button';b.dataset.tab=k;b.textContent=label;b.onclick=()=>setTab(k);return b;});
+  const setTab=k=>{shelf.dataset.tab=k;for(const b of tabs)b.setAttribute('aria-selected',String(b.dataset.tab===k));const w=$('wavePrev');if(w&&k==='wave')w.open=true;};
+  const shut=document.createElement('button');shut.type='button';shut.className='mbtX';shut.textContent='✕';shut.setAttribute('aria-label','닫기');shut.onclick=()=>show(false);
+  head.append(...tabs,shut);shelf.append(head);setTab('up');
   const cameraBar=$('camTop');
   cameraBar.setAttribute('aria-label','카메라');
   const quick=$('cam');

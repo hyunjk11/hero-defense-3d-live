@@ -133,3 +133,29 @@ body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
 .mobileBattle #advCards{top:50%;bottom:auto;transform:translate(-50%,-50%);gap:5px}
 .mobileBattle .advPick{width:min(170px,28vw);min-height:118px;padding:8px 6px}
 .mobileBattle .advPick i{font-size:26px}
+
+/* 2026-12-13: 전투 도구 서랍 -> 전체 높이 패널 (탭·닫기 고정, 본문만 스크롤) */
+.mobileBattle #hud #mobileBattleTools{
+  top:var(--mt);bottom:var(--mb);right:var(--mr);height:auto;max-height:none;
+  width:min(380px,62vw);z-index:20;gap:8px;padding:0 22px 14px 10px;
+  overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-gutter:auto;
+  -webkit-overflow-scrolling:touch
+}
+.mobileBattle #hud #mobileBattleTools>.mbtHead{
+  position:sticky;top:0;z-index:2;display:flex;gap:6px;align-items:center;
+  margin:0 -22px 0 -10px;padding:8px 10px;background:#171424;border-bottom:1px solid #bc9e6466
+}
+.mobileBattle #mobileBattleTools .mbtHead button{
+  flex:1 1 0;min-height:44px;padding:4px 6px;border:1px solid #c9a24a66;border-radius:10px;
+  background:#262038;color:#e9dfc4;font:700 14px/1.2 system-ui;touch-action:manipulation
+}
+.mobileBattle #mobileBattleTools .mbtHead button[aria-selected="true"]{background:linear-gradient(#6b5320,#3d2f12);border-color:#ffd97a;color:#fff3c8}
+.mobileBattle #mobileBattleTools .mbtHead .mbtX{flex:0 0 44px;font-size:18px}
+.mobileBattle #hud #mobileBattleTools[data-tab="up"]>:not(.mbtHead,#ups,[data-tool="barricade"]),
+.mobileBattle #hud #mobileBattleTools[data-tab="wave"]>:not(.mbtHead,#wavePrev),
+.mobileBattle #hud #mobileBattleTools[data-tab="set"]>:not(.mbtHead,#sndBtn,#sndPanel,#retreat){display:none!important}
+.mobileBattle #hud #mobileBattleTools>#ups{display:flex;flex-direction:column;gap:8px;overflow:visible;max-height:none;border:0;background:none;padding:0;box-shadow:none}
+.mobileBattle #hud #mobileBattleTools #ups button{min-height:52px;touch-action:pan-y}
+.mobileBattle #hud #mobileBattleTools>#wavePrev{overflow:visible;max-height:none}
+.mobileBattle #hud #mobileBattleTools>#wavePrev.hidden{display:block!important}
+.mobileBattle #hud #mobileBattleTools>#wavePrev>summary{list-style:none;pointer-events:none}

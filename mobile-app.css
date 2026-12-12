@@ -131,3 +131,10 @@ body.mobileApp{
 @media(max-width:470px){
   .mobileApp #stagePanel #stActions:has(#stRepeat) .gbtn{flex:1 1 0;min-width:0}
 }
+
+/* 2026-12-13: 패널 제목은 스크롤해도 위에 고정 (닫기 버튼은 이미 고정) */
+.mobileApp #scr_town .ui-panel>.gtitle:first-of-type,.mobileApp #dgPanel>.gtitle:first-of-type{
+  position:sticky;top:-9px;z-index:2;margin:-9px -12px 5px;padding:11px 60px 6px;
+  background:#1b1630;border-bottom:1px solid #c9a24a44
+}
+.mobileApp #scr_town .ui-panel>.ui-x,.mobileApp #dgPanel .ui-x{z-index:3;top:-5px}
