@@ -12,11 +12,19 @@ import * as ST from '../data/stages.js';
 import { CHSET } from '../data/items.js';
 import { desertIcon } from './desert-icons.js';
 import { swampIcon } from './swamp-icons.js';
+import { cuteGearIcon } from './cute-gear-icons.js';
 export const ICON = { ...Object.fromEntries(HERO_KEYS.map(k => [k, CLASSES[k].icon])), armor: '🛡️', acc: '💍' }; // 영웅 무기 아이콘은 data/heroes.js 의 icon (빠진 영웅이 없도록 한 곳에서)
 export const FALLBACK = { weapon: '⚔️', any: '📦' }; // 모르는 영웅/슬롯 키 → 'undefined' 대신 일반 아이콘
 export const iconKey = k => ICON[k] || FALLBACK.any;
 export const weaponIcon = h => ICON[h] || FALLBACK.weapon;
-export const icon = it => abyssalIcon(it) || endgameIcon(it) || morviaIcon(it) || machineIcon(it) || stormIcon(it) || desertIcon(it) || swampIcon(it) || (!it ? FALLBACK.any : it.s === 'weapon' ? weaponIcon(it.h) : iconKey(it.s));
+const legacyIcon = it => abyssalIcon(it) || endgameIcon(it) || morviaIcon(it) || machineIcon(it) || stormIcon(it) || desertIcon(it) || swampIcon(it) || null;
+const emojiIcon = it => (!it ? FALLBACK.any : it.s === 'weapon' ? weaponIcon(it.h) : iconKey(it.s));
+// 2026-12-12: 모든 장비를 한 벌의 굵은 아이콘으로 (cute-gear-icons.js). 세트 아이콘의 클래스·이름은 그대로 물려받는다
+export const icon = it => {
+  const old = it ? legacyIcon(it) : null;
+  const meta = old ? { cls: old.match(/class="([^"]+)"/)?.[1], label: old.match(/aria-label="([^"]+)"/)?.[1] } : { label: it ? E.SLOTS[it.s] : '' };
+  return (it && cuteGearIcon(it, meta)) || old || emojiIcon(it);
+};
 
 export const setOf = E.setOf;
 export const GCi = it => GC(it.g);
