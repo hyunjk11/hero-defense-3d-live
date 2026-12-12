@@ -1,5 +1,5 @@
 // 각성 형태 8종 (로봇 2 · 루나 2 · 실바 2 · 서윤 소환 2) — Meshy 리깅 모델 + 코드로 만든 무기 + 연출
-import { THREE, toon, neon, glowMat, GEO, bladeGeo, shapeGeo, part, grp, TEX, ease, easeOut, easeIn, backOut, seg, clamp01, lerp, wait } from './common.js';
+import { THREE, toon, neon, glowMat, outline, GEO, bladeGeo, shapeGeo, part, grp, TEX, ease, easeOut, easeIn, backOut, seg, clamp01, lerp, wait } from './common.js';
 import { makeActor, runner, reveal, magicCircle, comet } from './kit.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -86,10 +86,10 @@ function busterSaw(g, P) { // 팔뚝 회전 톱 + 붉은 날 (+Z = 앞)
   const ring = new THREE.Mesh(GEO.ring(.6, 1.25, 48), glowMat(P.main, .3)); saw.add(ring);
   return { saw, ring };
 }
-function lightBow(g, P, col2) { // 빛의 활 (손잡이 원점 · 활대 = ±Z · 줄 = -X 쪽)
+function lightBow(g, P, col2, limbCol = 0x1c8f72) { // 빛의 활 (손잡이 원점 · 활대 = ±Z · 줄 = -X 쪽)
   const pts = []; for (let i = 0; i <= 24; i++) { const u = i / 24 * 2 - 1; pts.push(V(Math.abs(u) ** 1.6 * .16 + .02, 0, u * .62)); }
-  const curve = new THREE.CatmullRomCurve3(pts), tube = new THREE.TubeGeometry(curve, 48, .028, 6);
-  const limb = new THREE.Mesh(tube, M.white); g.add(limb);
+  const curve = new THREE.CatmullRomCurve3(pts), tube = new THREE.TubeGeometry(curve, 48, .042, 6);
+  const limb = new THREE.Mesh(tube, toon(limbCol, { emissive: new THREE.Color(limbCol).multiplyScalar(.25) })); g.add(limb); outline(limb, .014); // 흰 옷 위에서도 활이 보이게 진한 색 + 외곽선
   const glow = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, .05, 6), glowMat(P.main, .45)); g.add(glow);
   for (const s of [-1, 1]) { part(g, bladeGeo(.09, .3, .03, .4), M.gold, { p: [.18, 0, s * .62], r: [s * Math.PI / 2, 0, 0], ol: 0 }); part(g, GEO.oct(.045), neon(col2), { p: [.2, 0, s * .6], ol: 0 }); }
   for (const s of [-1, 1]) { const w = new THREE.Mesh(bladeGeo(.16, .55, .01, .5), glowMat(col2, .55)); w.position.set(.15, 0, s * .32); w.rotation.set(0, s * .5, -Math.PI / 2); g.add(w); }
@@ -321,7 +321,7 @@ export const SPEC = {
   // ===== 루나 · 서리 마녀: 얼음 여왕 =====
   frost: {
     name: '서리 여왕', color: 0x58c4ff, P: { main: 0x58c4ff, sub: 0xffffff }, height: 2.3, center: 1.3,
-    actors: [{ model: 'luna_frost', h: 2.3, rebase: ['Spine02', 'neck'], calm: { Head: .5 } }],
+    actors: [{ model: 'luna_frost', h: 2.3, rebase: ['Spine02', 'neck'], calm: { Head: .5 }, tint: .86, emis: 0x2a2a2a }],
     gear(c) {
       const a = c.A[0], P = c.P, W = c.W; W.orbit = [];
       a.add('Spine02', g => {
@@ -355,7 +355,7 @@ export const SPEC = {
   // ===== 루나 · 업화의 대마도사 =====
   flame: {
     name: '업화의 대현자', color: 0xffa04a, P: { main: 0xffa04a, sub: 0xfff0c8 }, height: 2.3, center: 1.3,
-    actors: [{ model: 'luna_flame', h: 2.3, prop: { Head: 1.05 } }],
+    actors: [{ model: 'luna_flame', h: 2.3, prop: { Head: 1.05 }, tint: .86, emis: 0x2a2a2a }],
     gear(c) {
       const a = c.A[0], P = c.P, W = c.W; W.suns = [];
       a.add('Spine02', g => {
@@ -389,10 +389,10 @@ export const SPEC = {
   // ===== 실바 · 매의 눈: 백금 천공 사수 =====
   hawk: {
     name: '천공의 매', color: 0xffe08a, P: { main: 0xffe08a, sub: 0xbfe6ff }, height: 2.3, center: 1.3,
-    actors: [{ model: 'silva_hawk', h: 2.3 }],
+    actors: [{ model: 'silva_hawk', h: 2.3, tint: .86, emis: 0x2a2a2a }],
     gear(c) {
       const a = c.A[0], P = c.P, W = c.W;
-      a.add('LeftHand', g => { Object.assign(W, lightBow(g, P, P.sub)); }, { pos: [0, 0, .05], dir: [0, .3, 1], up: a.restDir('LeftForeArm', 'LeftHand') });
+      a.add('LeftHand', g => { Object.assign(W, lightBow(g, P, P.sub, 0xb5791f)); }, { pos: [0, 0, .05], dir: [0, .3, 1], up: a.restDir('LeftForeArm', 'LeftHand') });
       a.add('Spine02', g => { for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const w = new THREE.Mesh(bladeGeo(.13, .85 - i * .1, .012, .55), glowMat(i % 2 ? P.main : 0xffffff, .6)); w.position.set(s * .1, .1, -.04); w.rotation.set(-.25, s * .3, s * -(.75 + i * .3)); g.add(w); } }, { pos: [0, .05, -.18], dir: [0, 0, 1], up: [0, 1, 0] });
     },
     update(c, dt, st) { c.W.glow.material.opacity = .4 + .2 * Math.sin(c.time * 4) + (st ? .35 : 0); },
@@ -429,7 +429,7 @@ export const SPEC = {
   // ===== 실바 · 바람의 순찰자: 비취 질풍 =====
   wind: {
     name: '질풍의 무희', color: 0x7affc8, P: { main: 0x7affc8, sub: 0xffffff }, height: 2.3, center: 1.3,
-    actors: [{ model: 'silva_wind', h: 2.3, prop: { Head: 1.12 } }],
+    actors: [{ model: 'silva_wind', h: 2.3, prop: { Head: 1.12 }, tint: .84, emis: 0x262626 }],
     gear(c) {
       const a = c.A[0], P = c.P, W = c.W;
       a.add('LeftHand', g => { Object.assign(W, lightBow(g, P, 0xffffff)); }, { pos: [0, 0, .05], dir: [0, .3, 1], up: a.restDir('LeftForeArm', 'LeftHand') });

@@ -199,7 +199,7 @@ export async function loadHero(name, height = 2, prep) {
   root.scale.setScalar(sc); root.position.y = -box.min.y * sc;
   const holder = new THREE.Group(); holder.add(root); root.updateMatrixWorld(true);
   prep?.(root);
-  root.traverse(o => { if (o.isSkinnedMesh || o.isMesh) { const old = o.material; o.material = toon(old.color?.getHex?.() ?? 0xffffff, { map: old.map || null }); o.castShadow = true; o.frustumCulled = false; if (!o.userData.ol) outline(o, .012 / sc); } });
+  root.traverse(o => { if (o.isSkinnedMesh || o.isMesh) { const old = o.material; o.material = toon(old.color?.getHex?.() ?? 0xffffff, { map: old.map || null }); o.castShadow = true; o.frustumCulled = false; if (!o.userData.ol) outline(o, .024 / sc); } });
   const bones = {}; root.traverse(o => { if (o.isBone) bones[o.name] = o; });
   const mixer = new THREE.AnimationMixer(root), clips = {};
   for (const c of gltf.animations) clips[c.name] = c;
