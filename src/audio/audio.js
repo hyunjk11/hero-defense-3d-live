@@ -27,7 +27,7 @@ for (const k in SFX_FILES) for (const f of SFX_FILES[k]) if (!raw[f]) raw[f] = f
 
 // 필살기 음성 (Q·E 한마디씩 · Google 음성 합성으로 만든 짧은 mp3)
 const VOICE_FILES = ['archer', 'mage', 'warrior', 'gunner', 'fighter'].flatMap(c => [c + '_q', c + '_e']), rawVoice = {};
-for (const f of VOICE_FILES) rawVoice[f] = fetch(`audio/voice/${f}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+for (const f of VOICE_FILES) rawVoice[f] = fetch(`audio/voice/${f}.mp3?c=2`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
 
 export const Snd = {
   ctx: null, buf: {}, last: {}, voices: 0, music: null, want: 'build', tracks: {}, listener: { x: 0, z: 0 }, project: null, cfg: store,
