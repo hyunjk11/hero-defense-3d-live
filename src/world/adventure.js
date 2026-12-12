@@ -148,8 +148,8 @@ function shopOffers() { const w = G.wave, list = [
   return list.sort(() => R() - .5).slice(0, 3); }
 function openCards(list, title, shop = false) {
   closeCards(); A.pending = { list, shop, t: G.t }; G.advChoosing = !shop; const el = document.createElement('div'); el.id = 'advCards'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title);
-  el.innerHTML = `<div class="advTitle">${esc(title)}${shop ? '' : ' <small>하나를 고르세요</small>'}</div><div class="advRow">${list.map((c, i) => `<button type="button" class="advCard" data-i="${i}"><i>${c.icon}</i><b>${esc(c.name)}</b><span>${esc(typeof c.desc === 'function' ? c.desc() : c.desc)}</span>${shop ? `<em>${c.price}G</em>` : ''}</button>`).join('')}</div>${shop ? '<button type="button" class="gbtn sm advClose">닫기</button>' : ''}`;
-  el.onpointerdown = e => e.stopPropagation(); el.onclick = e => { e.stopPropagation(); const b = e.target.closest('.advCard'); if (e.target.closest('.advClose')) return closeCards(); if (b) choose(+b.dataset.i); };
+  el.innerHTML = `<div class="advTitle">${esc(title)}${shop ? '' : ' <small>하나를 고르세요</small>'}</div><div class="advRow">${list.map((c, i) => `<button type="button" class="advPick" data-i="${i}"><i>${c.icon}</i><b>${esc(c.name)}</b><span>${esc(typeof c.desc === 'function' ? c.desc() : c.desc)}</span>${shop ? `<em>${c.price}G</em>` : ''}</button>`).join('')}</div>${shop ? '<button type="button" class="gbtn sm advClose">닫기</button>' : ''}`;
+  el.onpointerdown = e => e.stopPropagation(); el.onclick = e => { e.stopPropagation(); const b = e.target.closest('.advPick'); if (e.target.closest('.advClose')) return closeCards(); if (b) choose(+b.dataset.i); };
   ($('hud') || document.body).appendChild(el); Snd.play('confirm');
 }
 function closeCards() { document.getElementById('advCards')?.remove(); if (A) A.pending = null; G.advChoosing = false; }
