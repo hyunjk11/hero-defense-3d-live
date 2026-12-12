@@ -1323,4 +1323,4 @@ body.drawn-game-icons .hcard .heroBadge.level svg path{opacity:0}
 .advEnt b{font-size:13px}
 .advEnt span{font-size:11.5px;line-height:1.3;opacity:.85}
 .advEnt small{position:absolute;right:8px;top:6px;font-size:11px;opacity:.7}
-@media (max-width:640px){#advCards{bottom:120px}#advCards .advRow{gap:6px}.advPick{width:31vw;min-height:128px;padding:8px 6px}.advPick i{font-size:26px}}
+@media (max-width:640px){#advChip{bottom:122px;left:8px}#advCards{bottom:120px}#advCards .advRow{gap:6px}.advPick{width:31vw;min-height:128px;padding:8px 6px}.advPick i{font-size:26px}}
