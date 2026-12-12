@@ -1326,3 +1326,4 @@ body.drawn-game-icons .hcard .heroBadge.level svg path{opacity:0}
 @media (max-width:640px){#advChip{bottom:122px;left:8px}#advCards{bottom:120px}#advCards .advRow{gap:6px}.advPick{width:31vw;min-height:128px;padding:8px 6px}.advPick i{font-size:26px}}
 
 .cxKinds{margin:0 0 8px}.cxKinds .ftab small{opacity:.8;margin-left:4px}.advBookNote{font-size:13px;color:#ffe9a8;margin:2px 0 6px}.advBookIn{color:#fff}
+.itile .newTag{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);padding:0 5px;border-radius:999px;background:#ff4d6d;color:#fff;font-size:10px;font-weight:900;line-height:14px;white-space:nowrap;box-shadow:0 1px 3px #000a;pointer-events:none;z-index:2}.itile .newTag.first{background:linear-gradient(#ffe27a,#ffb02e);color:#3a2200}.arrival{margin-top:6px;font-size:13px;color:#cfd6ea;text-align:center}.arrival.first{color:#ffe27a;font-weight:900;font-size:15px;text-shadow:0 0 8px #ffb02e}

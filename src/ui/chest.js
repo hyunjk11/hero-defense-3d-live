@@ -17,7 +17,7 @@ function nextReveal() {
   const total = RQ.length, x = RQ.shift(), it = x.it, c = GCi(it), src = x.src === 'boss' ? '👑 보스 전리품' : x.src === 'craft' ? '⚒ 대장간 제작' : '🎁 출정 보상 상자';
   ov.innerHTML = `<div class="cvStage g${it.g}" style="--gc:${c}"><div class="cvSrc">${src}${total > 1 ? ` · 남은 상자 ${total - 1}` : ''}</div><div class="rays"></div><div class="cglow"></div>
     <div class="chest ${x.src === 'boss' ? 'boss' : ''}"><div class="lid"></div><div class="body"><div class="lock"></div></div></div>
-    <div class="cvItem">${card(it)}${x.auto ? `<div class="warn">가방이 가득 차서 자동 분해: 강철 +${x.y.steel}${x.y.crystal ? ` · 마력석 +${x.y.crystal}` : ''}</div>` : ''}<div class="cvGrade" style="color:${c}">${E.GRADES[it.g].n}${it.g === 4 ? ' ★' : ''}</div></div><div class="cvTap">눌러서 열기</div></div>`;
+    <div class="cvItem">${card(it)}${x.auto ? `<div class="warn">가방이 가득 차서 자동 분해: 강철 +${x.y.steel}${x.y.crystal ? ` · 마력석 +${x.y.crystal}` : ''}</div>` : ''}<div class="cvGrade" style="color:${c}">${E.GRADES[it.g].n}${it.g === 4 ? ' ★' : ''}</div>${C.arrivalHtml ? C.arrivalHtml(C.S(), it) : ''}</div><div class="cvTap">눌러서 열기</div></div>`;
   const st = ov.querySelector('.cvStage'); let phase = 0; Snd.play('place');
   const open = () => { if (phase) return; phase = 1; st.classList.add('shake'); Snd.play('hitArmor'); setTimeout(() => { st.classList.add('open'); Snd.play(it.g >= 3 ? 'victory' : 'levelUp', { force: true }); Snd.play('coins'); if (it.g >= 3) Snd.play('glass', { rate: 1.4 }); st.querySelector('.cvTap').textContent = RQ.length ? '눌러서 다음 상자' : '눌러서 닫기'; phase = 2; }, 700); };
   st.onclick = () => { if (phase === 0) open(); else if (phase === 2) { Snd.play('ui'); nextReveal(); } };
@@ -62,7 +62,7 @@ function nextChest(note) {
     phase = 1; CB.busy = true; st.classList.add('shake'); Snd.play('hitArmor');
     setTimeout(async () => { if (!ov.contains(st)) return; let r;try{r=directGearEnabled()?await directOpen(1,[x.id]):doOpen(1,[x.id]);}catch(e){CB.busy=false;phase=0;if(ov.contains(st)){st.classList.remove('shake');showNote(e.message);}return;}if(!ov.contains(st))return;CB.busy = false; const o = r.opened[0];
       if (!o) { if (r.full) showNote(fullMsg(r.left)); phase = 0; st.classList.remove('shake'); if (!r.full) nextChest(); return; }
-      st.className = `cvStage chestMode g${o.it.g} open`; st.style.setProperty('--gc', GCi(o.it)); st.querySelector('.cvItem').innerHTML = `${card(o.it)}<div class="cvGrade" style="color:${GCi(o.it)}">${E.GRADES[o.it.g].n + (o.it.g === 4 ? ' ★' : '')}</div>${o.souls ? `<div class="cvSoul">영혼석 +${o.souls}</div>` : ''}`;
+      st.className = `cvStage chestMode g${o.it.g} open`; st.style.setProperty('--gc', GCi(o.it)); st.querySelector('.cvItem').innerHTML = `${card(o.it)}<div class="cvGrade" style="color:${GCi(o.it)}">${E.GRADES[o.it.g].n + (o.it.g === 4 ? ' ★' : '')}</div>${C.arrivalHtml ? C.arrivalHtml(C.S(), o.it) : ''}${o.souls ? `<div class="cvSoul">영혼석 +${o.souls}</div>` : ''}`;
       Snd.play(o.it.g >= 3 ? 'victory' : 'levelUp', { force: true }); Snd.play('coins'); if (o.it.g >= 3) Snd.play('glass', { rate: 1.4 });
       const left = r.left; st.querySelector('.cvTap').textContent = left ? '눌러서 다음 상자' : '눌러서 닫기'; const bar = $('cbBar'); if (bar) { bar.outerHTML = chestBar(left); bindBar(); }
       phase = 2; }, 0); }; // Network/storage work must not wait for a decorative animation.
@@ -78,7 +78,7 @@ async function openBatch(n) {
 }
 function showSummary(r) {
   const ov = $('chestOv'), list = [...r.opened].sort(E.byRarity), cnt = E.gradeCount(r.opened), best = list.length ? list[0].it.g : 0;
-  const tiles = list.map((x, i) => `<button class="itile sumT g${x.it.g}" data-i="${i}" style="--gc:${GCi(x.it)};--d:${Math.min(i, 30) * 45}ms"><span class="ic">${icon(x.it)}</span>${E.legendKey(x.it) ? '<span class="lst">✦</span>' : ''}${setOf(x.it) ? `<span class="chb">${setOf(x.it).badge}</span>` : ''}${x.it.g === 4 ? '<i class="spk"></i><i class="spk s2"></i><i class="spk s3"></i>' : ''}</button>`).join('');
+  const tiles = list.map((x, i) => `<button class="itile sumT g${x.it.g}" data-i="${i}" style="--gc:${GCi(x.it)};--d:${Math.min(i, 30) * 45}ms"><span class="ic">${icon(x.it)}</span>${C.arrivalTag ? C.arrivalTag(C.S(), x.it) : ''}${E.legendKey(x.it) ? '<span class="lst">✦</span>' : ''}${setOf(x.it) ? `<span class="chb">${setOf(x.it).badge}</span>` : ''}${x.it.g === 4 ? '<i class="spk"></i><i class="spk s2"></i><i class="spk s3"></i>' : ''}</button>`).join('');
   const gc = cnt.map((c, g) => c ? `<span class="gcn" style="--gc:${GC(g)}">${E.GRADES[g].n} <b>${c}</b></span>` : '').join('');
   ov.innerHTML = `<div class="cbSum g${best}" id="cbSum" style="--gc:${GC(best)}"><div class="cbFlash"></div><div class="gtitle">🎁 상자 ${r.opened.length}개 개봉!</div>
     <div class="cbTot"><span class="cbSoul"><span class="soulico"></span>영혼석 <b>+${r.souls}</b></span><span>장비 <b>${r.opened.length}</b>개</span>${gc}</div>
@@ -86,7 +86,7 @@ function showSummary(r) {
     ${r.full ? `<div class="cbNote">${fullMsg(r.left)}</div>` : r.left ? `<div class="hintS">남은 상자 ${r.left}개</div>` : ''}
     <div class="cbActs">${r.left && !r.full ? `<button class="gbtn" id="cbMore">🎁 남은 상자 열기 (${r.left})</button>` : ''}${r.full ? '<button class="gbtn" id="cbSmith">⚒ 대장간에서 분해</button>' : ''}<button class="gbtn main" id="cbOk">확인</button></div></div>`;
   if (cnt[4]) { Snd.play('victory', { force: true }); Snd.play('glass', { rate: 1.4, delay: .3 }); } else if (cnt[3]) Snd.play('levelUp', { force: true }); Snd.play('coins', { delay: .2 });
-  ov.querySelectorAll('.sumT').forEach(b => { const x = list[+b.dataset.i]; b.onclick = () => { ov.querySelectorAll('.sumT.sel').forEach(e => e.classList.remove('sel')); b.classList.add('sel'); $('cbDetail').innerHTML = card(x.it); Snd.play('select'); };
+  ov.querySelectorAll('.sumT').forEach(b => { const x = list[+b.dataset.i]; b.onclick = () => { ov.querySelectorAll('.sumT.sel').forEach(e => e.classList.remove('sel')); b.classList.add('sel'); $('cbDetail').innerHTML = card(x.it) + (C.arrivalHtml ? C.arrivalHtml(C.S(), x.it) : ''); Snd.play('select'); };
     b.onpointerenter = e => { if (e.pointerType === 'mouse') C.showTip(b, card(x.it)); }; b.onpointerleave = e => { if (e.pointerType === 'mouse') C.hideTip(); }; });
   $('cbOk').onclick = () => { Snd.play('ui'); closeChestUI(); };
   if ($('cbMore')) $('cbMore').onclick = () => { Snd.play('ui'); CB.lock = false; nextChest(); };

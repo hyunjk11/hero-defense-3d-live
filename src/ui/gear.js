@@ -1,4 +1,5 @@
 import { codexExtra, mountCodexKinds } from './codex-extra.js';
+import { refreshGearMarks, markGearSeen, arrivalHtml, arrivalTag } from './gear-new.js';
 import { mountLoadouts } from './loadouts.js';
 // ================= 장비 UI: 가방(장착/비교) · 대장간(강화/분해/제작) · 보상 상자 개봉 =================
 import { Snd } from '../audio/audio.js';
@@ -32,10 +33,10 @@ export function initGear(h) { hooks = { ...hooks, ...h }; bind(); }
 const S = () => Acc.load(), hero = () => S().hero;
 // ---------- 가방 ----------
 export function openInv(tab) { codexMemory.leave(); if (tab === 'stor' || tab === 'bag' || tab === 'codex') ui.invTab = tab; closeLab(true); closeStats(); ui.inv = true; IP.show(); Snd.play('ui'); closeSmith(true); renderInv(); }
-export function closeInv() { codexMemory.leave(); if (ui.inv) Snd.play('ui'); ui.inv = false; IP.hide(); hideTip(); }
+export function closeInv() { codexMemory.leave(); if (ui.inv) { Snd.play('ui'); markGearSeen(S(), Acc.A.user?.id); } ui.inv = false; IP.hide(); hideTip(); }
 const IP = definePanel('inv', { id: 'invPanel', z: 41, isOpen: () => ui.inv, close: () => closeInv() });
 function renderInv() {
-  if (!ui.inv) return; codexMemory.leave(); codexMemory.outerChanged(ui.invTab); const s = S(), h = s.hero, eq = s.eq[h] || {};
+  if (!ui.inv) return; codexMemory.leave(); codexMemory.outerChanged(ui.invTab); const s = S(), h = s.hero, eq = s.eq[h] || {}; refreshGearMarks(s, Acc.A.user?.id);
   $('invTabs').innerHTML = [['bag', '🎒 가방'], ['stor', '📦 창고'], ['codex', '📖 도감'], ['presets', '편성']].map(([k, n]) => `<button class="ftab ${ui.invTab === k ? 'on' : ''}" data-v="${k}">${n}${k === 'codex' && codexClaimable(s) ? ' <i class="newDot"></i>' : ''}</button>`).join('');
   document.querySelectorAll('#invTabs .ftab').forEach(b => b.onclick = () => { ui.invTab = b.dataset.v; ui.stoMsg = ''; Snd.play('ui'); hideTip(); renderInv(); });
   const pr = ui.invTab === 'presets', cx = ui.invTab === 'codex', so = ui.invTab === 'stor'; for (const id of ['invTopW', 'invFilt', 'invMidW', 'invMsg']) $(id).classList.toggle('hidden', cx || pr || so); $('codexBody').classList.toggle('hidden', !(cx || pr)); $('storBody').classList.toggle('hidden', !so); $('invPanel').classList.toggle('wide', so); $('invPanel').classList.toggle('codexMode', cx); $('invPanel').classList.toggle('presetMode', pr);
@@ -230,7 +231,7 @@ async function directRerollApply(){
 function alertMsg(t) { const w = document.querySelector('#smBody .warn') || Object.assign(document.createElement('div'), { className: 'warn' }); w.textContent = t; $('smBody').appendChild(w); }
 
 // ---------- 상자 개봉 연출 · 보관 상자 → ui/chest.js (C-10c) ----------
-initChest({ ui, hooks: () => hooks, S: () => S(), openSmith: () => openSmith(), closeInv: () => closeInv(), closeSmith: s => closeSmith(s), showTip: (el, h) => showTip(el, h), hideTip: () => hideTip() });
+initChest({ arrivalHtml: (s, it) => arrivalHtml(s, it, Acc.A.user?.id), arrivalTag: (s, it) => arrivalTag(s, it, Acc.A.user?.id), ui, hooks: () => hooks, S: () => S(), openSmith: () => openSmith(), closeInv: () => closeInv(), closeSmith: s => closeSmith(s), showTip: (el, h) => showTip(el, h), hideTip: () => hideTip() });
 // ---------- 도감 → ui/codex.js (C-10b) ----------
 const CXC = { ui, hooks: () => hooks, renderInv: () => renderInv(), S: () => S(), tipLater: () => { clearTimeout(tipT); tipT = setTimeout(hideTip, 3200); } };
 function renderCodex(s) { return CX.renderCodex(s, CXC); }

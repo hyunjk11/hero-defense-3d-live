@@ -13,6 +13,7 @@ import { CHSET } from '../data/items.js';
 import { desertIcon } from './desert-icons.js';
 import { swampIcon } from './swamp-icons.js';
 import { cuteGearIcon } from './cute-gear-icons.js';
+import { gearMarkHtml } from './gear-new.js';
 export const ICON = { ...Object.fromEntries(HERO_KEYS.map(k => [k, CLASSES[k].icon])), armor: '🛡️', acc: '💍' }; // 영웅 무기 아이콘은 data/heroes.js 의 icon (빠진 영웅이 없도록 한 곳에서)
 export const FALLBACK = { weapon: '⚔️', any: '📦' }; // 모르는 영웅/슬롯 키 → 'undefined' 대신 일반 아이콘
 export const iconKey = k => ICON[k] || FALLBACK.any;
@@ -33,7 +34,7 @@ export const pct = (k, v) => `${E.STAT[k]} +${v}%`;
 export const GC = g => E.GRADES[g].c;
 export const eqOf = (s, id) => { for (const h in s.eq) for (const sl in s.eq[h]) if (s.eq[h][sl] === id) return h; return null; };
 export function sorted(list, s) { return [...list].sort((a, b) => (!!eqOf(s, b.id) - !!eqOf(s, a.id)) || b.g - a.g || b.e - a.e || E.power(b) - E.power(a)); }
-export function tile(it, s, extra = '') { const h = eqOf(s, it.id), C = setOf(it); return `<button class="itile g${it.g}${C ? ' cset' : ''} ${extra}" data-id="${esc(it.id)}" style="--gc:${GCi(it)}${C ? `;--cc:${C.color}` : ''}"><span class="ic">${icon(it)}</span>${it.e ? `<span class="en">+${it.e}</span>` : ''}${h ? `<span class="eqb">${clsN(h)[0]}</span>` : ''}${E.isLocked(s,it.id)?'<span class="gearLock" title="분해 잠금">🔒</span>':''}${E.legendKey(it) ? '<span class="lst">✦</span>' : ''}${C ? `<span class="chb">${C.badge}</span>` : ''}</button>`; }
+export function tile(it, s, extra = '') { const h = eqOf(s, it.id), C = setOf(it); return `<button class="itile g${it.g}${C ? ' cset' : ''} ${extra}" data-id="${esc(it.id)}" style="--gc:${GCi(it)}${C ? `;--cc:${C.color}` : ''}"><span class="ic">${icon(it)}</span>${it.e ? `<span class="en">+${it.e}</span>` : ''}${h ? `<span class="eqb">${clsN(h)[0]}</span>` : ''}${E.isLocked(s,it.id)?'<span class="gearLock" title="분해 잠금">🔒</span>':''}${E.legendKey(it) ? '<span class="lst">✦</span>' : ''}${C ? `<span class="chb">${C.badge}</span>` : ''}${gearMarkHtml(it.id)}</button>`; }
 export function lskHtml(it) { if(isHidden(it?.h))return ''; const k = E.legendKey(it); if (!k) return ''; const L = equipProc(k); return `<div class="lsk"><div class="lskH">✦ ${L.n} <i>자동 발동</i></div><div class="lskD">${L.d}</div></div>`; }
 export function card(it, cmp) {
   if (!it) return '<div class="icard empty">빈 칸</div>'; const st = E.itemStats(it), cs = cmp ? E.itemStats(cmp) : null, keys = new Set([...Object.keys(st), ...(cs ? Object.keys(cs) : [])]);
