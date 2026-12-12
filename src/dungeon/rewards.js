@@ -6,7 +6,12 @@ export async function settleDungeon(entry, floors, win, api) {
   if (!result.ok || !result.mail) return result;
   try {
     const claim = await api.claim(result.mail, { quiet: true });
-    if (claim.ok) { await api.flush(); return { ...result, claimed: true }; }
-  } catch (error) { console.warn('dungeon reward kept in mailbox', error); }
+    if (claim.ok) {
+      await api.flush();
+      return { ...result, claimed: true };
+    }
+  } catch (error) {
+    console.warn('dungeon reward kept in mailbox', error);
+  }
   return { ...result, claimed: false };
 }

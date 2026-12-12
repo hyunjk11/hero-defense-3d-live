@@ -6,7 +6,7 @@ export const PATH_PROFILES = {
   // 굴착병: 파는 속도가 빨라서 블록 체력 부담이 작음 → 직선으로 새 터널을 뚫음
   digger: { goal: 'core', grass: 1.15, carved: 1, base: 1, blockBase: 0, blockDiv: 160, barBase: 1, barDiv: 40 },
   // 돌격병: 이미 파인 길을 강하게 선호, 파기는 매우 싫어함
-  charger: { goal: 'core', grass: 1.8, carved: .5, base: 1, blockBase: 6, blockDiv: 10, barBase: 3, barDiv: 12 },
+  charger: { goal: 'core', grass: 1.8, carved: 0.5, base: 1, blockBase: 6, blockDiv: 10, barBase: 3, barDiv: 12 },
   // 공성병: 타워를 향함 (타워가 없으면 default 로 코어)
   siege: { goal: 'towers', grass: 1.15, carved: 1, base: 1, blockBase: 0, blockDiv: 30, barBase: 1, barDiv: 30 },
 };

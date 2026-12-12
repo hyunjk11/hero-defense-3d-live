@@ -10,6 +10,7 @@ const shapes = {
 };
 export function morviaIcon(it) {
   if (it?.set !== 'morvia') return null;
-  const shape = shapes[it.s === 'weapon' ? it.h : it.s]; if (!shape) return null;
+  const shape = shapes[it.s === 'weapon' ? it.h : it.s];
+  if (!shape) return null;
   return `<svg class="morviaItemIcon" viewBox="0 0 64 64" role="img" aria-label="모르비아 세트" xmlns="http://www.w3.org/2000/svg"><ellipse cx="32" cy="56" rx="25" ry="6" fill="#251634" opacity=".5"/>${shape}</svg>`;
 }

@@ -5,7 +5,10 @@ export const sameSave = (a, b) => JSON.stringify(clean(a)) === JSON.stringify(cl
 export function hasProgress(value) {
   const s = clean(value);
   const base = clean(empty());
-  for (const key of ['hero', 'nick', 'settings']) { delete s[key]; delete base[key]; }
+  for (const key of ['hero', 'nick', 'settings']) {
+    delete s[key];
+    delete base[key];
+  }
   return JSON.stringify(s) !== JSON.stringify(base);
 }
 export function reconcile(local, cloud, { first = false, dirty = false, changed = false } = {}) {
