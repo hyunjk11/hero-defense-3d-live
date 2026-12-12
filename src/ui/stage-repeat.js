@@ -15,8 +15,11 @@ const actor = () => Acc.A.user?.id;
 const disk = () => repeatHandoff(globalThis.sessionStorage);
 const same = l => loop===l && actor()===l.owner && Acc.sessionId()===l.session && G.xpRun?.token===l.token && G.stage?.id===l.stage;
 const canLoop = () => auth() && !Acc.serverSaveState() && navigator.onLine!==false && (Acc.load().chests?.length||0)<CHEST_CAP;
+// 자동 진행(이어서 반복)은 하드 난이도를 끝까지(H10-6) 깬 계정에서만 열린다 → 첫 정주행은 직접 플레이
+export const REPEAT_GATE_STAGE='hard-10-6';
+export const repeatUnlocked = () => stars(HG.viewSave(),REPEAT_GATE_STAGE)>0;
 export function repeatOffered(id) {
-  if(!auth())return false;
+  if(!auth()||!repeatUnlocked())return false;
   const st=getStage(id);return !!st && stars(st.hard?HG.viewSave():Acc.load(),id)>0;
 }
 export const repeatAvailable = id => canLoop()&&repeatOffered(id);
