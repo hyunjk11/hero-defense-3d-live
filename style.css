@@ -1240,7 +1240,7 @@ body.mobileApp.practiceSandbox #trialActions:not([hidden]){z-index:42}
 body.drawn-game-icons game-icon-run{pointer-events:none}
 body.drawn-game-icons game-icon{position:relative;pointer-events:none}
 body.drawn-game-icons game-icon>game-icon-metric{opacity:0;text-shadow:none}
-body.drawn-game-icons game-icon::before{content:"";position:absolute;inset:0;background:var(--drawn-icon) center/100% min(100%,1.18em) no-repeat;pointer-events:none}
+body.drawn-game-icons game-icon::before{content:"";position:absolute;left:50%;top:50%;height:min(100%,1.18em);aspect-ratio:1;transform:translate(-50%,-50%);background:var(--drawn-icon) center/contain no-repeat;pointer-events:none}
 body.drawn-game-icons .itile.pick:after{content:"";background:#ff3a2a44 var(--drawn-tools) center/auto 1.12em no-repeat}
 body.drawn-game-icons .dgP.down .dgIc::after{content:"";width:1.245em;height:1.16em;background:var(--drawn-skull) center/contain no-repeat}
 /* Status stars share the same glyph metrics; earned state changes the paint only. */

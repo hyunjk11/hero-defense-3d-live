@@ -1,6 +1,6 @@
 #trialStick,#trialActions,#trialMark{display:none}
 /* APK only: keep the field open between the movement thumb and action thumb. */
-.mobileBattle #hud{--ml:max(8px,env(safe-area-inset-left));--mr:max(8px,env(safe-area-inset-right));--mt:max(6px,env(safe-area-inset-top));--mb:max(6px,env(safe-area-inset-bottom));--stick:clamp(76px,16vmin,100px)}
+.mobileBattle #hud{--ml:max(8px,env(safe-area-inset-left));--mr:max(8px,env(safe-area-inset-right));--mt:max(6px,env(safe-area-inset-top));--mb:max(6px,env(safe-area-inset-bottom));--stick:clamp(120px,32vmin,160px)}
 .mobileBattle #trialStick{position:absolute;display:block;left:var(--ml);bottom:var(--mb);width:var(--stick);height:var(--stick);border-radius:50%;border:2px solid #e2c77caa;background:#19162599;z-index:7;touch-action:none;pointer-events:auto}
 .mobileBattle #trialActions:not([hidden]){position:fixed;display:flex;gap:3px;padding:4px;border:1px solid #bd9957;border-radius:12px;background:#181421f2;pointer-events:auto;z-index:12}
 .mobileBattle #trialMark:not([hidden]){position:fixed;display:block;width:20px;height:14px;border:2px solid #fff09e;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:5}
@@ -107,7 +107,7 @@
 }
 .mobileBattle #trialActions button:disabled{opacity:.34;filter:grayscale(1);cursor:default}
 
-.mobileBattle #trialStick i{position:absolute;left:50%;top:50%;width:38px;height:38px;border-radius:50%;transform:translate(-50%,-50%);background:#ffe298ad;pointer-events:none}
+.mobileBattle #trialStick i{position:absolute;left:50%;top:50%;width:42%;height:42%;border-radius:50%;transform:translate(-50%,-50%);background:#ffe298ad;pointer-events:none}
 .mobileBattle #trialActions button{display:grid;justify-items:center;align-content:center;min-width:46px;height:48px;padding:2px;border:1px solid #735d3d;border-radius:8px;color:#fff2d1;background:#302939;cursor:pointer;touch-action:manipulation;font:20px/1 system-ui}
 .mobileBattle #trialActions small{font:700 11px/1.2 system-ui;color:#ffda78}
 
@@ -126,3 +126,10 @@
 @media(max-width:360px){
   .mobileBattle #hud{--quick-bottom:calc(var(--mb) + 134px)}
 }
+
+/* 2026-12-13: 이동패드를 키우고, 모험 칩·보상 카드가 패드와 겹치지 않게 */
+body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
+.mobileBattle #advChip{left:calc(max(8px,env(safe-area-inset-left)) + 56px);bottom:calc(max(6px,env(safe-area-inset-bottom)) + var(--stick) + 8px);min-height:44px}
+.mobileBattle #advCards{top:50%;bottom:auto;transform:translate(-50%,-50%);gap:5px}
+.mobileBattle .advPick{width:min(170px,28vw);min-height:118px;padding:8px 6px}
+.mobileBattle .advPick i{font-size:26px}
