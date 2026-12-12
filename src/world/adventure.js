@@ -45,13 +45,18 @@ function end() { if (!A) return; for (const o of A.objs) dropObj(o); for (const 
 
 // ---------- 자리 찾기 ----------
 function routeSet() { const s = new Set(); for (const r of G.routes || []) for (const [c, r2] of r) s.add(c + ',' + r2); return s; }
+// 영웅이 걸어서 닿을 수 있는 칸 (숲·바위는 못 지나감 → 못 닿는 곳에는 물체를 두지 않는다)
+const walk = (c, r) => { if (c < 0 || r < 0 || c >= GW || r >= GH) return false; const t = tileAt(c, r); return !!t && (t.t === T.GRASS || t.t === T.CARVED || t.t === T.SPAWN || t.t === T.CORE) && !t.tower && !t.bar; };
+function reach() { const s = toTile(hp().x, hp().z), seen = new Set([s[0] + ',' + s[1]]), q = [s]; while (q.length) { const [c, r] = q.shift(); for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (c + dc) + ',' + (r + dr); if (!seen.has(k) && walk(c + dc, r + dr)) { seen.add(k); q.push([c + dc, r + dr]); } } } return seen; }
 function freeTile(near, maxD = 9, minD = 2) {
+  const ok = reach(); let t = null; for (const d of [maxD, 16, 40]) { t = freeTile0(near, d, minD, ok); if (t) break; } return t; }
+function freeTile0(near, maxD, minD, ok) {
   const rs = routeSet(), [hc, hr] = toTile(near.x, near.z), list = [];
-  for (let c = 1; c < GW - 1; c++) for (let r = 1; r < GH - 1; r++) { const t = tileAt(c, r); if (!t || t.t !== T.GRASS || t.tower || t.bar || t.hellSeal || t.lava || rs.has(c + ',' + r) || !Number.isFinite(dAt(c, r)) || occupied(c, r)) continue;
+  for (let c = 1; c < GW - 1; c++) for (let r = 1; r < GH - 1; r++) { const t = tileAt(c, r); if (!t || t.t !== T.GRASS || t.tower || t.bar || t.hellSeal || t.lava || rs.has(c + ',' + r) || !ok.has(c + ',' + r) || occupied(c, r)) continue;
     const d = Math.hypot(c - hc, r - hr); if (d < minD || d > maxD) continue; if (A.objs.some(o => Math.hypot(o.c - c, o.r - r) < 2.5)) continue; list.push([c, r]); }
   return list.length ? pick(list) : null;
 }
-function routeTile(a = .3, b = .75) { const rt = pick((G.routes || []).filter(r => r.length > 6)); if (!rt) return null; const i = Math.floor(rt.length * (a + R() * (b - a))); return rt[Math.min(rt.length - 1, i)]; }
+function routeTile(a = .3, b = .75, needWalk = false) { const rt = pick((G.routes || []).filter(r => r.length > 6)); if (!rt) return null; const i = Math.min(rt.length - 1, Math.floor(rt.length * (a + R() * (b - a)))); if (!needWalk) return rt[i]; const ok = reach(); for (let k = 0; k < rt.length; k++) for (const j of [i + k, i - k]) { const t = rt[j]; if (t && ok.has(t[0] + ',' + t[1]) && !tileAt(t[0], t[1]).tower) return t; } return null; }
 const near = (x, z, r) => G.enemies.filter(e => !e.dead && !e.dying && e.state !== 'spawn' && Math.hypot(e.g.position.x - x, e.g.position.z - z) < r);
 const hit = (e, frac, col) => hurt(e, e.max * (e.E.boss ? frac * .15 : frac), col, true);
 
@@ -67,8 +72,8 @@ const OBJ = {
     use(o) { gold((30 + G.wave * 5) * lootMul(), o.pos()); emit(P, o.x, 1, o.z, 10, 0xffd24a, 4, .5); Snd.play('dig'); } },
   shrine: { id: entry('o_shrine', 'object', '✨', '힘의 샘', '밟으면 20초 동안 영웅 공격력 +25%'), icon: '✨', col: 0x7ad8ff, build: g => { part(g, GEO.cyl, 0xb9c6d8, [0, .15, 0], [1.5, .3, 1.5]); part(g, GEO.cyl, 0x7ad8ff, [0, .34, 0], [1.1, .1, 1.1], 0x2a7ab0); part(g, GEO.oct, 0xdff6ff, [0, 1.0, 0], [.45, .7, .45], 0x4aa0d0); },
     use(o) { A.buffUntil = G.t + 20 * lootMul(); banner('✨ 힘의 샘: 공격력 +25%', '#9fe6ff', 1400); ringFx(o.pos(), 3, 0x7ad8ff, .6); Snd.play('upgrade'); } },
-  barrel: { id: entry('o_barrel', 'object', '💣', '폭발 통', '건드리면 1.5초 뒤 터져 주변 적에게 큰 피해'), icon: '💣', col: 0xff7a3a, onRoute: true, build: g => { part(g, GEO.cyl, 0x8a4a2a, [0, .5, 0], [.9, 1, .9]); part(g, GEO.cyl, 0x3a3a44, [0, .5, 0], [.95, .12, .95]); part(g, GEO.cyl, 0xff5a3a, [0, 1.05, 0], [.2, .2, .2], 0x7a1a00); },
-    use(o) { zone(o.x, o.z, 4.2, 0xff7a3a, 1.5, () => { for (const e of near(o.x, o.z, 4.2)) hit(e, .45, '#ffb36a'); emit(PB, o.x, 1, o.z, 40, 0xff7a3a, 9, .8, -4, 2); G.shake = Math.max(G.shake || 0, .5); Snd.play('boom', { pos: o.pos() }); }); Snd.fuse?.(o.pos()); } },
+  barrel: { id: entry('o_barrel', 'object', '💣', '폭발 통', '적이 가까울 때 건드리면 1.5초 뒤 터져 큰 피해'), icon: '💣', col: 0xff7a3a, onRoute: true, build: g => { part(g, GEO.cyl, 0x8a4a2a, [0, .5, 0], [.9, 1, .9]); part(g, GEO.cyl, 0x3a3a44, [0, .5, 0], [.95, .12, .95]); part(g, GEO.cyl, 0xff5a3a, [0, 1.05, 0], [.2, .2, .2], 0x7a1a00); },
+    use(o) { if (!near(o.x, o.z, 9).length) return false; zone(o.x, o.z, 4.2, 0xff7a3a, 1.5, () => { for (const e of near(o.x, o.z, 4.2)) hit(e, .45, '#ffb36a'); emit(PB, o.x, 1, o.z, 40, 0xff7a3a, 9, .8, -4, 2); G.shake = Math.max(G.shake || 0, .5); Snd.play('boom', { pos: o.pos() }); }); Snd.fuse?.(o.pos()); } },
   hourglass: { id: entry('o_hourglass', 'object', '⏳', '시간의 모래시계', '밟으면 모든 적이 6초 동안 느려져요'), icon: '⏳', col: 0xd9b0ff, build: g => { part(g, GEO.cone, 0xd9b0ff, [0, .45, 0], [.8, .7, .8], 0x5a2a8a); const t = part(g, GEO.cone, 0xd9b0ff, [0, 1.1, 0], [.8, .7, .8], 0x5a2a8a); t.rotation.x = Math.PI; part(g, GEO.cyl, 0xffe9a8, [0, .08, 0], [1, .12, 1]); },
     use(o) { const s = 6 * lootMul(); for (const e of G.enemies) if (!e.dead) { e.slowT = Math.max(e.slowT || 0, s); e.slowAmt = Math.max(e.slowAmt || 0, .5); } banner('⏳ 적들이 느려졌다!', '#e2c8ff', 1400); ringFx(o.pos(), 9, 0xd9b0ff, .8); Snd.play('magic'); } },
   heart: { id: entry('o_heart', 'object', '💎', '수호석', '밟으면 코어 체력을 회복해요'), icon: '💎', col: 0x7affc8, build: g => { part(g, GEO.oct, 0x7affc8, [0, .8, 0], [.7, 1.1, .7], 0x1a7a5a); part(g, GEO.cyl, 0x8a93a8, [0, .12, 0], [1.1, .24, 1.1]); },
@@ -90,7 +95,7 @@ const OBJ = {
     use(o) { hero.hp = hero.max; G.coreHp = Math.min(G.coreMax, G.coreHp + 1); dmgText(o.pos(), '회복!', '#7affc8', true); ringFx(o.pos(), 3, 0x5ad8c8, .6); Snd.play('repair'); seen('g_6'); } },
 };
 function addObj(type, tile, life = 2) {
-  const D = OBJ[type]; tile ||= D.onRoute ? routeTile() : freeTile(hp()); if (!tile || !D) return null; const [c, r] = tile, x = tileX(c), z = tileZ(r);
+  const D = OBJ[type]; tile ||= D.onRoute ? routeTile(.3, .75, true) : freeTile(hp()); if (!tile || !D) return null; const [c, r] = tile, x = tileX(c), z = tileZ(r);
   const g = new THREE.Group(); g.position.set(x, groundY(x, z), z); D.build(g); const ring = new THREE.Mesh(GEO.ring, new THREE.MeshBasicMaterial({ color: D.col, transparent: true, opacity: .7, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .08; ring.scale.setScalar(1.25); g.add(ring);
   const ic = iconSprite(D.icon); ic.position.y = 2.6; g.add(ic); g.scale.setScalar(.01); scene.add(g);
   const o = { type, D, g, ring, ic, c, r, x, z, charges: D.charges || 1, prog: 0, born: G.t, left: life, pos: () => new THREE.Vector3(x, 1, z) }; A.objs.push(o); ringFx(o.pos(), 2, D.col, .5); return o;
@@ -100,7 +105,7 @@ function updObjs(dt) {
   const p = hp(), alive = !(hero.dead > 0);
   for (let i = A.objs.length - 1; i >= 0; i--) { const o = A.objs[i], age = G.t - o.born; o.g.scale.setScalar(Math.min(1, age * 3) * (o.gone ? Math.max(.01, 1 - (G.t - o.gone) * 4) : 1)); o.ic.position.y = 2.6 + Math.sin(G.t * 3 + o.x) * .15; o.ring.rotation.z = G.t * 1.2;
     if (o.gone) { if (G.t - o.gone > .25) { dropObj(o); A.objs.splice(i, 1); } continue; }
-    if (o.left <= 0) { o.gone = G.t; continue; }
+    if (o.left <= 0 || tileAt(o.c, o.r)?.tower || tileAt(o.c, o.r)?.bar) { o.gone = G.t; continue; }
     const d = Math.hypot(p.x - o.x, p.z - o.z); if (!alive || d > 1.9 || age < .4 || o.cool > G.t) { o.prog = 0; o.ring.material.opacity = .7; continue; }
     o.prog += dt; o.ring.material.opacity = .4 + .6 * Math.abs(Math.sin(G.t * 10)); if (o.prog < (o.D.hold || 0)) continue; o.prog = 0;
     if (o.D.use(o) === false) continue; seen(o.D.id); if (--o.charges <= 0 && !o.D.keep) o.gone = G.t; else if (o.D.keep) o.cool = G.t + 4; // 상인: 창을 닫고 4초 뒤 다시 열 수 있음
