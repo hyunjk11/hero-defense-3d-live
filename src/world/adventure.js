@@ -2,6 +2,7 @@
 // 돌발 사건 · 맵 물체(영웅이 직접 가야 얻음) · 3택 카드 · 장별 고유 장치 · 깜짝 손님 · 모험 도감
 // 난수는 따로 쓰는 흐름(Math.random 씨앗) → 게임 난수열(rand)·테스트 기준값을 건드리지 않는다.
 // 테스트(?test)·클래식·연습장·던전·첨탑·인페르노에서는 꺼짐. G.advForce = true 면 테스트에서도 켬.
+import { codexExtra } from '../ui/codex-extra.js';
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { $, mulberry32, esc } from '../core/util.js';
@@ -1071,8 +1072,11 @@ G.advState = () => A;
 G.advTest = { addObj, EVENTS, GIM, OBJ, offerCards, choose, special, ENTRIES }; // 점검용
 if (typeof document !== 'undefined') {
   document.addEventListener('click', e => {
-    if (e.target.closest?.('#twAdvBook')) openAdventureBook();
-    else document.getElementById('advBook')?.remove();
+    if (e.target.closest?.('#twAdvBook')) {
+      // 마을: 가방 패널의 통합 도감(장비 / 모험 탭)을 연다
+      if (G.gear?.openInv) G.gear.openInv('codex');
+      else openAdventureBook();
+    } else document.getElementById('advBook')?.remove();
   }); // 도감 밖을 누르면 닫힘 (다른 화면 위에 남지 않게)
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') document.getElementById('advBook')?.remove();
@@ -1080,17 +1084,10 @@ if (typeof document !== 'undefined') {
 }
 
 // ---------- 도감 창 ----------
-export function openAdventureBook() {
-  document.getElementById('advBook')?.remove();
-  const el = document.createElement('div');
-  el.id = 'advBook';
-  el.className = 'gpanel';
-  el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', '모험 도감');
-  const found = adventureFound(),
-    cards = A?.cards || [];
-  el.innerHTML =
-    `<div class="advBookHead"><b>📖 모험 도감</b><span>${found}/${ENTRIES.length} 발견 · 시작 골드 +${Math.min(160, found * 4)}</span><button type="button" class="gbtn sm" id="advBookX">✕</button></div>` +
+// 도감 본문 (머리줄 제외) — 전투 중 창과 마을의 통합 도감이 같이 쓴다
+function adventureBookBody() {
+  const cards = A?.cards || [];
+  return (
     (cards.length
       ? `<div class="advBookRun">이번 판 카드: ${cards.map(c => `${c.icon} ${esc(c.name)}`).join(' · ')}</div>`
       : '') +
@@ -1105,7 +1102,27 @@ export function openAdventureBook() {
             )
             .join('')}</div>`,
       )
-      .join('');
+      .join('')
+  );
+}
+const foundText = () => `${adventureFound()}/${ENTRIES.length}`;
+codexExtra.adv = {
+  count: foundText,
+  html: () =>
+    `<div class="advBookIn"><div class="advBookNote">${foundText()} 발견 · 시작 골드 +${Math.min(160, adventureFound() * 4)}</div>${adventureBookBody()}</div>`,
+};
+
+export function openAdventureBook() {
+  document.getElementById('advBook')?.remove();
+  const el = document.createElement('div');
+  el.id = 'advBook';
+  el.className = 'gpanel';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', '모험 도감');
+  const found = adventureFound();
+  el.innerHTML =
+    `<div class="advBookHead"><b>📖 모험 도감</b><span>${found}/${ENTRIES.length} 발견 · 시작 골드 +${Math.min(160, found * 4)}</span><button type="button" class="gbtn sm" id="advBookX">✕</button></div>` +
+    adventureBookBody();
   el.onpointerdown = e => e.stopPropagation();
   el.onclick = e => {
     e.stopPropagation();

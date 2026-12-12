@@ -1,3 +1,4 @@
+import { codexExtra, mountCodexKinds } from './codex-extra.js';
 import { mountLoadouts } from './loadouts.js';
 // ================= 장비 UI: 가방(장착/비교) · 대장간(강화/분해/제작) · 보상 상자 개봉 =================
 import { Snd } from '../audio/audio.js';
@@ -38,7 +39,7 @@ function renderInv() {
   $('invTabs').innerHTML = [['bag', '🎒 가방'], ['stor', '📦 창고'], ['codex', '📖 도감'], ['presets', '편성']].map(([k, n]) => `<button class="ftab ${ui.invTab === k ? 'on' : ''}" data-v="${k}">${n}${k === 'codex' && codexClaimable(s) ? ' <i class="newDot"></i>' : ''}</button>`).join('');
   document.querySelectorAll('#invTabs .ftab').forEach(b => b.onclick = () => { ui.invTab = b.dataset.v; ui.stoMsg = ''; Snd.play('ui'); hideTip(); renderInv(); });
   const pr = ui.invTab === 'presets', cx = ui.invTab === 'codex', so = ui.invTab === 'stor'; for (const id of ['invTopW', 'invFilt', 'invMidW', 'invMsg']) $(id).classList.toggle('hidden', cx || pr || so); $('codexBody').classList.toggle('hidden', !(cx || pr)); $('storBody').classList.toggle('hidden', !so); $('invPanel').classList.toggle('wide', so); $('invPanel').classList.toggle('codexMode', cx); $('invPanel').classList.toggle('presetMode', pr);
-  if (so) { renderStorage(s, STC); return; } if(ui.invTab==='presets'){$('invHead').textContent='전투 편성';mountLoadouts($('codexBody'),s,renderInv,()=>hooks.onChange(),()=>ui.inv&&ui.invTab==='presets');return;} if (cx) { $('invHead').innerHTML = `📖 장비 도감 · <span style="color:#ffe08a">${heroLabel(h)}</span>`; renderCodex(s); return; }
+  if (so) { renderStorage(s, STC); return; } if(ui.invTab==='presets'){$('invHead').textContent='전투 편성';mountLoadouts($('codexBody'),s,renderInv,()=>hooks.onChange(),()=>ui.inv&&ui.invTab==='presets');return;} if (cx) { const onAdv = !!codexExtra.adv && ui.cxKind === 'adv'; $('invHead').innerHTML = onAdv ? '📖 모험 도감' : `📖 장비 도감 · <span style="color:#ffe08a">${heroLabel(h)}</span>`; if (onAdv) { hideTip(); $('codexBody').innerHTML = codexExtra.adv.html(); } else renderCodex(s); mountCodexKinds($('codexBody'), ui, () => { Snd.play('ui'); renderInv(); }); return; }
   const list = sorted(s.inv.filter(x => ui.invF === 'all' || x.s === ui.invF), s);
   const sel = s.inv.find(x => x.id === ui.invSel), cur = sel ? s.inv.find(x => x.id === eq[sel.s]) : null;
   $('invHead').innerHTML = `🎒 가방 <b class="${s.inv.length >= E.CAP ? 'full' : ''}">${s.inv.length}/${E.CAP}</b> · <span style="color:#ffe08a">${heroLabel(h)}</span>`;
