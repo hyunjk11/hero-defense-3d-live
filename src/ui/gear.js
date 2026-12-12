@@ -152,7 +152,7 @@ export function doEnhance(id, quick) {
   if (it0.e >= E.MAXE) return; const c = E.enhCost(it0); if (!(s0.souls >= c.souls && s0.mat.steel >= c.steel && s0.mat.crystal >= c.crystal)) { Snd.play('error'); flashMsg('재료가 부족해요', '#ff9a7a'); return; }
   const job=beginSmith();ui.res = null; const er = $('enhRes'); if (er) { er.className = 'enhRes'; er.textContent = ''; } $('enhGo') && ($('enhGo').disabled = true); const an = $('anvil'); an && an.classList.add('working');
   let k = 0; const strike = () => { if(!smithCurrent(job)||Acc.serverSaveState())return;Snd.play('hitArmor', { rate: .8 + k * .15 }); sparks(10 + k * 4, k % 2 ? '#ffd27a' : '#ff8a3a'); k++; };
-  const T = quick ? [0, 0, 0] : [150, 450, 750]; T.forEach(t => smithLater(job,strike,t));
+  const T = quick ? [0, 0, 0] : [60, 210, 360]; T.forEach(t => smithLater(job,strike,t));
   smithLater(job,async () => { let res,error;
     try { if(!smithCurrent(job))return;if(directGearEnabled()){const [r]=await runDirectGear([{p_action:'enhance',p_item:id}]);res=r.reason;}else Acc.update(d => { const [n, r] = E.enhance(d, id); res = r; return n; }); }
     catch(e){error=e;}
@@ -163,7 +163,7 @@ export function doEnhance(id, quick) {
     const it = S().inv.find(x => x.id === id), el = $('enhRes'), a2 = $('anvil');
     if (res === 'ok') { Snd.play('upgrade'); Snd.play('levelUp', { vol: .6 }); sparks(40, GC(it.g)); ui.res = { id, c: 'ok', t: `강화 성공! +${it.e}` }; if (el) { el.className = 'enhRes ok'; el.textContent = ui.res.t; } a2 && a2.classList.add('success'); hooks.cheer(); }
     else { Snd.play('error'); ui.res = { id, c: 'fail', t: '강화 실패… (장비는 무사해요)' }; if (el) { el.className = 'enhRes fail'; el.textContent = ui.res.t; } a2 && a2.classList.add('failed'); }
-    G_last = res; }, quick ? 10 : 1000);
+    G_last = res; }, quick ? 10 : 500);
 }
 let G_last = null; export const lastEnh = () => G_last;
 // 세트 제작이 열린 챕터 = 그 챕터 보스(마지막 스테이지)를 클리어한 챕터
