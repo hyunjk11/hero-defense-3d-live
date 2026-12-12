@@ -29,6 +29,7 @@ import { BOSS_DROP, bossOdds, randomItem, GRADES } from '../account/equip.js';
 import * as Acc from '../account/account.js';
 import { initAbilities, armorOf, crackHit, absorbShield, onKilled } from './abilities.js';
 import { SPIRE_ELITE } from '../data/rulesets.js';
+import { reactiveHurt } from './reactive.js';
 import { shareGeo } from '../render/toon.js';
 import * as THREE from 'three';
 
@@ -77,7 +78,7 @@ function hurt0(e, dmg, color = '#fff', big = false, src = null, ignoreArmor = fa
     G.stats.blocked = (G.stats.blocked || 0) + dmg * (1 - sk); if (!(e.blockTxt > G.t)) { e.blockTxt = G.t + .6; p.y += e.E.h * .55 + .3; dmgText(p, '막음!', '#9ad4ff'); } }
   else if (!formMuted()) Snd.play(armorOf(e) ? 'hitArmor' : 'hit', { pos: e.g.position });
   if (sk !== 1) { dmg *= sk; if (sk < .5) { dmg = armorDmg(e, dmg, ignoreArmor); if (e.shield > 0) dmg = absorbShield(e, dmg); e.hp -= dmg; e.flash = .05; if (e.hp <= 0) killEnemy(e); return; } } dmg = armorDmg(e, dmg, ignoreArmor);
-  if (e.shield > 0) { dmg = absorbShield(e, dmg); if (dmg <= 0) { e.flash = .05; return; } } e.hp -= dmg; e.flash = .09;
+  if (e.shield > 0) { dmg = absorbShield(e, dmg); if (dmg <= 0) { e.flash = .05; return; } } e.hp -= dmg; e.flash = .09; if (e.reactHurt) reactiveHurt(e, dmg);
   if ((DUNGEON || mergeDmgNumbers()) && e.dnEl && e.dnT > G.t && e.dnEl.isConnected) { e.dnSum += dmg; e.dnEl.textContent = Math.round(e.dnSum); e.dnEl.classList.add('sum'); } // U-11: 던전 — 같은 대상 0.15초 안 피해는 한 숫자로 합침
   else { const p = enemyAim(e); p.y += e.E.fly ? .8 : e.E.h * .55; const el = dmgText(p, dmg, color, big); if (DUNGEON || mergeDmgNumbers()) { e.dnEl = el; e.dnSum = dmg; e.dnT = G.t + DN_MERGE; } }
   hitFeel(e, dmg, big, e.hp <= 0); hitAftermath(e, big, e.hp <= 0, Snd); // 타격감·타격음·연속 처치·보스 구간 (PC · render/hit-feel.js)
@@ -87,7 +88,7 @@ function hurt0(e, dmg, color = '#fff', big = false, src = null, ignoreArmor = fa
 // 방어 무시는 실제 입력 피해로 파괴 누적 후 방어 배율만 생략한다. 같은 타격의 장갑 파괴가 피해를 증폭하지 않는다.
 function armorDmg(e, dmg, ignoreArmor = false) { if (e.crackAcc !== undefined) crackHit(e, dmg); return (ignoreArmor ? dmg : dmg * (1 - armorOf(e))) * (e.E.takenMul || 1); } // takenMul: 헬 '철갑' (방어 무시로도 못 넘김)
 function killEnemy(e) {
-  e.dead = true; if (e.E.ab || e.E.swamp || e.E.desert || e.E.storm || e.E.machine || e.E.endgame) onKilled(e); e.hb.show(false); const p = enemyAim(e);
+  e.dead = true; G.onEnemyKilled?.(e); if (e.E.ab || e.E.swamp || e.E.desert || e.E.storm || e.E.machine || e.E.endgame) onKilled(e); e.hb.show(false); const p = enemyAim(e);
   emit(P, p.x, p.y, p.z, e.E.boss ? 160 : 22, e.E.deathColor || (e.E.fly ? 0xb08aff : 0xe8e0d0), e.E.boss ? 10 : 5, .8, -10, 1.5); emit(P, p.x, p.y, p.z, 10, 0xffe066, 4, .6);
   if (!e.E.fly) debris(p.x, p.y, p.z, e.E.boss ? 30 : 5, e.E.deathDebris || [0xf0ead8, 0xd8d0c0], 5);
   if (e.E.boss) { G.shake = 1.1; emit(PB, p.x, p.y, p.z, 60, 0xff8a3a, 12, 1.2, -3, 3); banner(`${e.E.n} 처치!`, '#ffd23a'); Snd.play('boom', { pos: p, force: true }); later(.6, () => Snd.play('victory', { force: true, exact: true })); }

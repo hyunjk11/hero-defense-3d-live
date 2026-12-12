@@ -16,7 +16,7 @@ for (let s = 1; s <= 6; s++) {
   const stage = STAGES[`5-${s}`];
   for (let w = 1; w <= stage.waves; w++) {
     const queue = stageWave(stage, w, 8 + w * 3, R(s * 100 + w));
-    assert.ok(queue.every(k => SWAMP_ENEMIES[k] && !SWAMP_ENEMIES[k].child));
+    assert.ok(queue.every(k => (SWAMP_ENEMIES[k] || ETYPES[k].theme === 'swamp') && !ETYPES[k].child));
     assert.equal(previewWave(stage, w).boss, waveBoss(stage, w));
     if (w % 5 === 0 || w === stage.waves) assert.ok(SWAMP_ENEMIES[waveBoss(stage,w)]?.boss);
   }
@@ -28,7 +28,7 @@ const mothShare = id => previewWave(STAGES[id], 6).list.find(e => e.t === 'swamp
 assert.ok(mothShare('5-5') > mothShare('5-4') * 2);
 const nestQueue = stageWave(STAGES['5-5'], 6, 10000, R(12));
 assert.ok(Math.abs(nestQueue.filter(t => t === 'swamp_moth').length / nestQueue.length - mothShare('5-5')) < .02);
-assert.deepEqual(ROSTERS[5].pool.map(p => p[0]), ['swamp_runner','swamp_spitter','swamp_beetle','swamp_mender','swamp_moth']);
+assert.deepEqual(ROSTERS[5].pool.map(p => p[0]), ['swamp_runner','swamp_spitter','swamp_beetle','swamp_mender','swamp_moth','swamp_mud','swamp_frog']);
 const names = new Set(), icons = new Set();
 for (const [row, rowNames] of Object.entries(SWAMP_SET.names)) {
   assert.equal(rowNames.length, 5);

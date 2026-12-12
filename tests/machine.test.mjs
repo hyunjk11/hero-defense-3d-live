@@ -1,3 +1,4 @@
+import { REACTIVE_ENEMIES } from '../src/data/chapters/reactive.js';
 import assert from 'node:assert/strict';
 import { MACHINE_ENEMIES, MACHINE_SET, MACHINE_ROSTER } from '../src/data/chapters/machine.js';
 import { ETYPES, ROSTERS } from '../src/data/monsters.js';
@@ -14,7 +15,7 @@ assert.equal(CHSET[8],MACHINE_SET);assert.equal(ROSTERS[8],MACHINE_ROSTER);
 assert.equal(new Set(Object.values(MACHINE_ENEMIES).map(e=>e.form)).size,8);
 for(const[key,e]of Object.entries(MACHINE_ENEMIES)){assert.equal(ETYPES[key],e);assert.equal(e.proc,'machine');assert.ok(e.hp>0&&e.gold>0);}
 for(let s=1;s<=6;s++)for(let w=1;w<=STAGES[`8-${s}`].waves;w++){
- const stage=STAGES[`8-${s}`],queue=stageWave(stage,w,8+w*3,R(s*100+w));assert.ok(queue.every(k=>MACHINE_ENEMIES[k]&&!MACHINE_ENEMIES[k].child));assert.equal(previewWave(stage,w).boss,waveBoss(stage,w));
+ const stage=STAGES[`8-${s}`],queue=stageWave(stage,w,8+w*3,R(s*100+w));assert.ok(queue.every(k=>(MACHINE_ENEMIES[k]||REACTIVE_ENEMIES[k]?.theme==='machine')&&!(MACHINE_ENEMIES[k]||REACTIVE_ENEMIES[k]).child));assert.equal(previewWave(stage,w).boss,waveBoss(stage,w));
  if(w%5===0||w===stage.waves)assert.ok(MACHINE_ENEMIES[waveBoss(stage,w)]?.boss);
 }
 assert.equal(waveBoss(STAGES['8-6'],15),'boss_machine');assert.equal(waveBoss(STAGES['8-1'],5),'foundry_warden');

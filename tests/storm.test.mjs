@@ -1,3 +1,4 @@
+import { REACTIVE_ENEMIES } from '../src/data/chapters/reactive.js';
 import assert from 'node:assert/strict';
 import { STORM_ENEMIES, STORM_SET, STORM_ROSTER } from '../src/data/chapters/storm.js';
 import { ETYPES, ROSTERS } from '../src/data/monsters.js';
@@ -14,7 +15,7 @@ assert.equal(CHSET[7],STORM_SET);assert.equal(ROSTERS[7],STORM_ROSTER);
 assert.equal(new Set(Object.values(STORM_ENEMIES).map(e=>e.form)).size,8);
 for(const[key,e]of Object.entries(STORM_ENEMIES)){assert.equal(ETYPES[key],e);assert.equal(e.proc,'storm');assert.ok(e.hp>0&&e.gold>0);}
 for(let s=1;s<=6;s++)for(let w=1;w<=STAGES[`7-${s}`].waves;w++){
- const stage=STAGES[`7-${s}`],queue=stageWave(stage,w,8+w*3,R(s*100+w));assert.ok(queue.every(k=>STORM_ENEMIES[k]&&!STORM_ENEMIES[k].child));assert.equal(previewWave(stage,w).boss,waveBoss(stage,w));
+ const stage=STAGES[`7-${s}`],queue=stageWave(stage,w,8+w*3,R(s*100+w));assert.ok(queue.every(k=>(STORM_ENEMIES[k]||REACTIVE_ENEMIES[k]?.theme==='storm')&&!(STORM_ENEMIES[k]||REACTIVE_ENEMIES[k]).child));assert.equal(previewWave(stage,w).boss,waveBoss(stage,w));
  if(w%5===0||w===stage.waves)assert.ok(STORM_ENEMIES[waveBoss(stage,w)]?.boss);
 }
 assert.equal(waveBoss(STAGES['7-6'],15),'boss_storm');assert.equal(waveBoss(STAGES['7-1'],5),'storm_sentinel');

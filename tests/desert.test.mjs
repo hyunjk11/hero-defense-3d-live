@@ -1,3 +1,4 @@
+import { REACTIVE_ENEMIES } from '../src/data/chapters/reactive.js';
 import assert from 'node:assert/strict';
 import { DESERT_ENEMIES, DESERT_SET, DESERT_ROSTER } from '../src/data/chapters/desert.js';
 import { ETYPES, ROSTERS } from '../src/data/monsters.js';
@@ -15,7 +16,7 @@ assert.equal(new Set(Object.values(DESERT_ENEMIES).map(e => e.form)).size, 8);
 for (const [key, e] of Object.entries(DESERT_ENEMIES)) { assert.equal(ETYPES[key],e); assert.equal(e.proc,'desert'); assert.ok(e.hp>0 && e.gold>0); }
 for(let s=1;s<=6;s++) for(let w=1;w<=STAGES[`6-${s}`].waves;w++) {
  const stage=STAGES[`6-${s}`], queue=stageWave(stage,w,8+w*3,R(s*100+w));
- assert.ok(queue.every(k=>DESERT_ENEMIES[k]&&!DESERT_ENEMIES[k].child));
+ assert.ok(queue.every(k=>(DESERT_ENEMIES[k]||REACTIVE_ENEMIES[k]?.theme==='desert')&&!(DESERT_ENEMIES[k]||REACTIVE_ENEMIES[k]).child));
  assert.equal(previewWave(stage,w).boss,waveBoss(stage,w));
  if(w%5===0||w===stage.waves) assert.ok(DESERT_ENEMIES[waveBoss(stage,w)]?.boss);
 }

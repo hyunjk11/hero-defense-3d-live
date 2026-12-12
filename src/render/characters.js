@@ -1,3 +1,4 @@
+import { makeReactiveEnemy } from './reactive-monsters.js';
 import { gunPose } from './gunner-pose.js';
 import { makeEndgameEnemy } from './endgame-monsters.js';
 import { makeMachineEnemy } from './machine-monsters.js';
@@ -183,7 +184,7 @@ function flashVar(base, col) { let t = FLASH_V.get(base); if (!t) FLASH_V.set(ba
 function flashCh(ch, on, col = 0xffffff) {
   if (ch.mats) flashMats(ch.mats, on, col);
   // Preserve the procedural creatures' silhouettes under rapid fire and overlapping slows.
-  if ((ch.proc === 'swamp' || ch.proc === 'desert' || ch.proc === 'storm' || ch.proc === 'machine') && on) for (const m of ch.mats) if (m.emissive) m.emissive.multiplyScalar(col === 0xffffff ? .22 : .5);
+  if ((ch.proc === 'swamp' || ch.proc === 'desert' || ch.proc === 'storm' || ch.proc === 'machine' || ch.proc === 'react') && on) for (const m of ch.mats) if (m.emissive) m.emissive.multiplyScalar(col === 0xffffff ? .22 : .5);
   const M = ch.shMeshes; if (!M) return;
   const k = on ? col : -1; if (ch.flK === k) return; ch.flK = k;
   for (let i = 0; i < M.length; i++) M[i].material = on ? flashVar(ch.shBase[i], col) : ch.shBase[i];
@@ -275,7 +276,7 @@ function makeLich(E) { const ch = makeChar(E.mesh, E.h, GL[E.mesh].animations, .
   const r = E.h * .34, sh = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshBasicMaterial({ color: 0x2a0a40, transparent: true, opacity: .5, depthWrite: false })), rg = new THREE.Mesh(new THREE.RingGeometry(r * .92, r * 1.05, 48), new THREE.MeshBasicMaterial({ color: 0xb04aff, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   sh.rotation.x = rg.rotation.x = -Math.PI / 2; sh.position.y = .05; rg.position.y = .07; ch.g.add(sh, rg); ch.mats.push(sh.material, rg.material); ch.aura = rg; return ch; }
 function makeEnemyModel(type) {
-  const E = ETYPES[type]; if (E.proc === 'endgame') return makeEndgameEnemy(E); if (E.proc === 'machine') return makeMachineEnemy(E); if (E.proc === 'storm') return makeStormEnemy(E); if (E.proc === 'desert') return makeDesertEnemy(E); if (E.proc === 'swamp') return makeSwampEnemy(E); if (E.mesh && GL[E.mesh]) return makeLich(E); if (E.proc === 'dragon') return makeDragon(E); if (E.proc === 'wisp') return makeWisp(E); if (E.proc === 'wolf') return makeWolf(E); if (E.proc === 'slime') return makeSlime(E); if (E.fly) return makeBat();
+  const E = ETYPES[type]; if (E.proc === 'react') return makeReactiveEnemy(E); if (E.proc === 'endgame') return makeEndgameEnemy(E); if (E.proc === 'machine') return makeMachineEnemy(E); if (E.proc === 'storm') return makeStormEnemy(E); if (E.proc === 'desert') return makeDesertEnemy(E); if (E.proc === 'swamp') return makeSwampEnemy(E); if (E.mesh && GL[E.mesh]) return makeLich(E); if (E.proc === 'dragon') return makeDragon(E); if (E.proc === 'wisp') return makeWisp(E); if (E.proc === 'wolf') return makeWolf(E); if (E.proc === 'slime') return makeSlime(E); if (E.fly) return makeBat();
   // 몸 머티리얼은 종류별로 한 벌만 (첫 개체가 색조·눈 발광을 정한 뒤 공유) → 개체마다 clone 하던 머티리얼 수·GPU 유니폼 업로드 감소. 소품 머티리얼(버섯 갓·얼음 등 개체별 변화)은 그대로 개체별
   const sh = SHARED_BODY[type] || null, ch = makeChar(E.model, E.h, skClips(), E.boss ? .05 : .03, sh); attach(ch, E.w, 'handslotr'); if (E.sh) attach(ch, E.sh, 'handslotl');
   if (!sh && E.tint) { const tc = new THREE.Color(E.tint); ch.mats.forEach(m => m.color.multiply(tc)); }

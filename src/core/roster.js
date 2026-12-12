@@ -230,6 +230,9 @@ export function monTrait(t) {
   if (ab.crack) o.push('갑옷');
   if (ab.chill || ab.snowball) o.push('감속');
   if (ab.panic) o.push('겁쟁이');
+  const reactTrait = { surge: '충전 방전', overheat: '과열 폭발', scavenge: '고철 수집', echo: '큰 피해 무적', twin: '쌍둥이', frenzy: '광폭화', hatch: '부화' };
+  for (const key of Object.keys(reactTrait)) if (ab[key]) o.unshift(reactTrait[key]);
+  if (ab.split?.type === 'dragon_egg') o.unshift('알 낳기');
   if (!o.length) {
     if (E.spd >= 3.3) o.push('빠름');
     else if (E.hp >= 280) o.push('튼튼함');

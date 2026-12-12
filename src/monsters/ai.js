@@ -73,7 +73,7 @@ function updEnemies(dt) {
     if (e.stunT > 0) { stunned(e, dt); continue; } // 전설 스킬: 빙결/띄우기 (설정될 때만)
     if(hardCasting){e.slowT-=dt;tickTowerSlow(e,dt);continue;}
     if ((E.ab || E.swamp || E.desert || E.storm || E.machine || E.endgame) && abilityTick(e, dt)) { e.slowT -= dt; tickTowerSlow(e, dt); e.digging = false; g.position.y += (groundY(g.position.x, g.position.z) - g.position.y) * Math.min(1, dt * 8); continue; } // 능력 예고(시전) 중: 제자리
-    const slowK = 1 - enemySlowAmount(e), spd = (e.ai === 'charger' ? chargeSpeed(e, dt) : E.spd) * slowK * (ICE && G.tiles[e.tile[0]]?.[e.tile[1]]?.t === T.CARVED ? 1.3 : 1) * (e.spdK || 1); e.slowT -= dt; tickTowerSlow(e, dt); // 설원: 얼음 길에서 미끄러지듯 빠름
+    const slowK = 1 - enemySlowAmount(e), spd = (e.ai === 'charger' ? chargeSpeed(e, dt) : E.spd) * slowK * (ICE && G.tiles[e.tile[0]]?.[e.tile[1]]?.t === T.CARVED ? 1.3 : 1) * (e.spdK || 1) * (e.hasteUntil > G.t ? e.hasteK : 1); e.slowT -= dt; tickTowerSlow(e, dt); // 설원: 얼음 길에서 미끄러지듯 빠름
     if (E.fly) {
       const ft = e.flyTo, tx = ft ? ft.x : core.position.x, tz = ft ? ft.z : core.position.z, dx = tx - g.position.x, dz = tz - g.position.z, d = Math.hypot(dx, dz); // 서리 정령: 지상 동료 호위
       if (ft) { if (d > .6) { const mv = Math.min(d - .5, spd * 1.2 * dt); g.position.x += dx / d * mv; g.position.z += dz / d * mv; } faceTo(g, tx, tz, dt); }

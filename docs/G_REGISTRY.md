@@ -118,6 +118,7 @@
 | `help` | ui/help.js | 2 | Q-3 단축키 안내 { openHelp, closeHelp, helpOpen, HELP } |
 | `hero` | heroes/hero.js | 591 |  |
 | `heroDamage` | main.js | 18 | main.js 가 노출하는 값/함수 |
+| `onEnemyKilled` | monsters/reactive.js | 2 | 몬스터가 죽을 때 enemy.js 가 부르는 훅 (쌍둥이 분노·고철 수집) |
 | `heroEN` | heroes/legend.js | 0 | 계측/카운터 (테스트·통계용) |
 | `heroes` | heroes/hero.js | 142 |  |
 | `heroGoTo` | main.js | 7 | 함수 훅 (다른 모듈·테스트가 호출) |

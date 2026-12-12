@@ -33,7 +33,8 @@ import { damageTower } from '../world/towers.js';
 import { towerRateK as rateK } from '../combat/towerstatus.js';
 import { nearestHero, heroesWithin } from '../core/party.js';
 const party = () => (G.heroes && G.heroes.length ? G.heroes : G.hero ? [G.hero] : []); // 파티 (일반 판 = [G.hero])
-import { spawnEnemy } from './enemy.js';
+import { spawnEnemy, killEnemy } from './enemy.js';
+import { initReactive, reactiveInit, reactiveTick, shockTowers } from './reactive.js';
 import { ETYPES } from '../data/monsters.js';
 import { banner } from '../ui/hud.js';
 import { lavaMat } from '../render/volcano.js';
@@ -59,6 +60,7 @@ function initAbilities(e) {
   const A = e.E.ab || {}, t = {}; e.abT = t;
   for (const k of TIMED) if (A[k]) t[k] = A[k].first ?? A[k].every * .6;
   if (A.crack) { e.armor = A.crack.armor; e.crackAcc = 0; e.cracked = false; }
+  reactiveInit(e);
 }
 // 이동 방해 없는 상시 능력은 매 프레임, 예고(windup) 중이면 true → 그 자리에서 시전 동작
 function abilityTick(e, dt) {
@@ -76,6 +78,7 @@ function abilityTick(e, dt) {
   if (A.dread && !e.dreaded && !e.cast && e.hp > 0 && e.hp < e.max * A.dread.at) { e.dreaded = true; const p = g.position; e.cast = { k: 'dread', S: A.dread, t: A.dread.windup, mark: dreadMark(p, A.dread.r) }; e.castT = A.dread.windup;
     play(e.m, 'Taunt', { speed: .8 }); Snd.roar(p); G.shake = Math.max(G.shake || 0, .4); banner(`💀 ${e.E.n}: 어둠의 파동! — 보라 고리 안의 타워·영웅이 곧 피해를 입어요`, '#c08aff', 2600); txt(p.x, e.E.h + 1.2, p.z, '💀 어둠의 파동', '#d0a0ff', true); }
   if (A.enrage) { if (!e.enraged && e.hp > 0 && e.hp < e.max * A.enrage.at) enrage(e, A.enrage); if (e.enraged) { spdK *= A.enrage.spd; if (rand() < dt * 18) emit(P, g.position.x + (rand() - .5) * 2, e.E.h * (.3 + rand() * .6), g.position.z + (rand() - .5) * 2, 1, 0xff7a2a, 1.5, .6, 3, .4); } }
+  { const rk = reactiveTick(e, A, dt); if (rk === 'stay') { e.spdK = 0; return true; } spdK *= rk; }
   e.spdK = spdK;
   // 예고 → 발동
   if (e.cast) { const c = e.cast; c.t -= dt; e.castT = c.t; castFx(e, c, dt); if (c.t <= 0) { e.cast = null; e.castT = 0; fire(e, c); } return !e.E.fly; }
@@ -213,7 +216,7 @@ function escort(e, S, dt) { e.escT = (e.escT || 0) - dt; if (e.escT <= 0 || (e.e
 function armorOf(e) { const base = e.armor !== undefined ? e.armor : (e.E.armor || 0); return e.packOn ? 1 - (1 - base) * (1 - e.E.ab.pack.red) : base; }
 function crackHit(e, raw) { const C = e.E.ab.crack; if (e.cracked) return; e.crackAcc += raw; const f = e.crackAcc / (e.max * C.at);
   if (e.m.iceMat) e.m.iceMat.userData.e.setHex(e.E.crystal ? e.E.crystal[1] : 0x3aa8ff).multiplyScalar(.7 * (1 - Math.min(1, f) * .7));
-  if (f >= 1) { e.cracked = true; e.armor = C.after; e.regenT = C.regen || 0; bump('cracks'); if (e.m.iceParts) e.m.iceParts.forEach(x => x.visible = false); const p = e.g.position;
+  if (f >= 1) { e.cracked = true; e.armor = C.after; if (C.shock) shockTowers(e, C.shock); e.regenT = C.regen || 0; bump('cracks'); if (e.m.iceParts) e.m.iceParts.forEach(x => x.visible = false); const p = e.g.position;
     const lava = !!e.E.crystal, swamp = e.E.proc === 'swamp'; debris(p.x, e.E.h * .7, p.z, 16, swamp ? e.E.deathDebris : lava ? [0x3a2420, 0xff7a2a, 0x5a3a30] : [0xc8f0ff, 0x8ad8ff, 0xffffff], 6); emit(PB, p.x, e.E.h * .6, p.z, 24, swamp ? 0xadc875 : lava ? 0xff7a2a : 0x9ae0ff, 6, .6, -6, 1.5); txt(p.x, e.E.h + .7, p.z, (e.E.shell || '갑옷') + ' 파괴!', swamp ? '#b4d782' : lava ? '#ffb070' : '#9ae8ff', true); Snd.play('glass', { pos: p, force: true }); Snd.play('breakRock', { pos: p, rate: 1.4, vol: .6 }); } }
 function reforge(e) { const C = e.E.ab.crack; e.cracked = false; e.armor = C.armor; e.crackAcc = 0; if (e.m.iceParts) e.m.iceParts.forEach(x => x.visible = true); if (e.m.iceMat) e.m.iceMat.userData.e.setHex(e.E.crystal ? e.E.crystal[1] : 0x3aa8ff).multiplyScalar(.7);
   const p = e.g.position; emit(PB, p.x, e.E.h * .6, p.z, 30, 0xbff4ff, 3, .8, 2, 2); txt(p.x, e.E.h + .7, p.z, (e.E.shell || '얼음 갑옷') + ' 재생', '#bff4ff', true); Snd.play('magic', { pos: p, rate: .5 }); }
@@ -225,6 +228,7 @@ const pend = [];
 function onKilled(e) { endgameKilled(e); machineKilled(e); stormKilled(e); desertKilled(e); swampKilled(e); const S = e.E.ab && e.E.ab.split; if (!S) return; const [c, r] = toTile(e.g.position.x, e.g.position.z);
   pend.push({ S, x: e.g.position.x, z: e.g.position.z, tile: inGrid(c, r) ? [c, r] : e.tile.slice(), hpMul: e.max / e.E.hp, rot: e.g.rotation.y }); }
 const pendingSpawns = () => pend.length;
+initReactive({ killEnemy: e => killEnemy(e), queueSpawn: (e, S) => { const [c, r] = toTile(e.g.position.x, e.g.position.z); pend.push({ S, x: e.g.position.x, z: e.g.position.z, tile: inGrid(c, r) ? [c, r] : e.tile.slice(), hpMul: e.max / e.E.hp, rot: e.g.rotation.y }); } });
 function spawnPending() { while (pend.length) { const o = pend.shift(); bump('splits');
   for (let k = 0; k < o.S.n; k++) { const a = o.rot + Math.PI / 2 + (k / Math.max(1, o.S.n - 1) - .5) * Math.PI * .9 * (o.S.n > 1 ? 1 : 0), ch = spawnEnemy(o.S.type, o.hpMul, { x: o.x + Math.sin(a) * .45, z: o.z + Math.cos(a) * .45, tile: o.tile });
     ch.stunT = .4; ch.kup = { t: 0, dur: .4, h: .9 }; }
