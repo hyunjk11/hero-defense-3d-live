@@ -30,7 +30,7 @@ import { eSkillFor, eKeyFor } from '../data/hero-e.js';
 import { procTargets } from '../data/legend-procs.js';
 import { banner } from '../ui/hud.js';
 import { mouseGround } from '../ui/input.js';
-import { hero, heroTip, passAt, stat } from './hero.js';
+import { hero, heroTip, stat } from './hero.js';
 import { ricochet, rosebarrage, updGun, gunFlash } from './gunner.js';
 import { pawstorm, pawCanProc, tigerdash, updFtFx } from './fighter.js';
 
@@ -239,12 +239,11 @@ function meteorstorm(s, at) {
 function scorch(p, r) { const m = new THREE.Mesh(new THREE.CircleGeometry(r * .8, 32), new THREE.MeshBasicMaterial({ color: 0xff4a0a, transparent: true, opacity: .7, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(p.x, .22, p.z); fade(m, 1.2); }
 // 천지파열무: 도약 → 내려찍기 충격파 + 균열 + 띄우기(기절)
 function quake(s, at) {
-  const h = hero.g.position, tg = aim(8, at), from = h.clone(); let to = tg.clone(); const n = 16;
-  for (let k = 0; k <= n && !passAt(to.x, to.z); k++) to = tg.clone().lerp(from, k / n); if (!passAt(to.x, to.z)) to = from.clone();
-  hero.face = Math.atan2(to.x - h.x, to.z - h.z) || hero.face; hero.path = []; banner(s.pool ? '분화 일격!' : '천지파열무!', s.pool ? '#ff7a3a' : '#ffaa5a', 1000);
-  // Meshy 세라(점프 클립 없음): 뛰는 동안 칼을 치켜들었다가 착지(0.6초) 순간 내려베기
-  const chop = !!(hero.ch.strike?.['1H_Melee_Attack_Chop'] && !hero.ch.acts.Jump_Full_Long && hero.ch.strikeAt?.('1H_Melee_Attack_Chop', .6));
-  if (!chop) play(hero.ch, hero.ch.acts.Jump_Full_Long ? 'Jump_Full_Long' : hero.ch.acts.Jump_Full_Short ? 'Jump_Full_Short' : '2H_Melee_Attack_Chop', { once: true, force: true, speed: 1.4 });
+  // 2026-12-13: 도약 없앰 — 제자리에서 힘을 모아 쿵 내려찍는다
+  const h = hero.g.position, tg = aim(8, at), from = h.clone(), to = from.clone();
+  hero.face = Math.atan2(tg.x - h.x, tg.z - h.z) || hero.face; hero.path = []; banner(s.pool ? '분화 일격!' : '천지파열무!', s.pool ? '#ff7a3a' : '#ffaa5a', 1000);
+  // Meshy 세라: 칼을 치켜들었다가 0.6초 순간 내려베기 · 그 외: 잠깐 버틴 뒤(updLeap0) 내려찍기 클립
+  const chop = !!(hero.ch.strike?.['1H_Melee_Attack_Chop'] && hero.ch.strikeAt?.('1H_Melee_Attack_Chop', .6));
   Snd.whoosh(h, .6, 200, 1400, .5); Snd.play('stomp', { pos: h, rate: 1.3 }); emit(P, h.x, .3, h.z, 30, 0xc8b090, 4, .5, -4, 1.5);
   hero.leap = { t: 0, dur: .6, from, to, s, chop: chop ? 1 : 0 };
 }
@@ -252,9 +251,9 @@ function quake(s, at) {
 export function updLeap(dt) { return asSkill(updLeap0, dt); }
 function updLeap0(dt) {
   const L = hero.leap, p = hero.g.position; L.t += dt; const k = Math.min(1, L.t / L.dur);
-  p.x = L.from.x + (L.to.x - L.from.x) * k; p.z = L.from.z + (L.to.z - L.from.z) * k; p.y = groundY(p.x, p.z) + Math.sin(k * Math.PI) * 3.6; hero.g.rotation.y = hero.face;
+  p.x = L.from.x; p.z = L.from.z; p.y = groundY(p.x, p.z); hero.g.rotation.y = hero.face;
   if (k > .55 && !L.chop) { L.chop = 1; play(hero.ch, '2H_Melee_Attack_Chop', { once: true, force: true, speed: 1.8 }); }
-  emit(P, p.x, p.y + 1, p.z, 2, 0xffa04a, 1, .3, 0, .3);
+  emit(P, p.x + (Math.random() - .5) * 2, p.y + .2, p.z + (Math.random() - .5) * 2, 2, 0xffa04a, 1, .3, 3, .3);
   if (k < 1) return; hero.leap = null; p.y = groundY(p.x, p.z); hero.atkT = .5; smash(p.clone(), L.s);
 }
 function smash(c, s) {
