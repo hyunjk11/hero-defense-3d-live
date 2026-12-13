@@ -50,6 +50,21 @@ export function heroEffects(h, context = {}) {
       `공격 +${pct(f.dmg - 1)}% · 공속 +${pct(f.rate - 1)}% · 스킬 +${pct(f.skill - 1)}% · 쿨 ×${f.cd.toFixed(2)}`,
     );
   }
+  // 모험 요소(world/adventure.js): 이번 판 카드·맵 물체로 얻은 강화
+  const k = context.adv;
+  if (k) {
+    timed('adv-shrine', '힘의 샘', '공격 +25%', context.advShrine);
+    for (const [key, name, label] of [
+      ['hDmg', '모험: 공격', '공격'],
+      ['hRate', '모험: 공속', '공속'],
+      ['hRange', '모험: 사거리', '사거리'],
+      ['tDmg', '모험: 타워 공격', '타워 공격'],
+      ['tRate', '모험: 타워 공속', '타워 공속'],
+    ])
+      if (k[key] > 1.0001) add('adv-' + key, name, `${label} +${pct(k[key] - 1)}%`, null, 'buff', '이번 판 동안 유지');
+    if (k.hCd < 0.9999) add('adv-hCd', '모험: 재사용', `스킬 쿨 −${pct(1 - k.hCd)}%`, null, 'buff', '이번 판 동안 유지');
+    if (k.enemyHp > 1.0001) add('adv-enemy', '위험한 거래', `적 체력 +${pct(k.enemyHp - 1)}%`, null, 'debuff');
+  }
   const d = context.dungeon ? context.dungeonMods : null;
   if (d) {
     timed('bless-rally', '진격의 함성', '이속 +30%', h.blessHasteUntil - now);
@@ -98,6 +113,14 @@ const EFFECT_ICONS = {
   resisted: '⛨',
   curse: '☠',
   invulnerable: '◇',
+  'adv-shrine': '✨',
+  'adv-hDmg': '🗡',
+  'adv-hRate': '💨',
+  'adv-hRange': '🦅',
+  'adv-tDmg': '🔨',
+  'adv-tRate': '⚙',
+  'adv-hCd': '📘',
+  'adv-enemy': '🎲',
 };
 const effectLabel = e =>
   [e.kind === 'buff' ? '버프' : '디버프', e.name, e.detail, duration(e.time), e.note].filter(Boolean).join(' · ');
