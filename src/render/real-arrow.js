@@ -33,9 +33,10 @@ export function stickArrow(p) {
   const e = p.target;
   if (!e || e.dead || !e.g || !e.g.parent) return;
   const m = realArrow(p.color || 0xd0ffd0, p.big);
-  m.position.copy(p.m.position);
+  // 화살촉이 몸 중심 바로 앞에서 멈추게 놓는다: 촉은 몸에 박히고 깃은 쏜 쪽으로 나온다 (몸을 뚫고 나가지 않게)
+  m.position.set(e.g.position.x, p.m.position.y, e.g.position.z);
   m.quaternion.copy(p.m.quaternion);
-  m.translateZ(-0.25);
+  m.translateZ(-(0.64 * m.scale.z + 0.12));
   scene.add(m);
   e.g.attach(m);
   later(0.7, () => m.removeFromParent());
