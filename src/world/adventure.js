@@ -39,6 +39,8 @@ function seen(id) {
   return first;
 }
 export const adventureFound = () => ENTRIES.filter(e => book[e.id]).length;
+// 도감 시작 골드: 항목마다 +1 (전에는 +4 · 최대 160 이라 초반이 너무 쉬워졌음)
+const startBonus = () => adventureFound();
 
 // ---------- 판 상태 ----------
 let A = null,
@@ -938,7 +940,7 @@ const VISITORS = ['treant', 'yeti', 'frostgolem', 'magmagolem', 'gargoyle', 'gol
   t => ETYPES[t] && !ETYPES[t].boss,
 );
 for (const t of VISITORS)
-  entry('v_' + t, 'visitor', '👹', '거대 ' + (ETYPES[t].n || t), '예고 없이 나타나는 덩치. 잡으면 큰 골드');
+  entry('v_' + t, 'visitor', '👹', '거대 ' + (ETYPES[t].n || t), '예고 없이 나타나는 덩치. 잡으면 골드');
 function special(type, hpMul, goldV, scale, tag) {
   const e = spawnEnemy(type, G.hpMul * hpMul);
   if (!e) return null;
@@ -958,7 +960,7 @@ function updSpecials() {
   }
   if (A.visitWave === G.wave && !A.visitor && G.phase === 'wave' && G.t - A.waveT > 8 && VISITORS.length) {
     const type = pick(VISITORS);
-    A.visitor = special(type, 6, (220 + G.wave * 30) * lootMul(), 1.5, 'v_' + type) || 'none';
+    A.visitor = special(type, 6, (60 + G.wave * 8) * lootMul(), 1.5, 'v_' + type) || 'none';
     if (A.visitor !== 'none') {
       banner(`👹 깜짝 손님: 거대 ${ETYPES[type].n || type}!`, '#ff8a6a', 2400);
       Snd.roar?.();
@@ -1029,13 +1031,15 @@ export function updAdventure(dt) {
     const total = STAGE ? STAGE.waves : 0;
     A.visitWave = STAGE ? Math.max(2, Math.ceil(total * (0.4 + R() * 0.3))) : 4 + Math.floor(R() * 3);
     if (G.wave === 0) {
-      const b = Math.min(160, adventureFound() * 4);
+      const b = startBonus();
       if (b) {
         G.gold += b;
         banner(`📖 도감 보너스: 시작 골드 +${b}`, '#ffe9a8', 1800);
       }
-      addObj(pick(['ore', 'crate']));
-      addObj(pick(['shrine', 'barrel', 'hourglass']));
+      // 시작 물체는 골드를 주지 않는 것만 (금광맥·보급 상자는 웨이브를 넘긴 뒤에)
+      const first = ['shrine', 'barrel', 'hourglass'].sort(() => R() - 0.5);
+      addObj(first[0]);
+      addObj(first[1]);
     }
     chip();
   }
@@ -1098,7 +1102,7 @@ const foundText = () => `${adventureFound()}/${ENTRIES.length}`;
 codexExtra.adv = {
   count: foundText,
   html: () =>
-    `<div class="advBookIn"><div class="advBookNote">${foundText()} 발견 · 시작 골드 +${Math.min(160, adventureFound() * 4)}</div>${adventureBookBody()}</div>`,
+    `<div class="advBookIn"><div class="advBookNote">${foundText()} 발견 · 시작 골드 +${startBonus()}</div>${adventureBookBody()}</div>`,
 };
 
 export function openAdventureBook() {
@@ -1110,7 +1114,7 @@ export function openAdventureBook() {
   el.setAttribute('aria-label', '모험 도감');
   const found = adventureFound();
   el.innerHTML =
-    `<div class="advBookHead"><b>📖 모험 도감</b><span>${found}/${ENTRIES.length} 발견 · 시작 골드 +${Math.min(160, found * 4)}</span><button type="button" class="gbtn sm" id="advBookX">✕</button></div>` +
+    `<div class="advBookHead"><b>📖 모험 도감</b><span>${found}/${ENTRIES.length} 발견 · 시작 골드 +${startBonus()}</span><button type="button" class="gbtn sm" id="advBookX">✕</button></div>` +
     adventureBookBody();
   el.onpointerdown = e => e.stopPropagation();
   el.onclick = e => {
