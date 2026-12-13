@@ -10,7 +10,7 @@ document.addEventListener(
     else if (
       !e.target.closest ||
       !e.target.closest(
-        '.bigPanel,.twLeft,#build,#ups,#tinfo,#twBless,.fcard,#townPop,.smGrid,.smList,#invDetail,.settings,#sndPanel,input,.stMap,.mobileBattleTools,#twRail,#stageClear,#over,#gConfirm,#dgBless,#endStats,#statOv,.helpOv,#dgPanel,#dgBreak,#dgResult,#saveConflict,#admConfirm,.practiceSandbox #practiceMeterDetails',
+        '.bigPanel,.twLeft,#build,#ups,#tinfo,#twBless,.fcard,#townPop,.smGrid,.smList,#invDetail,.settings,#sndPanel,input,.stMap,.mobileBattleTools,#twRail,#stageClear,#over,#gConfirm,#dgBless,#endStats,#statOv,.helpOv,#dgPanel,#dgBreak,#dgResult,#saveConflict,#admConfirm,#advBook,#advCards,.practiceSandbox #practiceMeterDetails',
       )
     )
       e.preventDefault();
