@@ -62,7 +62,7 @@ function aim(maxD, at, facingOnly=false) {
 }
 
 // ---------- proc (기본 공격 직후 호출) ----------
-export function legendProc(t, attack) { return asSkill(() => legendProc0(t, attack)); } // 피해 미터: 전설 효과 = 스킬 피해
+export function legendProc(t, attack) { const k0 = G.procHit; G.procHit = 1 / (G.atkPace || 1); try { return asSkill(() => legendProc0(t, attack)); } finally { G.procHit = k0; } } // 피해 미터: 전설 효과 = 스킬 피해
 function legendProc0(t, attack) {
   if (hero?.cls === 'mechanic') return; // No proc can run for an old restored character context.
   if(hero?.equippedSets?.some(s=>s.key==='abyssal') && !(hero.cls==='fighter'&&!pawCanProc(t,attack))) {
