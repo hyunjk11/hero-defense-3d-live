@@ -262,18 +262,16 @@ const part = (g, geo, col, p, s, e) => {
 };
 const OBJ = {
   ore: {
-    id: entry('o_ore', 'object', '⛏', '연마석 광맥', '곁에 서 있으면 캐서 이번 판 영웅 공격력 +2% (3번)'),
+    id: entry('o_ore', 'object', '⛏', '연마석 광맥', '밟으면 이번 판 영웅 공격력 +6%'),
     icon: '⛏',
     col: 0xffd24a,
-    charges: 3,
-    hold: 0.9,
     build: g => {
       part(g, GEO.oct, 0x7d8598, [0, 0.45, 0], [1.3, 0.9, 1.2]);
       part(g, GEO.oct, 0xffd24a, [0.3, 0.75, 0.1], [0.5, 0.5, 0.5], 0x6a4a00);
       part(g, GEO.oct, 0xffd24a, [-0.35, 0.6, -0.2], [0.4, 0.4, 0.4], 0x6a4a00);
     },
     use(o) {
-      buff('hDmg', 2 * lootMul(), o.pos());
+      buff('hDmg', 6 * lootMul(), o.pos());
       emit(P, o.x, 1, o.z, 10, 0xffd24a, 4, 0.5);
       Snd.play('dig');
     },
@@ -551,7 +549,7 @@ function updObjs(dt) {
       continue;
     }
     const d = Math.hypot(p.x - o.x, p.z - o.z);
-    if (!alive || d > 1.9 || age < 0.4 || o.cool > G.t) {
+    if (!alive || d > 1.9 || age < 0.15 || o.cool > G.t) {
       o.prog = 0;
       o.ring.material.opacity = 0.7;
       continue;
