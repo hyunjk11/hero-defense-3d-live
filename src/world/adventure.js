@@ -21,7 +21,7 @@ import { ETYPES } from '../data/monsters.js';
 import { hero, heroDamage } from '../heroes/hero.js';
 import { scene } from '../render/scene.js';
 import { toon, mk, disposeObj, shareGeo } from '../render/toon.js';
-import { ringFx, emit, P, PB, dmgText, popCoins } from '../render/vfx.js';
+import { ringFx, emit, P, PB, dmgText } from '../render/vfx.js';
 import { banner } from '../ui/hud.js';
 import { Snd } from '../audio/audio.js';
 
@@ -56,8 +56,8 @@ const fresh = () => ({
   zones: [],
   cards: [],
   pending: null,
-  mods: { hDmg: 1, hRate: 1, hCd: 1, tDmg: 1, tRate: 1 },
-  k: { hDmg: 1, hRate: 1, hCd: 1, tDmg: 1, tRate: 1, waveGold: 1, loot: 1, enemyHp: 1 },
+  mods: { hDmg: 1, hRate: 1, hRange: 1, hCd: 1, tDmg: 1, tRate: 1 },
+  k: { hDmg: 1, hRate: 1, hRange: 1, hCd: 1, tDmg: 1, tRate: 1, loot: 1, enemyHp: 1 },
   buffUntil: 0,
   nextObj: 0,
   gimT: 0,
@@ -85,15 +85,13 @@ const lastWave = () => !!STAGE && G.wave >= STAGE.waves;
 const pick = a => a[Math.floor(R() * a.length)];
 const hp = () => hero.g.position;
 const lootMul = () => A.k.loot;
-function gold(v, at) {
-  v = Math.round(v);
-  G.gold += v;
-  G.stats.goldEarned += v;
-  if (at) {
-    dmgText(at, '+' + v + 'G', '#ffe066', true);
-    popCoins(at, Math.min(8, Math.ceil(v / 25)));
-  }
-  Snd.play('coins');
+// 이번 판 영웅 강화 (2026-12-13: 골드 보상을 전부 이것으로 바꿈 — 골드가 넘쳐 난이도가 무너졌음). 보물 고블린만 골드.
+const BUFF = { hDmg: ['공격력', 2.5], hRate: ['공격 속도', 2], hRange: ['사거리', 1.6] };
+function buff(key, pct, at) {
+  const [name, cap] = BUFF[key];
+  A.k[key] = Math.min(cap, A.k[key] * (1 + pct / 100));
+  if (at) dmgText(at, `${name} +${Math.round(pct * 10) / 10}%`, '#9fe6ff', true);
+  Snd.play('upgrade');
 }
 function syncMods() {
   const m = A.mods,
@@ -101,6 +99,7 @@ function syncMods() {
     b = A.buffUntil > G.t ? 1.25 : 1;
   m.hDmg = k.hDmg * b;
   m.hRate = k.hRate;
+  m.hRange = k.hRange;
   m.hCd = k.hCd;
   if (m.tDmg !== k.tDmg || m.tRate !== k.tRate) {
     m.tDmg = k.tDmg;
@@ -263,7 +262,7 @@ const part = (g, geo, col, p, s, e) => {
 };
 const OBJ = {
   ore: {
-    id: entry('o_ore', 'object', '⛏', '금광맥', '곁에 서 있으면 캐서 골드를 얻어요 (3번)'),
+    id: entry('o_ore', 'object', '⛏', '연마석 광맥', '곁에 서 있으면 캐서 이번 판 영웅 공격력 +2% (3번)'),
     icon: '⛏',
     col: 0xffd24a,
     charges: 3,
@@ -274,7 +273,7 @@ const OBJ = {
       part(g, GEO.oct, 0xffd24a, [-0.35, 0.6, -0.2], [0.4, 0.4, 0.4], 0x6a4a00);
     },
     use(o) {
-      gold((30 + G.wave * 5) * lootMul(), o.pos());
+      buff('hDmg', 2 * lootMul(), o.pos());
       emit(P, o.x, 1, o.z, 10, 0xffd24a, 4, 0.5);
       Snd.play('dig');
     },
@@ -356,7 +355,7 @@ const OBJ = {
     },
   },
   crate: {
-    id: entry('o_crate', 'object', '🎁', '보급 상자', '열면 골드가 들어 있어요'),
+    id: entry('o_crate', 'object', '🎁', '보급 상자', '열면 이번 판 영웅 공격력·공격 속도·사거리 중 하나가 올라요'),
     icon: '🎁',
     col: 0xffb36a,
     build: g => {
@@ -365,25 +364,30 @@ const OBJ = {
       part(g, GEO.box, 0xff5a7a, [0, 0.45, 0], [0.25, 0.2, 1.05]);
     },
     use(o) {
-      gold((60 + G.wave * 8) * lootMul(), o.pos());
+      const [key, pct] = pick([
+        ['hDmg', 5],
+        ['hRate', 5],
+        ['hRange', 6],
+      ]);
+      buff(key, pct * lootMul(), o.pos());
       emit(P, o.x, 1, o.z, 14, 0xffb36a, 5, 0.6);
     },
   },
   // 사건 전용
   star: {
-    id: entry('e_meteor', 'event', '⭐', '유성 낙하', '별조각이 떨어져요. 주우면 골드'),
+    id: entry('e_meteor', 'event', '⭐', '유성 낙하', '별조각이 떨어져요. 주우면 이번 판 영웅 사거리 +3%'),
     icon: '⭐',
     col: 0xfff08a,
     build: g => {
       part(g, GEO.oct, 0xfff08a, [0, 0.6, 0], [0.6, 0.6, 0.6], 0x8a6a00);
     },
     use(o) {
-      gold((45 + G.wave * 6) * lootMul(), o.pos());
+      buff('hRange', 3 * lootMul(), o.pos());
       emit(P, o.x, 1, o.z, 12, 0xfff08a, 5, 0.6);
     },
   },
   altar: {
-    id: entry('e_altar', 'event', '☠', '저주받은 제단', '건드리면 다음 웨이브 적 체력 +35%, 대신 클리어 골드 2배'),
+    id: entry('e_altar', 'event', '☠', '저주받은 제단', '건드리면 다음 웨이브 적 체력 +35%, 이겨 내면 이번 판 영웅 공격력 +10%'),
     icon: '☠',
     col: 0xc04aff,
     build: g => {
@@ -392,7 +396,7 @@ const OBJ = {
     },
     use(o) {
       A.curse = 1;
-      banner('☠ 저주를 받았다: 다음 웨이브 적 강화 · 보상 2배', '#d38cff', 2200);
+      banner('☠ 저주를 받았다: 다음 웨이브 적 강화 · 이기면 공격력 +10%', '#d38cff', 2200);
       ringFx(o.pos(), 4, 0xc04aff, 0.8);
       Snd.play('meteorCast');
     },
@@ -703,17 +707,17 @@ const GIM = {
     },
   },
   9: {
-    id: entry('g_9', 'gimmick', '👁', '심연의 균열 (9장)', '균열에서 잔챙이가 나오지만 잡으면 골드가 넉넉해요'),
+    id: entry('g_9', 'gimmick', '👁', '심연의 균열 (9장)', '길 위에 균열이 열려 주변 적을 붙잡고 피해를 줘요'),
     every: 20,
     go() {
       const t = routeTile(0.3, 0.6);
-      if (!t || !ETYPES.imp) return;
+      if (!t) return;
       const x = tileX(t[0]),
         z = tileZ(t[1]);
-      zone(x, z, 2.2, 0x9a4aff, 1.2, () => {
-        for (let i = 0; i < 3; i++) {
-          const e = spawnEnemy('imp', G.hpMul, { x: x + (i - 1) * 0.8, z, tile: t.slice() });
-          if (e) e.E = { ...e.E, hardSummoned: true, gold: Math.round((12 + G.wave * 2) * lootMul()) };
+      zone(x, z, 3, 0x9a4aff, 1.2, zn => {
+        for (const e of near(zn.x, zn.z, zn.r)) {
+          hit(e, 0.15, '#c8a0ff');
+          e.stunT = Math.max(e.stunT || 0, 1.5);
         }
         emit(PB, x, 1, z, 24, 0x9a4aff, 6, 0.7);
       });
@@ -759,14 +763,8 @@ const CARDS = [
   ['c_hcd', '📘', '재사용', '스킬 쿨타임 -10%', () => (A.k.hCd *= 0.9)],
   ['c_tdmg', '🔨', '장인의 손길', '모든 타워 공격력 +10%', () => (A.k.tDmg *= 1.1)],
   ['c_trate', '⚙', '속사 장치', '모든 타워 공격 속도 +8%', () => (A.k.tRate *= 1.08)],
-  [
-    'c_gold',
-    '💰',
-    '금고',
-    () => `즉시 골드 +${100 + G.wave * 15}`,
-    () => gold(100 + G.wave * 15, hp().clone().setY(1.5)),
-  ],
-  ['c_interest', '📈', '이자', '웨이브 클리어 골드 +25%', () => (A.k.waveGold += 0.25)],
+  ['c_gold', '🦅', '매의 눈', '영웅 사거리 +10%', () => buff('hRange', 10)],
+  ['c_interest', '📈', '집중 훈련', '영웅 공격력 +6% · 공격 속도 +6%', () => (buff('hDmg', 6), buff('hRate', 6))],
   [
     'c_core',
     '🛡',
@@ -782,14 +780,14 @@ const CARDS = [
     'c_risk',
     '🎲',
     '위험한 거래',
-    '적 체력 +15% · 웨이브 클리어 골드 +60%',
+    '적 체력 +15% · 영웅 공격력 +25%',
     () => {
       A.k.enemyHp *= 1.15;
-      A.k.waveGold += 0.6;
+      buff('hDmg', 25);
     },
   ],
 ].map(([id, icon, name, desc, apply]) => ({
-  id: entry(id, 'card', icon, name, typeof desc === 'function' ? '즉시 골드를 얻어요' : desc),
+  id: entry(id, 'card', icon, name, desc),
   icon,
   name,
   desc,
@@ -916,7 +914,7 @@ const EVENTS = [
   },
   () => {
     let n = 0;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 2; i++) {
       const t = freeTile(hp(), 10, 2);
       if (!t) continue;
       n++;
@@ -1015,20 +1013,18 @@ function onWaveStart() {
   if (k !== 1) G.hpMul *= k;
 }
 function onWaveClear() {
-  const base = Math.round(25 + G.completedWaves * 6);
-  let extra = base * (A.k.waveGold - 1);
   if (A.curse === 2) {
     A.curse = 0;
-    extra += base * A.k.waveGold;
-    banner('☠ 저주를 이겨냈다: 보상 2배!', '#d38cff', 1600);
+    buff('hDmg', 10, hp().clone().setY(2));
+    banner('☠ 저주를 이겨냈다: 공격력 +10%!', '#d38cff', 1600);
   }
-  if (extra > 0) gold(extra, hp().clone().setY(2));
   for (const o of A.objs) o.left--;
   if (lastWave() || G.phase !== 'build') return;
   if (G.completedWaves % 3 === 0) offerCards();
-  const want = 2 - A.objs.filter(o => !o.D.keep && o.left > 0).length;
-  for (let i = 0; i < want; i++) addObj(pick(['ore', 'ore', 'shrine', 'barrel', 'hourglass', 'heart', 'crate']));
-  if (R() < 0.5) pick(EVENTS)();
+  // 맵 물체는 한 번에 하나만, 웨이브 절반쯤에만 새로 놓인다 (전에는 늘 둘 + 사건 50%)
+  if (!A.objs.some(o => !o.D.keep && o.left > 0) && R() < 0.5)
+    addObj(pick(['ore', 'shrine', 'barrel', 'hourglass', 'heart', 'crate']));
+  if (R() < 0.3) pick(EVENTS)();
 }
 
 // ---------- 매 프레임 (main.js step) ----------
@@ -1050,10 +1046,8 @@ export function updAdventure(dt) {
         G.gold += b;
         banner(`📖 도감 보너스: 시작 골드 +${b}`, '#ffe9a8', 1800);
       }
-      // 시작 물체는 골드를 주지 않는 것만 (금광맥·보급 상자는 웨이브를 넘긴 뒤에)
-      const first = ['shrine', 'barrel', 'hourglass'].sort(() => R() - 0.5);
-      addObj(first[0]);
-      addObj(first[1]);
+      // 시작 물체는 하나, 강화가 붙지 않는 것만
+      addObj(pick(['shrine', 'barrel', 'hourglass']));
     }
     chip();
   }
