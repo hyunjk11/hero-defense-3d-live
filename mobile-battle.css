@@ -153,7 +153,7 @@ body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
 .mobileBattle #mobileBattleTools .mbtHead .mbtX{flex:0 0 44px;font-size:18px}
 .mobileBattle #hud #mobileBattleTools[data-tab="up"]>:not(.mbtHead,#ups,[data-tool="barricade"]),
 .mobileBattle #hud #mobileBattleTools[data-tab="wave"]>:not(.mbtHead,#wavePrev),
-.mobileBattle #hud #mobileBattleTools[data-tab="set"]>:not(.mbtHead,#sndBtn,#sndPanel,#retreat){display:none!important}
+.mobileBattle #hud #mobileBattleTools[data-tab="set"]>:not(.mbtHead,.mbtRow,#sndBtn,#sndPanel,#retreat){display:none!important}
 .mobileBattle #hud #mobileBattleTools>#ups{display:flex;flex-direction:column;gap:8px;overflow:visible;max-height:none;border:0;background:none;padding:0;box-shadow:none}
 .mobileBattle #hud #mobileBattleTools #ups button{min-height:52px;touch-action:pan-y}
 .mobileBattle #hud #mobileBattleTools>#wavePrev{overflow:visible;max-height:none;align-self:stretch;width:auto!important;min-width:0;box-sizing:border-box;padding:4px 6px;border:0;background:none;box-shadow:none}
@@ -162,3 +162,36 @@ body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
 .mobileBattle #hud #mobileBattleTools[data-tab="wave"]>#wavePrev.hidden{display:block!important}
 .mobileBattle #hud #mobileBattleTools>#wavePrev>summary{list-style:none;pointer-events:none;min-height:30px;padding:0;font-size:15px;justify-content:flex-start;white-space:nowrap}
 .mobileBattle #hud #mobileBattleTools>#wavePrev>summary::after{content:none}
+
+/* 2026-12-13: 카메라는 두 손가락으로 (돌리기·벌리기·위아래 밀기). 버튼은 시점 초기화 하나만 */
+.mobileBattle #hud #camTop>:is(#rotL,#rotR,#zoomIn,#zoomOut,#tiltUp,#tiltDown){display:none}
+.mobileBattle #hud #camTop{display:flex;grid-template-columns:none}
+.mobileBattle #hud{--status-space:100px}
+@media(max-width:755px){.mobileBattle #hud{--camera-row:var(--mt);--tools-row:calc(var(--mt) + 49px);--status-space:100px}.mobileBattle #hud #camTop{right:calc(var(--mr) + 49px)}}
+/* 설정 탭: 능력치·일시정지·배속 */
+.mobileBattle #hud #mobileBattleTools>.mbtRow{display:flex;gap:6px}
+.mobileBattle #hud #mobileBattleTools .mbtRow button{
+  flex:1 1 0;min-width:0;min-height:52px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  border:1px solid #c9a24a66;border-radius:10px;background:#262038;color:#fff2c6;font:700 17px/1 system-ui;touch-action:manipulation
+}
+.mobileBattle #mobileBattleTools .mbtRow button::after{font:700 12px/1.2 system-ui;color:#cfc5e6}
+.mobileBattle #mobileBattleTools .mbtRow #statBtn::after{content:'능력치'}
+.mobileBattle #mobileBattleTools .mbtRow #pauseBtn::after{content:'일시정지'}
+.mobileBattle #mobileBattleTools .mbtRow #speedBtn::after{content:'배속'}
+.mobileBattle #hud #mobileBattleTools>#sndBtn{width:auto;height:52px;display:flex;align-items:center;justify-content:center;gap:8px}
+.mobileBattle #hud #mobileBattleTools>#sndBtn::after{content:'소리 · 그래픽 설정';font:700 14px/1 system-ui}
+/* 오른쪽 아래: 스킬을 엄지 둘레에 크게. 주 스킬이 구석, 고유 스킬은 왼쪽, 워프는 위, AUTO 는 대각선 */
+.mobileBattle #hud{--quick-bottom:calc(var(--mb) + 138px)}
+.mobileBattle #hud #bottom{display:block;width:200px;height:134px;max-width:none;right:var(--mr);bottom:var(--mb);pointer-events:none}
+.mobileBattle #hud #bottom>*{position:absolute;margin:0;pointer-events:auto}
+.mobileBattle #hud #bottom>button{max-width:none;padding:2px;border-radius:50%;font-size:11px;line-height:1.1;touch-action:manipulation}
+.mobileBattle #hud #bottom #skillBtn{right:0;bottom:0;width:72px;height:72px;font-size:12px}
+.mobileBattle #hud #bottom #legBtn{right:78px;bottom:0;width:60px;height:60px}
+.mobileBattle #hud #bottom #warpBtn{right:6px;bottom:78px;width:56px;height:56px}
+.mobileBattle #hud #bottom #autoSkillBtn{right:72px;bottom:66px;width:50px;height:50px;min-width:0;min-height:0;border-radius:14px}
+.mobileBattle #hud #bottom #autoSkillBtn b{font-size:11px}.mobileBattle #hud #bottom #autoSkillBtn .asSt{font-size:10px}
+.mobileBattle #hud #bottom #skillName{white-space:normal;word-break:keep-all;font-size:11px}
+.mobileBattle #hud #bottom #heroBox{right:146px;bottom:0;width:118px;min-width:0;max-width:none;box-sizing:border-box}
+.mobileBattle #hud #cam{right:calc(var(--mr) + 12px)}
+.mobileBattle.dungeonRun #hud #heroEffects{bottom:calc(var(--mb) + 142px)}
+@media(max-width:540px){.mobileBattle #hud{--quick-bottom:calc(var(--mb) + 138px)}.mobileBattle #hud #bottom{max-width:none}.mobileBattle #bottom #heroBox{flex:none}}

@@ -73,7 +73,7 @@ export function startTouchControls() {
   function anchor(){
     if(contacts.size!==2){pinch=null;return;}
     const [a,b]=contacts.values();
-    pinch={d:Math.max(4,Math.hypot(a.x-b.x,a.y-b.y)),r:cam.r};
+    pinch={d:Math.max(4,Math.hypot(a.x-b.x,a.y-b.y)),r:cam.r,a:Math.atan2(b.y-a.y,b.x-a.x),th:cam.theta,my:(a.y+b.y)/2,phi:cam.phi,rot:false,tilt:false};
   }
   function lost(id){
     if(!contacts.delete(id))return;
@@ -94,6 +94,14 @@ export function startTouchControls() {
     if(type==='pointermove' && pinch && active()){
       const [p,q]=contacts.values(),d=Math.max(4,Math.hypot(p.x-q.x,p.y-q.y));
       cam.r=Math.max(14,Math.min(90,pinch.r*pinch.d/d));
+      // 2026-12-13: 두 손가락 돌리기 = 회전, 같이 위아래로 밀기 = 기울기 (버튼 6개를 대신한다). 살짝 흔들린 건 무시하고, 넘으면 그 자리부터 따라간다
+      const ang=Math.atan2(q.y-p.y,q.x-p.x),my=(p.y+q.y)/2;
+      let da=ang-pinch.a;da=Math.atan2(Math.sin(da),Math.cos(da));
+      if(!pinch.rot&&Math.abs(da)>.12){pinch.rot=true;pinch.a=ang;pinch.th=cam.theta;da=0;}
+      if(pinch.rot)cam.theta=pinch.th+da;
+      const same=(p.y-p.y0)*(q.y-q.y0)>0;
+      if(!pinch.tilt&&same&&Math.abs(my-pinch.my)>18){pinch.tilt=true;pinch.my=my;pinch.phi=cam.phi;}
+      if(pinch.tilt)cam.phi=Math.max(.45,Math.min(1.25,pinch.phi-(my-pinch.my)*.005));
     }
     if(type==='pointerup'||type==='pointercancel'){
       const ok=type==='pointerup'&&!pinched&&!a.moved&&active();
@@ -141,6 +149,15 @@ function mountBattleTools($,close,reset){
     button.addEventListener('keydown',e=>{if(e.key===' ')e.stopPropagation();});
     cameraBar.append(button);
   }
+  const home=document.createElement('button');home.type='button';home.id='camReset';home.textContent='⌖';home.setAttribute('aria-label','시점 초기화');
+  home.onclick=()=>{cam.r=G.dungeon?50:58;cam.phi=G.dungeon?.95:.9;cam.theta=G.dungeon?0:.22;};
+  home.addEventListener('keydown',e=>{if(e.key===' ')e.stopPropagation();});
+  cameraBar.append(home);
+  // 능력치·일시정지·배속은 설정 탭으로 (오른쪽 아래는 스킬만 남긴다)
+  const row=document.createElement('div');row.className='mbtRow';
+  for(const id of ['statBtn','pauseBtn','speedBtn']){const b=$(id);if(b)row.append(b);}
+  row.addEventListener('click',e=>{if(e.target?.closest?.('#statBtn'))show(false);});
+  shelf.append(row);
   for(const el of [$('sndBtn'),$('sndPanel'),$('ups'),$('wavePrev'),document.querySelector('#build [data-tool="barricade"]'),$('retreat')])if(el)shelf.append(el);
   show(false);
   document.addEventListener('pointerdown',e=>{if(!shelf.hidden&&!toggle.contains(e.target)&&!shelf.contains(e.target))show(false);},true);
