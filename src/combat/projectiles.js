@@ -17,8 +17,8 @@ const orbGeo = shareGeo(new THREE.IcosahedronGeometry(.3, 2)), orbMat = shareMat
 const bulletGeo = shareGeo(new THREE.CylinderGeometry(.045, .045, .9, 6).rotateX(Math.PI / 2)), bulletMat = shareMat(glow(0xffe0b0, 3.2));
 const cmats = {}, cmat = (c, i) => cmats[c + ':' + i] || (cmats[c + ':' + i] = shareMat(glow(c, i))); // 전직 투사체 색 (opts.col 있을 때만)
 function shoot(kind, from, target, dmg, opts = {}) {
-  const m = kind === 'arrow' ? makeArrow(opts.color || 0xd0ffd0) : kind === 'bullet' ? new THREE.Mesh(bulletGeo, opts.col ? cmat(opts.col, 3.2) : bulletMat) : new THREE.Mesh(orbGeo, opts.col ? cmat(opts.col, 4) : orbMat); m.position.copy(from); scene.add(m);
-  G.projs.push({ kind, m, target, dmg, spd: kind === 'arrow' ? 32 : kind === 'bullet' ? 62 : 16, h: G.curHero, mk: G.mK | 0, ...opts }); // h: 쏜 영웅 (onHit 을 그 영웅 문맥으로)
+  const m = kind === 'arrow' ? (G.arrowModel || makeArrow)(opts.color || 0xd0ffd0, opts.big) : kind === 'bullet' ? new THREE.Mesh(bulletGeo, opts.col ? cmat(opts.col, 3.2) : bulletMat) : new THREE.Mesh(orbGeo, opts.col ? cmat(opts.col, 4) : orbMat); m.position.copy(from); scene.add(m);
+  G.projs.push({ kind, m, target, dmg, spd: kind === 'arrow' ? 26 : kind === 'bullet' ? 62 : 16, h: G.curHero, mk: G.mK | 0, stick: kind === 'arrow' ? G.arrowStick : null, ...opts }); // h: 쏜 영웅 (onHit 을 그 영웅 문맥으로)
 }
 function aoe(pos, r, dmg, color, opts = {}) {
   for (const e of [...G.enemies]) { if (e.dead) continue; const dx = e.g.position.x - pos.x, dz = e.g.position.z - pos.z; if (dx * dx + dz * dz <= r * r && (!opts.groundOnly || !e.E.fly)) { if (opts.slowT) { e.slowT = Math.max(e.slowT, opts.slowT); e.slowAmt = Math.max(e.slowAmt || 0, opts.slowAmt); } else if (opts.slow) { e.slowT = 1.5; e.slowAmt = .45; } hurt(e, dmg, color, opts.big); } }
@@ -59,7 +59,7 @@ function updProjs0(dt) {
     const tp = enemyAim(p.target), d = tp.clone().sub(m.position), len = d.length(), mv = p.spd * dt;
     if (len <= mv) { killProj(i);
       if (p.kind === 'bullet') { hurt(p.target, p.dmg, '#ffd0e4', false, { x: m.position.x, z: m.position.z, kind: 'ranged' }); emit(P, tp.x, tp.y, tp.z, 4, 0xffe0a0, 3.5, .2); if (p.onHit) hitCb(p, tp, p.target); }
-      else if (p.kind === 'arrow') { hurt(p.target, impactDamage(p,p.target), p.ap ? '#ff9ab0' : '#ffffff', !!p.big, { x: m.position.x, z: m.position.z, kind: 'ranged' }, !!p.ap); if (p.big) { ringFx(tp, 1.2, 0xff7a9a, .25); emit(P, tp.x, tp.y, tp.z, 12, 0xff9ab0, 4, .35); } emit(P, tp.x, tp.y, tp.z, 5, p.color || 0xd0ffd0, 3, .3); if (p.onHit) hitCb(p, tp, p.target); }
+      else if (p.kind === 'arrow') { p.stick?.(p); hurt(p.target, impactDamage(p,p.target), p.ap ? '#ff9ab0' : '#ffffff', !!p.big, { x: m.position.x, z: m.position.z, kind: 'ranged' }, !!p.ap); if (p.big) { ringFx(tp, 1.2, 0xff7a9a, .25); emit(P, tp.x, tp.y, tp.z, 12, 0xff9ab0, 4, .35); } emit(P, tp.x, tp.y, tp.z, 5, p.color || 0xd0ffd0, 3, .3); if (p.onHit) hitCb(p, tp, p.target); }
       else { aoe(tp, p.aoe, p.dmg, '#d0a0ff', { slow: true }); emit(P, tp.x, tp.y, tp.z, 18, p.col || 0xb07aff, 5, .5, -4, 1.5); ringFx(tp, p.aoe, p.col || 0xb07aff, .3); if (p.onHit) hitCb(p, tp, p.target); }
       continue; }
     m.position.addScaledVector(d.normalize(), mv); m.lookAt(tp);

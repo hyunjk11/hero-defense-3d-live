@@ -80,8 +80,11 @@ function arrowTower(g, head, muzzle, anim, level) {
   if (level >= 2) { box(head, .42, .23, .32, 0, -.08, -.3, 'iron'); cyl(head, .18, .18, .38, 0, -.1, -.3, 'gold').rotation.z = Math.PI / 2; }
   if (level === 5) { box(head, .32, .16, .55, 0, .35, -.2, 'blue'); crystal(head, .12, 1, 0, .49, -.2); }
   const tip = .12 + length / 2 + .15;
-  beam(head, [0, .13, -.25], [0, .13, tip - .07], .045, 'stone');
-  mk(geo('ConeGeometry', [.075, .22, 4]), M.steel, 0, .13, tip, head, .015).rotation.x = Math.PI / 2;
+  // Loaded bolt: its own group so combat can hide it on release and slide a new one in while reloading.
+  const bolt = new THREE.Group(), boltTip = mk(geo('ConeGeometry', [.075, .22, 4]), M.steel, 0, .13, tip, bolt, .015);
+  boltTip.rotation.x = Math.PI / 2; head.add(bolt); anim.bolt = bolt;
+  anim.boltParts = [beam(bolt, [0, .13, -.25], [0, .13, tip - .07], .045, 'wood'), boltTip];
+  for (const r of [0, Math.PI / 2]) { const f = box(bolt, .15, .012, .2, 0, .13, -.17, 'blue'); f.rotation.z = r; anim.boltParts.push(f); }
   muzzle.position.set(0, .13, tip + .11);
   if (level >= 3) {
     cyl(g, .025, .025, .75, -.68, deck + .98, -.62, 'iron', 5);
@@ -189,7 +192,7 @@ export function towerModel(type, level) {
   foundation(g, level, type);
   ({ arrow: arrowTower, cannon: cannonTower, magic: magicTower, guardian: beamTower })[type](g, head, muzzle, anim, level);
   head.name = 'aim-head'; muzzle.name = 'projectile-muzzle'; head.add(muzzle); g.add(head);
-  const excludeMeshes = new Set([anim.crys, anim.gem, ...(anim.rings || [])].filter(Boolean));
+  const excludeMeshes = new Set([anim.crys, anim.gem, ...(anim.rings || []), ...(anim.boltParts || [])].filter(Boolean));
   batchTowerBodies(g, { excludeMeshes, shareGeometry: shareGeo });
   return { g, head, muzzle, anim };
 }

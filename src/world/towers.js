@@ -104,6 +104,7 @@ function updTowers0(dt) {
     if (m.anim.crys) { m.head.position.y = m.anim.baseY + Math.sin(G.t * 2.4 + tw.c) * .15; m.anim.crys.rotation.y += dt * 1.6; m.anim.rings.forEach((r, k) => { r.rotation.z += dt * (1.2 + k * .7) * (k % 2 ? -1 : 1); }); }
     if (m.anim.flag) m.anim.flag.rotation.y = Math.sin(G.t * 5 + tw.c) * .4; if (m.anim.gem) m.anim.gem.rotation.y += dt * 2;
     tw.recoil = Math.max(0, tw.recoil - dt * 4);
+    if (m.anim.bolt) { const k = tw.cd > 0 && S.rate > 0 ? 1 - Math.min(1, tw.cd * S.rate) : 1; m.anim.bolt.visible = k > .5; m.anim.bolt.position.z = k < 1 ? (k - 1) * .7 : 0; }
     if (tw.hp < tw.max) { // 손상 연출: 피격 흔들림, 50% 이하 연기, 25% 이하 불꽃
       if (tw.hitT > 0) { tw.hitT -= dt; m.g.position.x = tileX(tw.c) + Math.sin(G.t * 70) * tw.hitT * .4; } else m.g.position.x = tileX(tw.c);
       tw.fxT -= dt; const k = tw.hp / tw.max; if (k < .5 && tw.fxT <= 0) { tw.fxT = k < .25 ? .08 : .2; emit(P, p.x + rnd(-.5, .5), 2.2, p.z + rnd(-.5, .5), 1, 0x5a5a62, .6, 1.4, 2.5, .3); if (k < .25) emit(P, p.x + rnd(-.4, .4), 1.6, p.z + rnd(-.4, .4), 2, 0xff8a2a, 1.2, .5, 3, .3); } }
@@ -117,8 +118,8 @@ function updTowers0(dt) {
     if (tw.type === 'cannon') { const k = tw.recoil * .25; m.head.position.x = -Math.sin(m.head.rotation.y) * k; m.head.position.z = -Math.cos(m.head.rotation.y) * k; }
     if (tw.cd > 0) continue; tw.cd = 1 / S.rate; tw.shots++; const from = new THREE.Vector3(); m.muzzle.getWorldPosition(from);
     if (tw.type === 'arrow') {
-      if (many) { many.sort((a, b) => a[0] - b[0]); for (const [, e] of many.slice(0, B.targets)) shoot('arrow', from, e, S.dmg, { spd: 36, color: 0x7affc0, tw }); }
-      else shoot('arrow', from, best, S.dmg, B ? { spd: 60, color: 0xff7a9a, tw, ap: true, big: true } : { spd: 34, color: L >= 2 ? 0x9affff : 0xfff0c0, tw });
+      if (many) { many.sort((a, b) => a[0] - b[0]); for (const [, e] of many.slice(0, B.targets)) shoot('arrow', from, e, S.dmg, { spd: 26, color: 0x7affc0, tw }); }
+      else shoot('arrow', from, best, S.dmg, B ? { spd: 44, color: 0xff7a9a, tw, ap: true, big: true } : { spd: 24, color: L >= 2 ? 0x9affff : 0xfff0c0, tw });
       Snd.play('arrow', { pos: from, rate: B && !many ? .8 : 1.15 }); }
     else if (B && B.pierce) { const dir = new THREE.Vector3(best.g.position.x - from.x, 0, best.g.position.z - from.z).normalize(), shell = towerShell('pierce', L, from, scene);
       shell.lookAt(from.clone().add(dir)); shell.rotateX(Math.PI / 2); G.projs.push({ kind: 'pierce', m: shell, dir, left: S.range + 2, spd: 30, dmg: S.dmg, hit: new Set(), tw });

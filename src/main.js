@@ -21,6 +21,7 @@ import { startWarp } from './heroes/hero.js';
 import { updPreview } from './ui/preview.js';
 import { startFlow, updFlow } from './ui/flow.js';
 import { updAdventure } from './world/adventure.js';
+import './render/real-arrow.js';
 import './ui/touch.js';
 import { towerXp, chooseBranch } from './world/growth.js';
 import * as GROW from './data/growth.js';
