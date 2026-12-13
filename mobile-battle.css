@@ -165,9 +165,9 @@ body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
 
 /* 2026-12-13: 카메라는 두 손가락으로 (돌리기·벌리기·위아래 밀기). 버튼은 시점 초기화 하나만 */
 /* 2026-12-13: 회전·확대 버튼 4개는 다시 보인다 (손가락만으로는 힘들다는 의견). 기울기만 두 손가락 */
-.mobileBattle #hud #camTop>:is(#tiltUp,#tiltDown){display:none}
+/* 기울기 버튼 2개도 복구 */
 .mobileBattle #hud #camTop{display:flex;grid-template-columns:none}
-.mobileBattle #hud{--status-space:296px}
+.mobileBattle #hud{--status-space:392px}
 @media(max-width:755px){.mobileBattle #hud{--camera-row:calc(var(--mt) + 49px);--tools-row:calc(var(--mt) + 98px);--status-space:49px}.mobileBattle #hud #camTop{right:var(--mr)}}
 /* 설정 탭: 능력치·일시정지·배속 */
 .mobileBattle #hud #mobileBattleTools>.mbtRow{display:flex;gap:6px}
@@ -214,3 +214,5 @@ body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
 /* 2026-12-13: 타워 정보 창 — 예전엔 높이 140px 에 창이 터치를 안 받아 스크롤 불가 → 스킬 버튼 왼쪽에 화면 높이만큼, 손가락으로 밀어서 스크롤 */
 .mobileBattle #hud #tinfo{top:auto;bottom:calc(var(--mb) + 4px);right:calc(var(--mr) + 208px);left:auto;width:min(230px,46vw);max-height:calc(100dvh - var(--tools-row) - var(--mb) - 8px);overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;z-index:12}
 .mobileBattle #hud #tinfo button{min-height:46px;touch-action:pan-y}
+/* 2026-12-13: 자동 진행 표시줄은 화면 한가운데 대신 아래쪽(조이스틱과 영웅 칸 사이)에 */
+.mobileBattle #hud>#repeatControl{left:calc(var(--ml) + var(--stick) + 14px);right:auto;top:auto;bottom:calc(var(--mb) + 4px);transform:none;gap:6px;padding:3px 4px 3px 9px;font-size:12px}

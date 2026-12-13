@@ -157,9 +157,9 @@ function mountBattleTools($,close,reset){
   home.onclick=()=>{cam.r=G.dungeon?50:58;cam.phi=G.dungeon?.95:.9;cam.theta=G.dungeon?0:.22;};
   home.addEventListener('keydown',e=>{if(e.key===' ')e.stopPropagation();});
   cameraBar.append(home);
-  // 능력치·일시정지·배속은 설정 탭으로 (오른쪽 아래는 스킬만 남긴다)
+  // 능력치·일시정지는 설정 탭으로. 배속은 자주 눌러서 밖(수리 버튼 옆)에 둔다
   const row=document.createElement('div');row.className='mbtRow';
-  for(const id of ['statBtn','pauseBtn','speedBtn']){const b=$(id);if(b)row.append(b);}
+  for(const id of ['statBtn','pauseBtn']){const b=$(id);if(b)row.append(b);}
   row.addEventListener('click',e=>{if(e.target?.closest?.('#statBtn'))show(false);});
   shelf.append(row);
   for(const el of [$('sndBtn'),$('sndPanel'),$('ups'),$('wavePrev'),document.querySelector('#build [data-tool="barricade"]'),$('retreat')])if(el)shelf.append(el);
