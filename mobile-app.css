@@ -169,3 +169,13 @@ body.mobileApp{
 .mobileApp .dgCard.pick{padding-top:26px}
 .mobileApp .dgCard .dgAdv{font-size:13px}
 .mobileApp #statPanel .awCard{padding-inline-end:0}
+/* 2026-12-13: 어플 — 보스 체력바는 왼쪽 위에 작게, 모험 도감 버튼은 그 위 줄에 작은 알약으로 */
+.mobileApp #advChip{left:var(--mobile-left,8px);top:calc(42px + env(safe-area-inset-top));bottom:auto;min-width:0;min-height:0;height:24px;padding:0 9px;font-size:11px;line-height:22px;border-radius:999px;opacity:.9}
+body.mobileApp:not(.practiceSandbox) #bossHud{left:var(--mobile-left,8px);top:calc(70px + env(safe-area-inset-top));transform:none;width:190px;max-width:42vw;text-align:left}
+body.mobileApp:not(.practiceSandbox) #bossName{font-size:11px;line-height:14px;letter-spacing:.3px;margin-bottom:2px}
+body.mobileApp:not(.practiceSandbox) #bossHud .bar.boss{height:9px;border-width:1px;border-radius:6px}
+body.mobileApp:not(.practiceSandbox) #bossDebuffs{justify-content:flex-start;gap:2px;margin-top:3px;max-height:38px}
+body.mobileApp:not(.practiceSandbox) .bossDebuff{font-size:10px;padding:0 4px}
+body.mobileApp:not(.practiceSandbox),body.mobileApp:not(.practiceSandbox):has(#bossHud:not(.hidden)){--boss-space:0px}
+body.mobileApp:not(.practiceSandbox) #bossHud.bossJolt{animation:bossJoltLeft .45s ease-out}
+@keyframes bossJoltLeft{0%{transform:translate(0,0);filter:brightness(2.2)}20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-2px,1px)}100%{transform:translate(0,0);filter:none}}
