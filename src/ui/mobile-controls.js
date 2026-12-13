@@ -149,6 +149,10 @@ function mountBattleTools($,close,reset){
     button.addEventListener('keydown',e=>{if(e.key===' ')e.stopPropagation();});
     cameraBar.append(button);
   }
+  // 2026-12-13: 위쪽은 골드·웨이브·코어만. 웨이브 칸을 누르면 단계·적 수가 펼쳐진다 (보이는 건 mobile-battle.css 의 #top.more)
+  const wavePill=$('wave')?.parentElement;
+  if(wavePill){wavePill.id='wavePill';wavePill.setAttribute('role','button');wavePill.setAttribute('aria-label','전투 정보 펼치기');
+    wavePill.addEventListener('click',()=>{const on=wavePill.parentElement.classList.toggle('more');wavePill.setAttribute('aria-expanded',String(on));});}
   const home=document.createElement('button');home.type='button';home.id='camReset';home.textContent='⌖';home.setAttribute('aria-label','시점 초기화');
   home.onclick=()=>{cam.r=G.dungeon?50:58;cam.phi=G.dungeon?.95:.9;cam.theta=G.dungeon?0:.22;};
   home.addEventListener('keydown',e=>{if(e.key===' ')e.stopPropagation();});

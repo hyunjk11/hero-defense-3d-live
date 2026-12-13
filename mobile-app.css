@@ -138,3 +138,19 @@ body.mobileApp{
   background:#1b1630;border-bottom:1px solid #c9a24a44
 }
 .mobileApp #scr_town .ui-panel>.ui-x,.mobileApp #dgPanel .ui-x{z-index:3;top:-5px}
+
+/* 2026-12-13: 마을 버튼에 이름 표시, 덜 쓰는 4개는 더보기 위로 펼침 */
+.mobileApp #scr_town .twRail{overflow:visible;gap:5px}
+.mobileApp #scr_town .twRail .railBtn{flex-direction:column;gap:2px;width:54px;min-width:54px;min-height:50px;padding:3px 0 2px;font-size:19px;line-height:1}
+.mobileApp #scr_town .twRail .railBtn>span{display:block;font-size:10.5px;line-height:1.1;letter-spacing:-.4px;white-space:nowrap;color:#e9dfc4}
+.mobileApp #scr_town .twRail .railBtn>small{position:absolute;right:2px;top:1px;font-size:9px;line-height:1;padding:1px 2px;background:#120f1cd9;border-radius:4px}
+.mobileApp #scr_town .twRail #twMore .moreDots{font-style:normal;font-size:19px;line-height:1}
+.mobileApp #scr_town .twRail :is([data-go="lab"],[data-go="shop"],[data-go="bless"],#twAdvBook){position:absolute;bottom:calc(100% + 6px);z-index:5}
+.mobileApp #scr_town .twRail:not(.railMore) :is([data-go="lab"],[data-go="shop"],[data-go="bless"],#twAdvBook){display:none}
+.mobileApp #scr_town .twRail [data-go="lab"]{right:179px}
+.mobileApp #scr_town .twRail [data-go="shop"]{right:120px}
+.mobileApp #scr_town .twRail [data-go="bless"]{right:61px}
+.mobileApp #scr_town .twRail #twAdvBook{right:2px}
+.mobileApp #scr_town .twRail.railMore #twMore{border-color:#ffd97a;background:linear-gradient(#6b5320,#3d2f12)}
+.mobileApp #scr_town .twRail:has(:is([data-go="lab"],[data-go="shop"],[data-go="bless"]).hasNew):not(.railMore) #twMore::after{content:'';position:absolute;top:4px;right:5px;width:9px;height:9px;border-radius:50%;background:#ff5a5a;box-shadow:0 0 6px #ff5a5a;pointer-events:none}
+.mobileApp #scr_town .twLeft{bottom:calc(var(--mobile-bottom) + 61px)}

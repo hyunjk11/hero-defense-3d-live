@@ -47,6 +47,7 @@ import { separate, updEnemies, updLod, groundY } from './monsters/ai.js';
 import { Q } from './render/quality.js';
 import './ui/gfx.js';
 import './ui/speed.js';
+import './ui/mobile-town.js'; // 어플 마을 버튼 줄의 '더보기'
 import { startTouchControls } from './ui/mobile-controls.js';
 import { mobileApp, pauseOnHide } from './ui/mobile-mode.js';
 import { updAutoWave } from './ui/autowave.js'; // Q-13 다음 웨이브 자동 시작 (설정, 기본 off)

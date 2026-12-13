@@ -199,3 +199,14 @@ body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
 .mobileBattle #hud #mobileBattleTools>#sndBtn.muted{opacity:1;text-decoration:none}
 .mobileBattle #hud #mobileBattleTools>#sndBtn.muted>:first-child{opacity:.45}
 .mobileBattle #hud #mobileBattleTools>#sndBtn.muted::after{content:'소리 · 그래픽 설정 (소리 꺼짐)'}
+
+/* 2026-12-13: 위쪽 정보는 골드·웨이브·코어만, 웨이브 칸을 누르면 단계·적 수가 펼쳐진다 */
+.mobileBattle #hud #top:not(.more)>:is(#phase,#enemyCnt){display:none}
+.mobileBattle #hud #top{flex-wrap:nowrap;gap:4px}
+.mobileBattle #hud #top.more{flex-wrap:wrap}
+.mobileBattle #hud #top .pill{font-size:12px;min-height:30px;padding:4px 8px;box-sizing:border-box}
+.mobileBattle #hud #top .pill b{font-size:15px}
+.mobileBattle #hud #top #wavePill{pointer-events:auto;cursor:pointer;touch-action:manipulation;position:relative}
+.mobileBattle #hud #top #wavePill::after{content:'▾';margin-left:3px;font-size:12px;color:#e2c77c}
+.mobileBattle #hud #top.more #wavePill::after{content:'▴'}
+.mobileBattle #hud #top #wavePill::before{content:'';position:absolute;inset:-8px -4px}
