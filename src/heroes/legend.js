@@ -246,6 +246,7 @@ function quake(s, at) {
   const chop = !!(hero.ch.strike?.['1H_Melee_Attack_Chop'] && hero.ch.strikeAt?.('1H_Melee_Attack_Chop', .6));
   Snd.whoosh(h, .6, 200, 1400, .5); Snd.play('stomp', { pos: h, rate: 1.3 }); emit(P, h.x, .3, h.z, 30, 0xc8b090, 4, .5, -4, 1.5);
   hero.leap = { t: 0, dur: .6, from, to, s, chop: chop ? 1 : 0 };
+  quakeCharge(from, 5.5 * (s.radius || 1), .6);
 }
 // hero.js updHero에서 hero.leap이 있을 때만 호출
 export function updLeap(dt) { return asSkill(updLeap0, dt); }
@@ -262,11 +263,49 @@ function smash(c, s) {
   for (let i = 0; i < 3; i++) later(i * .1, () => ringFx(c, R + 1.5 - i, [0xffa04a, 0xffd0a0, 0xff6a2a][i], .55));
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), ADD(0xffb06a)); dome.position.set(c.x, .1, c.z); dome.material.opacity = .5; scene.add(dome);
   let dt0 = 0; FX.push(dt => { dt0 += dt; dome.scale.set(1 + dt0 * 16, 1 + dt0 * 6, 1 + dt0 * 16); dome.material.opacity = .5 * (1 - dt0 / .4); if (dt0 < .4) return true; scene.remove(dome); disposeOwned(dome); return false; });
-  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28 + Math.random() * .3, len = 2.5 + Math.random() * 3, m = new THREE.Mesh(new THREE.PlaneGeometry(.22, len), new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: .95, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
-    m.rotation.set(-Math.PI / 2, 0, -a); m.position.set(c.x + Math.sin(a) * len / 2, groundY(c.x, c.z) + .24, c.z + Math.cos(a) * len / 2); fade(m, 1.6);
-    const m2 = new THREE.Mesh(new THREE.PlaneGeometry(.55, len * .9), new THREE.MeshBasicMaterial({ color: 0x1a1008, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide })); m2.rotation.copy(m.rotation); m2.position.copy(m.position).setY(m.position.y - .01); fade(m2, 1.8); }
+  quakeBurst(c, R);
   emit(PB, c.x, .4, c.z, 30, 0xc8a070, 9, 1, -6, 3); emit(P, c.x, .4, c.z, 140, 0xffb06a, 13, .8, -12, 3); debris(c.x, .3, c.z, 30, [0x7a6a5a, 0x5a4a3a, 0xa08a6a], 9);
   Snd.play('boom', { pos: c, force: true }); Snd.play('breakRock', { pos: c, force: true }); Snd.play('stomp', { pos: c, rate: .7, force: true }); Snd.play('meteor', { pos: c, vol: .5, rate: 1.4 });
+}
+// 내려찍은 자리에서 균열 → 충격파 → 바위 가시가 바깥으로 차례로 퍼져 나간다 (2026-12-13)
+function quakeBurst(c, R) {
+  const y = groundY(c.x, c.z), g = new THREE.Group(); g.position.set(c.x, y, c.z); scene.add(g);
+  const lite = !!mobileApp, N = lite ? 10 : 16, cracks = [], spikes = [], rings = [];
+  const glowM = new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 1, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  const darkM = new THREE.MeshBasicMaterial({ color: 0x140a04, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide });
+  const bar = (len, w, m, yy) => { const geo = new THREE.PlaneGeometry(w, len); geo.translate(0, len / 2, 0); const p = new THREE.Mesh(geo, m); p.rotation.x = -Math.PI / 2; p.position.y = yy; return p; };
+  for (let i = 0; i < N; i++) {
+    const a = i / N * 6.283 + (Math.random() - .5) * .28, len = R * (.8 + Math.random() * .65), pv = new THREE.Group(); pv.rotation.y = a; pv.scale.z = .02;
+    pv.add(bar(len, .62, darkM, .22), bar(len, .24, glowM, .25));
+    for (const side of i % 2 ? [1] : [-1, 1]) { const br = new THREE.Group(), bl = len * (.3 + Math.random() * .25); br.position.z = -len * (.45 + Math.random() * .2); br.rotation.y = side * (.45 + Math.random() * .35); br.add(bar(bl, .4, darkM, .22), bar(bl, .15, glowM, .25)); pv.add(br); }
+    g.add(pv); cracks.push({ pv, d: Math.random() * .06 });
+  }
+  // 바닥을 훑고 나가는 충격파 띠 + 번쩍이는 원판
+  for (const [d, w, col] of [[0, .16, 0xfff0c8], [.07, .3, 0xff9a3a], [.16, .1, 0xffd0a0]]) { const m = new THREE.Mesh(new THREE.RingGeometry(1 - w, 1, 64), ADD(col)); m.rotation.x = -Math.PI / 2; m.position.y = .3; m.scale.setScalar(.01); g.add(m); rings.push({ m, d }); }
+  const flash = new THREE.Mesh(new THREE.CircleGeometry(1, 48), ADD(0xffb060)); flash.rotation.x = -Math.PI / 2; flash.position.y = .27; flash.material.opacity = .55; g.add(flash);
+  // 바위 가시: 안쪽 고리부터 바깥 고리까지 차례로 솟았다가 가라앉는다
+  const rockG = new THREE.ConeGeometry(.8, 1.7, 5), rockM = [0xb09a78, 0x94806a, 0xc8b08a].map(col => new THREE.MeshLambertMaterial({ color: col, flatShading: true, emissive: 0x3a2412 }));
+  [[.36, lite ? 4 : 6], [.66, lite ? 6 : 9], [.97, lite ? 8 : 12]].forEach(([rr, n], ri) => { const off = Math.random() * 6.283;
+    for (let i = 0; i < n; i++) { const a = off + i / n * 6.283 + (Math.random() - .5) * .25, r = R * rr * (.92 + Math.random() * .16), tilt = new THREE.Group(), m = new THREE.Mesh(rockG, rockM[(i + ri) % 3]), h = (.75 + Math.random() * .5) * (1 + ri * .15);
+      tilt.position.set(Math.sin(a) * r, 0, Math.cos(a) * r); tilt.rotation.y = a; tilt.rotation.x = .3 + Math.random() * .3; m.position.y = .85; m.scale.set(.75 + Math.random() * .5, 1, .75 + Math.random() * .5); tilt.scale.set(1, .001, 1); tilt.add(m); g.add(tilt);
+      spikes.push({ tilt, h, d: .04 + ri * .09 + Math.random() * .03, x: c.x + Math.sin(a) * r, z: c.z + Math.cos(a) * r, up: false }); } });
+  for (let k = 0; k < 3; k++) later(k * .09, () => { const r = R * (.36 + k * .31), n = lite ? 6 : 10; for (let i = 0; i < n; i++) { const a = i / n * 6.283; emit(PB, c.x + Math.sin(a) * r, y + .3, c.z + Math.cos(a) * r, 3, 0xc8a070, 5, .7, -5, 1.2); } G.shake = Math.max(G.shake, .7 - k * .15); });
+  const ease = k => 1 - (1 - k) * (1 - k) * (1 - k); let t = 0;
+  FX.push(dt => { t += dt;
+    for (const q of cracks) q.pv.scale.z = Math.max(.02, ease(Math.min(1, Math.max(0, t - q.d) / .3)));
+    for (const q of rings) { const k = Math.min(1, Math.max(0, t - q.d) / .42); q.m.scale.setScalar(Math.max(.01, ease(k) * R * 1.25)); q.m.material.opacity = .95 * (1 - k * k); }
+    const fk = Math.min(1, t / .3); flash.scale.setScalar(.3 + ease(fk) * R * 1.05); flash.material.opacity = .55 * (1 - fk);
+    for (const q of spikes) { const u = t - q.d; if (u <= 0) continue; if (!q.up) { q.up = true; emit(P, q.x, y + .4, q.z, 5, 0xffb06a, 5, .4, -8, .8); }
+      const k = u < .1 ? u / .1 * 1.18 : u < .18 ? 1.18 - (u - .1) / .08 * .18 : u < .8 ? 1 : Math.max(0, 1 - (u - .8) / .4); q.tilt.scale.y = Math.max(.001, k * q.h); }
+    glowM.opacity = t < .5 ? 1 : Math.max(0, 1 - (t - .5) / 1.1); darkM.opacity = t < 1.5 ? .85 : Math.max(0, .85 * (1 - (t - 1.5) / .7));
+    if (t < 2.2) return true; scene.remove(g); disposeOwned(g); return false; });
+}
+// 내려찍기 전 0.6초: 범위 고리가 발밑으로 빨려 들어오며 힘을 모은다
+function quakeCharge(c, R, dur) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(.93, 1, 64), ADD(0xffa04a)); m.rotation.x = -Math.PI / 2; m.position.set(c.x, groundY(c.x, c.z) + .26, c.z); m.material.opacity = 0; scene.add(m); let t = 0;
+  FX.push(dt => { t += dt; const k = Math.min(1, t / dur); m.scale.setScalar(Math.max(.4, R * (1 - k * k * .92))); m.material.opacity = .25 + k * .7;
+    if (k > .15) { const a = Math.random() * 6.283, r = R * (1 - k) * .9 + .6; emit(P, c.x + Math.sin(a) * r, m.position.y + .1, c.z + Math.cos(a) * r, 2, 0xffc07a, 2, .35, 6, .4); }
+    if (k < 1 && hero && hero.leap) return true; scene.remove(m); disposeOwned(m); return false; });
 }
 // 매 프레임: 쿨다운 + 이펙트 (전설 스킬이 없고 이펙트도 없으면 즉시 반환)
 export function updLegend(dt) {
