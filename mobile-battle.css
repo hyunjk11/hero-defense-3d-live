@@ -129,7 +129,7 @@
 
 /* 2026-12-13: 이동패드를 키우고, 모험 칩·보상 카드가 패드와 겹치지 않게 */
 body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
-.mobileBattle #advChip{left:calc(max(8px,env(safe-area-inset-left)) + 56px);bottom:calc(max(6px,env(safe-area-inset-bottom)) + var(--stick) + 8px);min-height:44px}
+.mobileBattle #advChip{left:max(8px,env(safe-area-inset-left));top:calc(42px + env(safe-area-inset-top));bottom:auto;min-width:0;min-height:0;height:24px;padding:0 9px;font-size:11px;line-height:22px;border-radius:999px;opacity:.9}
 .mobileBattle #advCards{top:50%;bottom:auto;transform:translate(-50%,-50%);gap:5px}
 .mobileBattle .advPick{width:min(170px,28vw);min-height:118px;padding:8px 6px}
 .mobileBattle .advPick i{font-size:26px}
