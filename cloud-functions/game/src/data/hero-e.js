@@ -3,7 +3,7 @@ export const E_LEVEL = 10;
 export const HERO_E = {
   pierce: { key: 'pierce', h: 'archer', type: 'active', n: '관통샷', cd: 8, mul: 3, d: '[E] 황금 화살을 충전해 일직선 위의 모든 적을 꿰뚫음 (300% 피해) · 기본 재사용 8초' },
   meteorstorm: { key: 'meteorstorm', h: 'mage', type: 'active', n: '메테오 스톰', cd: 12, mul: 4, d: '[E] 목표 지역에 운석 6개를 쏟아부음 (일반 5개 각 400%·마지막 600% 피해) · 기본 재사용 12초' },
-  quake: { key: 'quake', h: 'warrior', type: 'active', n: '천지파열무', cd: 14, mul: 4, d: '[E] 도약해 땅을 내리쳐 충격파 — 주변 적 400% 피해 + 0.8초 공중에 띄움(기절) · 기본 재사용 14초' },
+  quake: { key: 'quake', h: 'warrior', type: 'active', n: '천지파열무', cd: 14, mul: 4, d: '[E] 제자리에서 땅을 쿵 내리쳐 충격파 — 주변 적 400% 피해 + 0.8초 공중에 띄움(기절) · 기본 재사용 14초' },
   rosebarrage: { key: 'rosebarrage', h: 'gunner', type: 'active', n: '장미 탄막', cd: 11, mul: 1.5, d: '[E] 목표 방향 부채꼴로 장미 탄환 3연속 일제 사격(각 150% 피해·3명 관통) → 끝에서 장미 폭발 (300% 피해) · 기본 재사용 11초' },
   tigerdash: { key: 'tigerdash', h: 'fighter', type: 'active', n: '맹호 돌진', cd: 10, mul: 3, d: '[E] 목표 방향으로 질풍처럼 돌진하며 지나가는 모든 적에게 300% 피해 + 밀쳐내기 · 기본 재사용 10초' },
 };

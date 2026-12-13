@@ -3,6 +3,7 @@
 // 난수는 따로 쓰는 흐름(Math.random 씨앗) → 게임 난수열(rand)·테스트 기준값을 건드리지 않는다.
 // 테스트(?test)·클래식·연습장·던전·첨탑·인페르노에서는 꺼짐. G.advForce = true 면 테스트에서도 켬.
 import { codexExtra } from '../ui/codex-extra.js';
+import { book, bump } from '../account/adventure-book.js';
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { $, mulberry32, esc } from '../core/util.js';
@@ -22,15 +23,7 @@ import { ringFx, emit, P, PB, dmgText, popCoins } from '../render/vfx.js';
 import { banner } from '../ui/hud.js';
 import { Snd } from '../audio/audio.js';
 
-// ---------- 도감 (이 기기에 저장) ----------
-const KEY = 'hd3d_live_adventure';
-const book = (() => {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) || '{}') || {};
-  } catch {
-    return {};
-  }
-})();
+// ---------- 도감 (이 기기 + 계정 저장: account/adventure-book.js) ----------
 const CAT = { event: '돌발 사건', object: '맵 물체', gimmick: '장별 장치', card: '카드', visitor: '깜짝 손님' };
 const ENTRIES = []; // [id, 분류, 아이콘, 이름, 설명]
 const entry = (id, cat, icon, name, desc) => {
@@ -38,11 +31,7 @@ const entry = (id, cat, icon, name, desc) => {
   return id;
 };
 function seen(id) {
-  const first = !book[id];
-  book[id] = (book[id] || 0) + 1;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(book));
-  } catch {}
+  const first = bump(id);
   if (first) {
     const e = ENTRIES.find(x => x.id === id);
     if (e) banner(`📖 도감 등록: ${e.name}`, '#ffe9a8', 1500);

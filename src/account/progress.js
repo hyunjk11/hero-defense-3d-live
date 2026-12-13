@@ -34,6 +34,7 @@ export function clean(d) {
   for (const h of HEROES) { const l = obj(obj(d.heroLv)[h]), mx = AD.permMax(e, h); e.heroLv[h] = { hp: int(l.hp, 0, mx), atk: int(l.atk, 0, mx) }; }
   for (const k of STATS) e.stats[k] = int(obj(d.stats)[k]);
   const a = obj(obj(d.settings).audio); if (Object.keys(a).length) e.settings.audio = { bgm: Math.max(0, Math.min(1, num(a.bgm, .6))), sfx: Math.max(0, Math.min(1, num(a.sfx, .8))), bgmOn: a.bgmOn !== false, sfxOn: a.sfxOn !== false };
+  const adventure = cleanAdventure(obj(d.settings).adventure); if (Object.keys(adventure).length) e.settings.adventure = adventure;
   e.nick = typeof d.nick === 'string' ? d.nick.trim().slice(0, 12) : ''; E.cleanEquip(d, e, HEROES); cleanStages(d, e); e.research = GR.cleanResearch(d.research); e.mailLog = cleanMailLog(d.mailLog); SX.cleanSteel(d, e); return e;
 }
 // Legacy offline import helper only. NEVER use for cloud synchronization: consumables can resurrect.
@@ -141,3 +142,5 @@ export function mergeHq(a, b) { a = cleanHq(a); b = cleanHq(b); const o = {}; fo
 export function buyAdv(save, hero, b, owned = true) { const s = clean(save); if (AD.advBlock(s, hero, b, owned)) return [s, false];
   const cur = s.adv[hero]; if (cur) { s.souls -= AD.ADV_SWITCH.souls; s.adv[hero] = { b, n: cur.n + 1 }; return [s, true]; }
   s.souls -= AD.ADV_COST.souls; s.mat.crystal -= AD.ADV_COST.crystal; s.mat.essence -= AD.ADV_COST.essence; if (!s.mat.essence) delete s.mat.essence; s.adv[hero] = { b, n: 1 }; return [s, true]; }
+// 모험 도감 기록 { 항목 id: 만난 횟수 } — 계정 설정에 실려 기기 사이에 이어진다 (재화가 아니라 기록)
+export function cleanAdventure(v) { const o = {}; for (const k of Object.keys(obj(v)).sort().slice(0, 120)) { const n = int(v[k], 0, 999999); if (/^[a-z][a-z0-9_]{0,23}$/.test(k) && n > 0) o[k] = n; } return o; }

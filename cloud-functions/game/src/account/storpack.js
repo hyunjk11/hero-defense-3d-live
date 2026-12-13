@@ -5,12 +5,38 @@
 export function packItem(it) {
   if (!it || typeof it !== 'object') return null;
   if (it.uq || it.id?.startsWith('u_')) return null;
-  const a = [it.id, it.s, it.g, it.e || 0, it.m && it.m[0], it.m && it.m[1], it.sub || [], it.n, it.h || 0, it.c || 0, it.u || 0]; if (it.set) a.push(it.set); return JSON.stringify(a);
+  const a = [
+    it.id,
+    it.s,
+    it.g,
+    it.e || 0,
+    it.m && it.m[0],
+    it.m && it.m[1],
+    it.sub || [],
+    it.n,
+    it.h || 0,
+    it.c || 0,
+    it.u || 0,
+  ];
+  if (it.set) a.push(it.set);
+  return JSON.stringify(a);
 }
 export function unpackItem(x) {
-  if (x && typeof x === 'object') return x; if (typeof x !== 'string' || x.length > 400) return null;
-  let a; try { a = JSON.parse(x); } catch (e) { return null; } if (!Array.isArray(a)) return null;
+  if (x && typeof x === 'object') return x;
+  if (typeof x !== 'string' || x.length > 400) return null;
+  let a;
+  try {
+    a = JSON.parse(x);
+  } catch (e) {
+    return null;
+  }
+  if (!Array.isArray(a)) return null;
   if (a.length === 3) return null;
-  if (a.length !== 11 && a.length !== 12) return null; const it = { id: a[0], s: a[1], g: a[2], e: a[3], m: [a[4], a[5]], sub: a[6], n: a[7] };
-  if (a[8]) it.h = a[8]; if (a[9]) it.c = a[9]; if (a[10]) it.u = a[10]; if (a[11]) it.set = a[11]; return it;
+  if (a.length !== 11 && a.length !== 12) return null;
+  const it = { id: a[0], s: a[1], g: a[2], e: a[3], m: [a[4], a[5]], sub: a[6], n: a[7] };
+  if (a[8]) it.h = a[8];
+  if (a[9]) it.c = a[9];
+  if (a[10]) it.u = a[10];
+  if (a[11]) it.set = a[11];
+  return it;
 }

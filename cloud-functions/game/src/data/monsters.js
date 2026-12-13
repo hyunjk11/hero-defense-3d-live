@@ -1,3 +1,4 @@
+import { REACTIVE_ENEMIES, REACTIVE_POOL } from './chapters/reactive.js';
 import { ABYSS_ENEMIES, CITADEL_ENEMIES, ABYSS_ROSTER, CITADEL_ROSTER } from './chapters/endgame.js';
 import { MACHINE_ENEMIES, MACHINE_ROSTER } from './chapters/machine.js';
 import { STORM_ENEMIES, STORM_ROSTER } from './chapters/storm.js';
@@ -87,7 +88,7 @@ const VARIANTS = {
 };
 for (const [k, [b, o]] of Object.entries({ ...VARIANTS, ...CAMPAIGN_VARIANTS })) ETYPES[k] = { ...ETYPES[b], ...o, base: b };
 
-Object.assign(ETYPES, SWAMP_ENEMIES, DESERT_ENEMIES, STORM_ENEMIES, MACHINE_ENEMIES, ABYSS_ENEMIES, CITADEL_ENEMIES);
+Object.assign(ETYPES, REACTIVE_ENEMIES, SWAMP_ENEMIES, DESERT_ENEMIES, STORM_ENEMIES, MACHINE_ENEMIES, ABYSS_ENEMIES, CITADEL_ENEMIES);
 
 // ---- 챕터별 몬스터 구성 (데이터) ----
 // pool: [종류, 가중치, 등장 레벨]. 레벨 = 웨이브 + 스테이지 순서×2 (뒤 스테이지일수록 첫 웨이브부터 다양). pack 몬스터는 한 번 뽑히면 pack 마리 연속 출현.
@@ -105,6 +106,7 @@ const ROSTERS = {
   3: { n: '화산', ready: true, boss: 'boss_fire', pool: [['ember_slime', 1.3, 1], ['imp', 1, 1], ['grunt', .8, 1], ['firebomber', 1.2, 2], ['lavahound', 1.2, 2], ['siege', .8, 3], ['magmagolem', .8, 4], ['bat', .5, 5]] },
   4: { n: '폐허', ready: true, boss: 'boss_ruins', pool: [['grunt', 1.1, 1], ['shield', 1, 1], ['gargoyle', .9, 2], ['digger', .8, 3], ['wraith', .8, 3], ['ruinroot', .6, 4], ['siege', .7, 5]] },
 };
+for (const [ch, extra] of Object.entries(REACTIVE_POOL)) ROSTERS[ch].pool.push(...extra); // 5~10장 반응형 몬스터 (data/chapters/reactive.js)
 // 도전 모드: 웨이브가 오를수록 챕터 구성이 섞임 (ch, 시작 웨이브, 레벨 보정)
 const ENDLESS_MIX = [[1, 1, 0], [2, 6, -5], [3, 12, -10], [4, 20, -17]]; // 화산은 12웨이브부터, 폐허는 20웨이브부터
 const rosterShare = n => Math.min(.55, .2 + .035 * n);

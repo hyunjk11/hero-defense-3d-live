@@ -47,6 +47,8 @@ async function saveProgress(store,user,op,options){
   // Clients which only know gold/beam omit the castle key even when the container is present.
   if(before.endgameResearch?.castle&&!Object.hasOwn(v.data.endgameResearch||{},'castle'))
    after.endgameResearch={...after.endgameResearch,castle:before.endgameResearch.castle};
+  // Adventure codex counts only grow: a device with an older copy never erases another device's entries.
+  {const book={...before.settings.adventure};for(const [k,n] of Object.entries(after.settings.adventure||{}))book[k]=Math.max(book[k]||0,n);const merged=P.cleanAdventure(book);if(Object.keys(merged).length)after.settings.adventure=merged;}
   const wanted=stable(economicState(after));
   // Growth cache is never an authority supplied by the caller.
   if(before.growth)after.growth=before.growth;else delete after.growth;
