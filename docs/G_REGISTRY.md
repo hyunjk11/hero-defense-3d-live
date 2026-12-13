@@ -189,6 +189,7 @@
 | `routeVis` | render/route.js | 2 |  |
 | `runBossKills` | dungeon/run.js · monsters/enemy.js · ui/flow.js | 4 | 계측/카운터 (테스트·통계용) |
 | `runDrops` | dungeon/run.js · monsters/enemy.js · ui/flow.js | 5 |  |
+| `runVisitors` | ui/flow.js · world/adventure.js | 2 | 이번 판에 잡은 깜짝 손님 수 (정산 때 장비 상자) |
 | `runSaved` | ui/result.js | 0 |  |
 | `runStart` | dungeon/run.js · ui/flow.js | 2 |  |
 | `scene` | main.js | 34 | main.js 가 노출하는 값/함수 |

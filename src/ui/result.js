@@ -132,7 +132,7 @@ async function directReturn(reason){
  const job=(async()=>{
   try{
    if(!run)throw new Error('출정 기록을 확인하지 못했습니다.');
-   const r=await runDirectNormal({challenge:!stage,args:{p_token:run.token,p_wave:wave,p_kills:kills,p_stars:stars,p_drops:Acc.A.sb?.serverEconomy?[]:G.runDrops||[],...(!stage||Acc.A.sb?.serverEconomy?{p_bossKills:G.runBossKills||[]}: {})},checkpoint:{run,completed:G.completedWaves||0,win:clear,stars}});
+   const r=await runDirectNormal({challenge:!stage,args:{p_token:run.token,p_wave:wave,p_kills:kills,p_stars:stars,p_drops:Acc.A.sb?.serverEconomy?[]:G.runDrops||[],...(!stage||Acc.A.sb?.serverEconomy?{p_bossKills:G.runBossKills||[]}: {}),...(Acc.A.sb?.serverEconomy&&G.runVisitors>0&&!stage?.hard?{p_visitors:G.runVisitors}:{})},checkpoint:{run,completed:G.completedWaves||0,win:clear,stars}});
    if(!current())return;if(!r?.ok)throw new Error('보상 저장을 확인하지 못했습니다.');
    G.runSaved=true;G.xpPendingWrite=Promise.resolve(true);
    sessionStorage.setItem('hd3d_live_lastRun',JSON.stringify({reason,resultShown:clear,wave,kills,got:r.souls,best:!!r.best,loot:r.loot,stage:stage?.id,stars,first:r.first,unlocked:r.unlocked}));

@@ -4,6 +4,8 @@
 // 테스트(?test)·클래식·연습장·던전·첨탑·인페르노에서는 꺼짐. G.advForce = true 면 테스트에서도 켬.
 import { codexExtra } from '../ui/codex-extra.js';
 import { book, bump } from '../account/adventure-book.js';
+import * as Acc from '../account/account.js';
+import { randomItem, chestOdds } from '../account/equip.js';
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { $, mulberry32, esc } from '../core/util.js';
@@ -940,7 +942,7 @@ const VISITORS = ['treant', 'yeti', 'frostgolem', 'magmagolem', 'gargoyle', 'gol
   t => ETYPES[t] && !ETYPES[t].boss,
 );
 for (const t of VISITORS)
-  entry('v_' + t, 'visitor', '👹', '거대 ' + (ETYPES[t].n || t), '예고 없이 나타나는 덩치. 잡으면 골드');
+  entry('v_' + t, 'visitor', '👹', '거대 ' + (ETYPES[t].n || t), '예고 없이 나타나는 덩치. 잡으면 장비 상자를 하나 더 받아요');
 function special(type, hpMul, goldV, scale, tag) {
   const e = spawnEnemy(type, G.hpMul * hpMul);
   if (!e) return null;
@@ -949,6 +951,15 @@ function special(type, hpMul, goldV, scale, tag) {
   e.advTag = tag;
   A.track.push(e);
   return e;
+}
+// 깜짝 손님 보상 = 장비 상자 1개 (골드 대신). 로그인: 처치 수를 정산 때 서버에 알리고 서버가 뽑는다 · 게스트: 바로 뽑아 판 보상에 넣는다
+function visitorLoot() {
+  if (!G.perm || !G.hero || G.stage?.hard) return;
+  if (Acc.A.user) {
+    if (!Acc.A.sb?.serverEconomy) return;
+    G.runVisitors = (G.runVisitors || 0) + 1;
+  } else (G.runDrops ||= []).push(randomItem(G.hero.cls, chestOdds(Math.floor(G.wave / 5) + 1), Math.random, undefined, G.dropCh));
+  banner('🎁 장비 상자 획득! 마을에서 열어 보세요', '#ffe9a8', 2200);
 }
 function updSpecials() {
   if (A.goblin === 'due' && G.phase === 'wave' && G.t - A.waveT > 5 && ETYPES.goblin) {
@@ -960,7 +971,7 @@ function updSpecials() {
   }
   if (A.visitWave === G.wave && !A.visitor && G.phase === 'wave' && G.t - A.waveT > 8 && VISITORS.length) {
     const type = pick(VISITORS);
-    A.visitor = special(type, 6, (60 + G.wave * 8) * lootMul(), 1.5, 'v_' + type) || 'none';
+    A.visitor = special(type, 6, (20 + G.wave * 3) * lootMul(), 1.5, 'v_' + type) || 'none';
     if (A.visitor !== 'none') {
       banner(`👹 깜짝 손님: 거대 ${ETYPES[type].n || type}!`, '#ff8a6a', 2400);
       Snd.roar?.();
@@ -983,7 +994,10 @@ function updSpecials() {
       }
     }
     if (e.dead || e.hp <= 0 || !G.enemies.includes(e)) {
-      if (e.hp <= 0) seen(e.advTag === 'goblin' ? E_GOBLIN : e.advTag);
+      if (e.hp <= 0) {
+        seen(e.advTag === 'goblin' ? E_GOBLIN : e.advTag);
+        if (e.advTag !== 'goblin') visitorLoot();
+      }
       A.track.splice(i, 1);
     }
   }

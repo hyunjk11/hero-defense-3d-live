@@ -27,9 +27,11 @@ export async function settleNormal(store,user,name,a,options){
    if(Object.keys(a).length!==1||!prior)denied('missing owned settlement');return {data:prior.result,error:null};
   }
   if(!['normal_settle','challenge_settle'].includes(name))denied('unsupported settlement');
-  if(Object.keys(a).some(k=>!['p_token','p_wave','p_kills','p_stars','p_drops','p_bossKills'].includes(k))||!int(a.p_wave,10000)||!int(a.p_kills,1e9)||!int(a.p_stars,3)||
+  if(Object.keys(a).some(k=>!['p_token','p_wave','p_kills','p_stars','p_drops','p_bossKills','p_visitors'].includes(k))||!int(a.p_wave,10000)||!int(a.p_kills,1e9)||!int(a.p_stars,3)||
     !Array.isArray(a.p_drops)||a.p_drops.length>Math.floor(a.p_wave/5)+1||!Array.isArray(a.p_bossKills||[]))denied('invalid settlement');
-  const bosses=a.p_bossKills||[],input={name,wave:a.p_wave,kills:a.p_kills,stars:a.p_stars,bosses};
+  const bosses=a.p_bossKills||[],visitors=a.p_visitors||0,input={name,wave:a.p_wave,kills:a.p_kills,stars:a.p_stars,bosses};
+  if(a.p_visitors!==undefined&&!int(a.p_visitors,2000))denied('invalid settlement');
+  if(visitors)input.visitors=visitors;
   // Client drop objects never determine grade, stats, quantity or identity.
   const body=JSON.stringify(input);
   if(prior){if(prior.body!==body)denied('run ID reused');return {data:{...prior.result,already:true},error:null};}
@@ -41,7 +43,10 @@ export async function settleNormal(store,user,name,a,options){
   if(a.p_wave<run.completed||a.p_wave>run.completed+1||a.p_kills>killLimit(run,a.p_wave,c.now)||
     (a.p_wave===0&&a.p_kills!==0)||c.now<Date.parse(run.started_at)||c.now-Date.parse(run.started_at)<run.completed*2000)denied('implausible battle');
   if(bosses.length>a.p_wave||bosses.some((n,i)=>!Number.isSafeInteger(n)||n<1||n>a.p_wave||!waveBoss(s||null,n)||i>0&&n<=bosses[i-1]))denied('invalid boss kills');
-  const drops=[];for(const wave of bosses)if(c.random()<E.BOSS_DROP)drops.push(E.randomItem(run.hero,E.bossOdds(wave),c.random,undefined,s?s.ch:P.openChapters(p.data)));
+  // Adventure visitor (world/adventure.js): one per campaign run from wave 2, one per six challenge waves.
+  if(visitors>(s?(a.p_wave>=1?1:0):Math.floor(a.p_wave/6)+(a.p_wave>=3?1:0)))denied('invalid visitor kills');
+  const drops=[];for(let i=0;i<visitors;i++)drops.push(E.randomItem(run.hero,E.chestOdds(Math.floor(a.p_wave/5)+1),c.random,undefined,s?s.ch:P.openChapters(p.data)));
+  for(const wave of bosses)if(c.random()<E.BOSS_DROP)drops.push(E.randomItem(run.hero,E.bossOdds(wave),c.random,undefined,s?s.ch:P.openChapters(p.data)));
   const [next,got,loot]=P.applyRun(p.data,{wave:a.p_wave,kills:a.p_kills,drops,hero:run.hero,stage:!!s,ch:s?s.ch:'open',bossKills:bosses,
     repeatTarget:run.repeat?run.target:null,repeatStage:s?.id,repeatWin:!!run.won},c.random);
   let save=next,info=null;

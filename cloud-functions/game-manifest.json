@@ -11,7 +11,7 @@
   "server/live.mjs": "88643777370b8d96203f63de6ec713c9b5060bba9e5fcd697f09f8be486f0e5a",
   "server/loadouts.mjs": "c1fa2e4089b72fb720b7df34202b8376f91caf57003be74c6b3ef884ef1cdb9f",
   "server/mail-actions.mjs": "ed5ea4599e4141f059f2a8bf9e6aca84e9aacfaa652ceab9092e759ad0fc6345",
-  "server/normal-economy.mjs": "1a8c7ae4632bb866a1fe3761d612676561f7028aee53cabd91281aa74adf767f",
+  "server/normal-economy.mjs": "f92d7fbfae49231507823501899cd6a694371d1bcae34910dcd6d8ed4be7b8d7",
   "server/operations.mjs": "0c3a7dd3b29a943b6223c1415900263857d50836661d577a3ec6a5bfb3bd4406",
   "server/spire.mjs": "da1c8a47f00105a99fb6fcb22d21bfd20ddadb6a51f91c138090d69eeca28770",
   "server/timing.mjs": "3734652611c1121207ed4e1c30b4d485d11de4797fd648c338a4237508274684",
