@@ -154,3 +154,18 @@ body.mobileApp{
 .mobileApp #scr_town .twRail.railMore #twMore{border-color:#ffd97a;background:linear-gradient(#6b5320,#3d2f12)}
 .mobileApp #scr_town .twRail:has(:is([data-go="lab"],[data-go="shop"],[data-go="bless"]).hasNew):not(.railMore) #twMore::after{content:'';position:absolute;top:4px;right:5px;width:9px;height:9px;border-radius:50%;background:#ff5a5a;box-shadow:0 0 6px #ff5a5a;pointer-events:none}
 .mobileApp #scr_town .twLeft{bottom:calc(var(--mobile-bottom) + 61px)}
+
+/* 2026-12-13: 어플 정렬 손질 — 제목 띠가 눌려 왼쪽으로 밀리던 것, 챕터 탭 글자, 영웅 선택 칸, 던전 카드 */
+.mobileApp #scr_town .ui-panel>.gtitle:first-of-type,.mobileApp #dgPanel>.gtitle:first-of-type{flex:none;box-sizing:border-box;width:calc(100% + 24px);max-width:none}
+.mobileApp #stagePanel .chtab{justify-content:center}
+.mobileApp #scr_town .twLeft{width:min(450px,calc(100% - var(--mobile-left) - var(--mobile-right)))}
+.mobileApp #twHeroes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mobileApp #twHeroes .hcard{overflow-wrap:normal;word-break:keep-all}
+.mobileApp #twHeroes .hcard .heroBadges{display:grid;gap:3px}
+.mobileApp #twHeroes .hcard .heroBadge{gap:2px;padding:3px 1px;white-space:nowrap}
+.mobileApp #twHeroes .hcard .heroBadge svg{width:12px;height:12px}
+.mobileApp #twHeroes .hcard .heroBadge b{font-size:11px}
+@media(max-width:560px){.mobileApp #twHeroes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mobileApp .dgCard.pick{padding-top:26px}
+.mobileApp .dgCard .dgAdv{font-size:13px}
+.mobileApp #statPanel .awCard{padding-inline-end:0}
