@@ -177,6 +177,7 @@
 | `practiceSandbox` | main.js | 0 | PC와 모바일 연습장의 맵·전투·건설·통계 전용 기능. |
 | `practiceWavePlan` | ui/practice.js | 0 | 현재 샌드박스 웨이브의 소환 구성과 정예 제한. |
 | `procHit` | heroes/hero.js · heroes/legend.js | 1 | 평타 발동 효과 계산 중의 한 방 보정 배율 (공속 패치) |
+| `procK` | heroes/hero.js · heroes/legend.js | 2 | 발동 효과 피해 보정 계산 (공속 패치) |
 | `projs` | core/state.js | 5 | 기본 상태 (state.js 초기값) |
 | `Q` | main.js | 14 | main.js 가 노출하는 값/함수 |
 | `ready` | core/state.js · main.js | 133 | 기본 상태 (state.js 초기값) |
