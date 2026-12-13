@@ -23,6 +23,7 @@
 | `advState` | world/adventure.js | 0 |  |
 | `advTest` | world/adventure.js | 0 |  |
 | `allModels` | main.js | 3 | main.js 가 노출하는 값/함수 |
+| `atkPace` | heroes/hero.js · world/growth.js | 2 | 공속 배율 (평타·타워 공격 간격, 한 방 피해는 반대로 보정) |
 | `autoSkill` | heroes/autoskill.js | 3 | ⚡ 스킬 자동 사용 켜짐 여부 (localStorage hd3d_autoSkill, 기본 false · 2026-10-24) |
 | `autoSkillLast` | heroes/autoskill.js | 7 | ⚡ 마지막 자동 시전 {cls, skill, why(cluster/boss/elite/line/hp), n, x, z, t} (테스트·디버그용) |
 | `autoSkillN` | heroes/autoskill.js | 6 | ⚡ 자동 시전 횟수 (계측/카운터, 테스트용) |

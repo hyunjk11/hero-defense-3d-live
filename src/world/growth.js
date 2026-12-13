@@ -37,6 +37,11 @@ function specializationMark() {
 export const recalc = tw => {
   tw.S = towerStats(tw.type, tw.lvl, tw.branch, tw.mods, tw.stars);
   tw.B = branchFor(tw.type, tw.branch, tw.mods, tw.lvl);
+  if (tw.S.beamWarmup === undefined) {
+    const pace = (typeof G !== 'undefined' && G.atkPace) || 1;
+    tw.S.rate *= pace;
+    tw.S.dmg /= pace;
+  }
   if (hardBeam && tw.type === 'guardian') {
     tw.S.dmg *= HARD_BEAM_COLD;
     tw.S.beamMaxHeat *= HARD_BEAM_HOT / HARD_BEAM_COLD;
