@@ -27,9 +27,10 @@ const same = l =>
   G.stage?.id === l.stage;
 const canLoop = () =>
   auth() && !Acc.serverSaveState() && navigator.onLine !== false && (Acc.load().chests?.length || 0) < CHEST_CAP;
-// 자동 진행(이어서 반복)은 하드 난이도를 끝까지(H10-6) 깬 계정에서만 열린다 → 첫 정주행은 직접 플레이
-export const REPEAT_GATE_STAGE = 'hard-10-6';
-export const repeatUnlocked = () => stars(HG.viewSave(), REPEAT_GATE_STAGE) > 0;
+// 자동 진행(한 판)은 일반 1-2 를 깨면 열리고, 이어서 반복(판이 끝나면 자동 재출정)은 하드를 끝까지(H10-6) 깬 계정에서만 열린다 (2026-12-13)
+export const REPEAT_GATE_STAGE = '1-2', CHAIN_GATE_STAGE = 'hard-10-6';
+export const repeatUnlocked = () => stars(Acc.load(), REPEAT_GATE_STAGE) > 0;
+export const chainUnlocked = () => stars(HG.viewSave(), CHAIN_GATE_STAGE) > 0;
 export function repeatOffered(id) {
   if (!auth() || !repeatUnlocked()) return false;
   const st = getStage(id);
@@ -123,7 +124,7 @@ export function activateStageRepeat(id) {
   speedTag.title = '배속 (F 키·배속 버튼)';
   status.appendChild(speedTag);
   control.appendChild(status);
-  control.appendChild(once);
+  if (chainUnlocked()) control.appendChild(once);
   control.appendChild(stop);
   $('hud').appendChild(control);
   G.repeatAuto = true;
@@ -144,10 +145,10 @@ export function stageManualOverride() {
 }
 export const hasStageRepeat = () => !!loop;
 // 판을 깼을 때 다음 판으로 이어서 반복할지 ('반복 중지'를 눌렀으면 이번 판까지만)
-export const repeatContinues = () => !!loop && !loop.last;
+export const repeatContinues = () => !!loop && !loop.last && chainUnlocked();
 function showRepeatOnce() {
   if (!once || !loop) return;
-  const last = !!loop.last;
+  const last = !!loop.last || !chainUnlocked();
   once.textContent = last ? '반복 재개' : '반복 중지';
   once.title = last
     ? '이번 판이 끝나면 다시 같은 스테이지를 자동으로 반복'
