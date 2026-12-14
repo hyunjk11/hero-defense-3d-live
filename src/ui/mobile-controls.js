@@ -60,7 +60,7 @@ export function startTouchControls() {
     ndc.set(2*(e.clientX-b.left)/b.width-1,1-2*(e.clientY-b.top)/b.height);ray.setFromCamera(ndc,camera);
     if(!ray.ray.intersectPlane(ground,pt)){close();return;}
     mouseGround.copy(pt);
-    const [c,r]=toTile(pt.x,pt.z);close();
+    const [c,r]=toTile(pt.x,pt.z);close();tapAt=performance.now();
     if(G.dungeon)return;
     if(!inGrid(c,r))return;
     const t=tileAt(c,r);
@@ -69,6 +69,9 @@ export function startTouchControls() {
     select(t.tower||t.bar||null);
     if (tileOptions(t).length) {picked=[c,r];render();}
   }
+  // 맵을 탭해 방금 열린 패널의 버튼이 같은 탭의 클릭을 받아 저절로 업그레이드·전문화되는 것을 막는다
+  let tapAt=-1e9;
+  document.addEventListener('click',e=>{if(performance.now()-tapAt<450&&e.target?.closest?.('#tinfo,#trialActions')){e.stopPropagation();e.preventDefault();}},true);
   // Canvas owns canvas contacts only. A thumb on the stick never becomes a pinch finger.
   function anchor(){
     if(contacts.size!==2){pinch=null;return;}
