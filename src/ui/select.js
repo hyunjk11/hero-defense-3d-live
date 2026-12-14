@@ -45,10 +45,10 @@ function choose(cls) {
   const need = [...MON_ASSETS, ...heroAssets(cls, true)]; // 지연 로딩: 판에 필요한 모델이 아직이면 받은 뒤 시작
   const opt = G.adv && G.adv.h === cls ? advModels(G.adv).filter(k => !G.advModelFail) : []; // 전직 전용 모델(소총 로즈): 이 분기일 때만 받음 · 실패하면 기본 모델로 출전 (판은 막지 않음)
   if (!modelsReady(need) || !modelsReady(opt)) { G.chooseWait = cls; $('loading').classList.remove('hidden'); $('loadTxt').textContent = '모델 불러오는 중…'; Promise.all([ensureModels(need), ...opt.map(k => loadModel(k).catch(e => { console.warn('adv model', k, e); G.advModelFail = true; }))]).then(() => { $('loading').classList.add('hidden'); if (G.chooseWait === cls) { G.chooseWait = null; choose(cls); } }).catch(e => { console.warn(e); banner('모델을 불러오지 못했습니다. 새로고침 해주세요.', '#ff8a8a', 4000); }); return; }
-  G.chooseWait = null;
+  G.chooseWait = null; $('loading').classList.add('hidden');
   clearSelect();
   $('select').classList.add('hidden'); $('hud').classList.remove('hidden');
-  spawnHero(cls); G.phase = 'build'; cam.target.set(0, 0, 1); cam.r = 58; cam.phi = .9; cam.theta = .22;
+  spawnHero(cls); G.phase = 'build'; cam.target.set(0, 0, 1); cam.r = G.startZoom || 58; cam.phi = .9; cam.theta = .22;
   computeDist(); setPhaseUI(); refreshHud(); banner(`${heroLabel(cls)} 출전!`, '#ffe066');
 }
 

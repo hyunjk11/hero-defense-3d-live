@@ -236,6 +236,7 @@
 | `stageSel` | ui/flow.js | 31 |  |
 | `startWarp` | main.js | 6 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `startWave` | main.js | 50 | 함수 훅 (다른 모듈·테스트가 호출) |
+| `startZoom` | main.js · ui/select.js | 2 | 전투 시작 카메라 거리 (앱은 28 = 확대 5단계, 없으면 58) |
 | `stats` | core/state.js | 52 | 기본 상태 (state.js 초기값) |
 | `statsUI` | ui/stats.js | 8 |  |
 | `structVer` | world/pathfinding.js | 0 |  |

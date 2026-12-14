@@ -94,7 +94,7 @@ function updLighting(dt) {
 }
 initQFeedback(scene,groundY,()=>G,()=>Q.perf);
 const heroRange = createHeroRange(scene);
-if (mobileApp) document.body.classList.add('mobileApp');
+if (mobileApp) { document.body.classList.add('mobileApp'); G.startZoom = 28; }
 let refreshTouch=null;
 let lastT = performance.now(), hudT = 0, frame = 0, renderAt = 0, lastHz = 0;
 let parked = false, hiddenTimer = 0;

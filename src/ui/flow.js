@@ -69,7 +69,7 @@ function setMobileHeroPicker(open) {
   $('twHeroToggle').setAttribute('aria-expanded', String(open));
 }
 let town = null, th = null, tKeys = {}, labels = [], portalPos = null, departing = false, toast = 0;
-function show(id) { for (const s of SCREENS) $('scr_' + s).classList.toggle('hidden', s !== id); G.screen = id; G.screenMusic = id === 'intro' ? 'wave' : 'build'; }
+function show(id) { for (const s of SCREENS) $('scr_' + s).classList.toggle('hidden', s !== id); G.screen = id; G.screenMusic = id === 'intro' ? 'wave' : 'build'; $('loading').classList.add('hidden'); }
 function hideAll() { for (const s of SCREENS) $('scr_' + s).classList.add('hidden'); G.screen = null; G.screenMusic = null; }
 const heroN = c => heroLabel(c);
 
@@ -154,6 +154,7 @@ export function startFlow() {
   G.onRunEnd = onRunEnd; Acc.onChange(() => { refreshMenu(); refreshTown(); refreshLogin(); });
   bindUI();
   if (DUNGEON && QS.has('run')) { startDungeonRun(); return; } // 던전 원정 (마을 던전 건물에서 새로고침으로 진입)
+  if ((STAGE && QS.has('run')) || QS.has('town')) { $('loadTxt').textContent = '불러오는 중…'; $('loading').classList.remove('hidden'); } /* 로그인·출정 확인이 끝날 때까지 로딩 화면 유지: 그 사이 시작 화면이나 빈 맵이 비치지 않게 */
   if (STAGE && QS.has('run')) { startStageRun(); return; } // 스테이지 출정 (원정 지도에서 새로고침으로 진입)
   if (!STAGE && !DUNGEON && QS.has('challenge') && QS.has('run')) { startChallengeRun(); return; }
   if (QS.has('town')) { resume(); return; } // 출정 후 귀환: 바로 마을
