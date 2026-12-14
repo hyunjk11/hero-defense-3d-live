@@ -198,6 +198,13 @@ function bootPlan() {
 void import('./ui/game-icons.js').catch(e => console.warn('drawn icons', e));
 const PLAN = bootPlan(); G.loadPlan = PLAN;
 performance.mark?.('hd:main');
+// 받은 파일을 기기에 저장해 두는 장치 (sw.js). 주소에 ?nosw=1 이면 끄고 저장분을 지운다.
+try {
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    if (QS.has('nosw')) { navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); globalThis.caches?.keys().then(ks => ks.filter(k => k.startsWith('hd3d-')).forEach(k => caches.delete(k))).catch(() => {}); }
+    else navigator.serviceWorker.register('./sw.js').catch(e => console.warn('sw', e));
+  }
+} catch (e) { console.warn('sw', e); }
 if (QS.has('town') || QS.has('run')) void accAutoLogin().catch(() => {}); // 마을 복귀·출정: 모델 받는 동안 로그인도 같이 진행 (끝난 뒤에 따로 기다리지 않게)
 const recoverStartup = !QS.has('run') && QS.get('practice') !== '1';
 loadAssets(PLAN.first, recoverStartup).then(() => { performance.mark?.('hd:assets'); G.ready = true; $('loading').classList.add('hidden'); G.bgModels = loadBackground(PLAN.bg).then(() => (G.allModels = true)); if (mobileApp || QS.get('practice') === '1' || QS.has('flow') || !(QS.has('test') || QS.has('skipintro'))) {
