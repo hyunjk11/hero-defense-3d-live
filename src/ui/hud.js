@@ -53,7 +53,7 @@ function refreshHud() {
   if (!G.dungeon && effects && heroBox && effects.parentNode!==heroBox) heroBox.insertBefore(effects,heroBox.querySelector('.bar.hp'));
   const controlled=G.hero; // withHero temporarily changes the module binding during party simulation.
   renderHeroEffects($('heroEffects'), ['build','wave'].includes(G.phase)?controlled:null, {
-    now:G.t, adv:G.advMods?G.advState?.()?.k:null, advShrine:G.advMods?(G.advState?.()?.buffUntil||0)-G.t:0, castleRank:castleHeroRank(G,controlled), focus:G.focus, focusPerk:G.focusNote?.('perk'), growthEnabled:G.growthEnabled, dungeon:G.dungeon, dungeonDamage:G.dgDmg,
+    now:G.t, adv:G.advMods?G.advState?.()?.k:null, advShrine:G.advMods?(G.advState?.()?.buffUntil||0)-G.t:0, castleRank:castleHeroRank(G,controlled), focus:G.focus, focusPerk:G.focusNote?.('perk'), abyssal:G.abyssalNote?.(controlled), growthEnabled:G.growthEnabled, dungeon:G.dungeon, dungeonDamage:G.dgDmg,
     dungeonMods:G.dungeon&&G.dgM&&controlled?G.dgM(controlled):null,
     damageScale:G.dungeon&&G.spireDmgK&&controlled?G.spireDmgK(controlled):1,
     healScale:G.dungeon&&G.spire?healK(G.dg?.floors?.[G.dg.floor]):1

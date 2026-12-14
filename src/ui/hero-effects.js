@@ -50,6 +50,10 @@ export function heroEffects(h, context = {}) {
       `공격 +${pct(f.dmg - 1)}% · 공속 +${pct(f.rate - 1)}% · 스킬 +${pct(f.skill - 1)}% · 쿨 ×${f.cd.toFixed(2)}` + (context.focusPerk ? ` · ${context.focusPerk}` : ''),
     );
   }
+  if (context.abyssal) {
+    const s = context.abyssal;
+    add('abyssal', '별의 공명', s.cd > 0 ? '재충전' : '★'.repeat(s.hits) + '☆'.repeat(Math.max(0, 5 - s.hits)), s.cd > 0 ? s.cd : null, 'buff', '심연의 별 3세트: 기본 공격 5회마다 주변 적 최대 3명에게 별이 떨어져 공격력 100% 피해');
+  }
   // 모험 요소(world/adventure.js): 이번 판 카드·맵 물체로 얻은 강화
   const k = context.adv;
   if (k) {
@@ -103,6 +107,7 @@ const EFFECT_ICONS = {
   stack: '▥',
   sustain: '⤳',
   focus: '◎',
+  abyssal: '✦',
   'bless-dmg': '⚔',
   'bless-rate': '⚡',
   'bless-range': '🏹',

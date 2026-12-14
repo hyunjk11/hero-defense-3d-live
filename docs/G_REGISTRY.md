@@ -11,6 +11,8 @@
 <!-- AUTO -->
 | 속성 | 설정하는 모듈 (src/) | 테스트 참조 수 | 설명 |
 |---|---|---:|---|
+| `abyssalFx` | heroes/abyssal-fx.js | 0 | 심연의 별 공명 연출 |
+| `abyssalNote` | heroes/abyssal-fx.js | 0 | 심연의 별 충전 표시 |
 | `adv` | ui/flow.js | 3 |  |
 | `advBar` | ui/flow.js | 2 |  |
 | `advChoosing` | world/adventure.js | 0 |  |
@@ -23,9 +25,9 @@
 | `advState` | world/adventure.js | 0 |  |
 | `advTest` | world/adventure.js | 0 |  |
 | `allModels` | main.js | 3 | main.js 가 노출하는 값/함수 |
-| `arrowModel` | combat/projectiles.js · render/real-arrow.js | 1 | 평타 화살 모형 만들기 (없으면 빛 화살) |
-| `arrowStick` | combat/projectiles.js · render/real-arrow.js | 1 | 명중한 화살을 적에게 잠깐 꽂기 |
-| `atkPace` | heroes/hero.js · world/growth.js | 2 | 공속 배율 (평타·타워 공격 간격, 한 방 피해는 반대로 보정) |
+| `arrowModel` | render/real-arrow.js | 0 | 평타 화살 모형 만들기 (없으면 빛 화살) |
+| `arrowStick` | render/real-arrow.js | 0 | 명중한 화살을 적에게 잠깐 꽂기 |
+| `atkPace` | core/state.js | 0 | 공속 배율 (평타·타워 공격 간격, 한 방 피해는 반대로 보정) |
 | `autoSkill` | heroes/autoskill.js | 3 | ⚡ 스킬 자동 사용 켜짐 여부 (localStorage hd3d_autoSkill, 기본 false · 2026-10-24) |
 | `autoSkillLast` | heroes/autoskill.js | 7 | ⚡ 마지막 자동 시전 {cls, skill, why(cluster/boss/elite/line/hp), n, x, z, t} (테스트·디버그용) |
 | `autoSkillN` | heroes/autoskill.js | 6 | ⚡ 자동 시전 횟수 (계측/카운터, 테스트용) |
@@ -102,10 +104,10 @@
 | `field` | main.js | 2 | main.js 가 노출하는 값/함수 |
 | `fieldInfo` | main.js | 2 | main.js 가 노출하는 값/함수 |
 | `focus` | dungeon/run.js · ui/flow.js | 1 |  |
-| `focusFx` | heroes/focus-perk.js | 1 | 전투 집중 구매 연출 |
-| `focusHit` | heroes/focus-perk.js | 3 | 전투 집중 5/5 완성 효과 (기본 공격 적중 훅) |
-| `focusN` | heroes/focus-perk.js | 1 | 계측/카운터 (테스트·통계용) |
-| `focusNote` | heroes/focus-perk.js | 3 | 전투 집중 버튼·툴팁 문구 |
+| `focusFx` | heroes/focus-perk.js | 0 | 전투 집중 구매 연출 |
+| `focusHit` | heroes/focus-perk.js | 0 | 전투 집중 5/5 완성 효과 (기본 공격 적중 훅) |
+| `focusN` | heroes/focus-perk.js | 0 | 계측/카운터 (테스트·통계용) |
+| `focusNote` | heroes/focus-perk.js | 0 | 전투 집중 버튼·툴팁 문구 |
 | `frameN` | monsters/ai.js | 0 | 계측/카운터 (테스트·통계용) |
 | `ftN` | heroes/fighter.js | 48 | 계측/카운터 (테스트·통계용) |
 | `fxs` | core/state.js | 0 | 기본 상태 (state.js 초기값) |
@@ -125,7 +127,6 @@
 | `help` | ui/help.js | 2 | Q-3 단축키 안내 { openHelp, closeHelp, helpOpen, HELP } |
 | `hero` | heroes/hero.js | 591 |  |
 | `heroDamage` | main.js | 18 | main.js 가 노출하는 값/함수 |
-| `onEnemyKilled` | monsters/reactive.js | 2 | 몬스터가 죽을 때 enemy.js 가 부르는 훅 (쌍둥이 분노·고철 수집) |
 | `heroEN` | heroes/legend.js | 0 | 계측/카운터 (테스트·통계용) |
 | `heroes` | heroes/hero.js | 142 |  |
 | `heroGoTo` | main.js | 7 | 함수 훅 (다른 모듈·테스트가 호출) |
@@ -159,6 +160,7 @@
 | `nightTarget` | core/state.js · core/waves.js · dungeon/run.js · ui/flow.js | 0 | 기본 상태 (state.js 초기값) |
 | `nudgeN` | monsters/ai.js | 3 | 계측/카운터 (테스트·통계용) |
 | `onDungeonBossKilled` | dungeon/run.js | 0 | 함수 훅 (다른 모듈·테스트가 호출) |
+| `onEnemyKilled` | monsters/reactive.js | 0 | 몬스터가 죽을 때 enemy.js 가 부르는 훅 (쌍둥이 분노·고철 수집) |
 | `onHeroDown` | dungeon/run.js | 0 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `onRunEnd` | ui/flow.js · ui/practice.js | 2 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `onStageClear` | ui/practice.js · ui/result.js | 3 | 함수 훅 (다른 모듈·테스트가 호출) |
@@ -180,8 +182,8 @@
 | `practiceParty` | heroes/practice-party.js | 0 | 연습장 5인 편성과 조작 영웅 기본 공격 및 동료 AI 설정. |
 | `practiceSandbox` | main.js | 0 | PC와 모바일 연습장의 맵·전투·건설·통계 전용 기능. |
 | `practiceWavePlan` | ui/practice.js | 0 | 현재 샌드박스 웨이브의 소환 구성과 정예 제한. |
-| `procHit` | heroes/hero.js · heroes/legend.js | 1 | 평타 발동 효과 계산 중의 한 방 보정 배율 (공속 패치) |
-| `procK` | heroes/hero.js · heroes/legend.js | 2 | 발동 효과 피해 보정 계산 (공속 패치) |
+| `procHit` | heroes/legend.js | 0 | 평타 발동 효과 계산 중의 한 방 보정 배율 (공속 패치) |
+| `procK` | heroes/hero.js | 0 | 발동 효과 피해 보정 계산 (공속 패치) |
 | `projs` | core/state.js | 5 | 기본 상태 (state.js 초기값) |
 | `Q` | main.js | 14 | main.js 가 노출하는 값/함수 |
 | `ready` | core/state.js · main.js | 133 | 기본 상태 (state.js 초기값) |
@@ -197,10 +199,10 @@
 | `routes` | render/route.js | 10 |  |
 | `routeVis` | render/route.js | 2 |  |
 | `runBossKills` | dungeon/run.js · monsters/enemy.js · ui/flow.js | 4 | 계측/카운터 (테스트·통계용) |
-| `runDrops` | dungeon/run.js · monsters/enemy.js · ui/flow.js | 5 |  |
-| `runVisitors` | ui/flow.js · world/adventure.js | 2 | 이번 판에 잡은 깜짝 손님 수 (정산 때 장비 상자) |
+| `runDrops` | dungeon/run.js · monsters/enemy.js · ui/flow.js · world/adventure.js | 5 |  |
 | `runSaved` | ui/result.js | 0 |  |
 | `runStart` | dungeon/run.js · ui/flow.js | 2 |  |
+| `runVisitors` | ui/flow.js · world/adventure.js | 0 | 이번 판에 잡은 깜짝 손님 수 (정산 때 장비 상자) |
 | `scene` | main.js | 34 | main.js 가 노출하는 값/함수 |
 | `screen` | ui/flow.js | 191 |  |
 | `screenMusic` | ui/flow.js | 0 |  |
@@ -213,7 +215,7 @@
 | `setPaused` | ui/speed.js | 9 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `setSpeed` | ui/speed.js | 7 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `setTool` | main.js | 5 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `shake` | combat/projectiles.js · core/state.js · dungeon/boss.js · dungeon/run.js · heroes/advance-e.js · heroes/advfx.js · heroes/fighter.js · heroes/gunner.js · heroes/hero.js · heroes/legend.js · main.js · monsters/abilities.js · monsters/ai.js · monsters/enemy.js · render/awaken-form.js · render/hit-feel.js · render/spin-fx.js · world/adventure.js · world/growth.js · world/terrain.js · world/towers.js | 1 | 기본 상태 (state.js 초기값) |
+| `shake` | combat/projectiles.js · core/state.js · dungeon/boss.js · dungeon/run.js · heroes/advance-e.js · heroes/advfx.js · heroes/fighter.js · heroes/gunner.js · heroes/hero.js · heroes/legend.js · main.js · monsters/abilities.js · monsters/ai.js · monsters/enemy.js · monsters/reactive.js · render/awaken-form.js · render/hit-feel.js · render/spin-fx.js · world/adventure.js · world/growth.js · world/terrain.js · world/towers.js | 1 | 기본 상태 (state.js 초기값) |
 | `shop` | ui/shop.js | 80 |  |
 | `sim` | main.js | 476 | main.js 가 노출하는 값/함수 |
 | `slowF` | heroes/fighter.js | 0 |  |
@@ -240,7 +242,7 @@
 | `stageSel` | ui/flow.js | 31 |  |
 | `startWarp` | main.js | 6 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `startWave` | main.js | 50 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `startZoom` | main.js · ui/select.js | 2 | 전투 시작 카메라 거리 (앱은 28 = 확대 5단계, 없으면 58) |
+| `startZoom` | main.js | 0 | 전투 시작 카메라 거리 (앱은 28 = 확대 5단계, 없으면 58) |
 | `stats` | core/state.js | 52 | 기본 상태 (state.js 초기값) |
 | `statsUI` | ui/stats.js | 8 |  |
 | `structVer` | world/pathfinding.js | 0 |  |

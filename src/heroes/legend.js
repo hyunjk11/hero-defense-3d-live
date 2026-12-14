@@ -72,7 +72,7 @@ function legendProc0(t, attack) {
       count('abyssalResonance');
       for(const e of stars){hurt(e,damage,'#79dbff',false,{x:hero.g.position.x,z:hero.g.position.z,kind:'ranged'});emit(P,e.g.position.x,e.g.position.y+1.3,e.g.position.z,18,0x79dbff,5,.45);}
       ringFx(t.g.position,ABYSSAL_PROC.radius,0x79dbff,.45);ringFx(t.g.position,1.2,0xffffff,.3);
-      Snd.play('magic',{pos:t.g.position,vol:.4,rate:1.3});Snd.play('glass',{pos:t.g.position,vol:.3,rate:1.5});
+      Snd.play('magic',{pos:t.g.position,vol:.4,rate:1.3});Snd.play('glass',{pos:t.g.position,vol:.3,rate:1.5});G.abyssalFx?.(t,stars);
     }
   }
   const s = legendSkill(); if (!s || s.type !== 'proc' || hero.licd > 0 || !t || t.dead) return;
