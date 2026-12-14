@@ -262,7 +262,7 @@ const part = (g, geo, col, p, s, e) => {
 };
 const OBJ = {
   ore: {
-    id: entry('o_ore', 'object', '⛏', '연마석 광맥', '밟으면 이번 판 영웅 공격력 +6%'),
+    id: entry('o_ore', 'object', '⛏', '연마석 광맥', '밟으면 영웅 공격력 +6%'),
     icon: '⛏',
     col: 0xffd24a,
     build: g => {
@@ -353,7 +353,7 @@ const OBJ = {
     },
   },
   crate: {
-    id: entry('o_crate', 'object', '🎁', '보급 상자', '열면 이번 판 영웅 공격력·공격 속도·사거리 중 하나가 올라요'),
+    id: entry('o_crate', 'object', '🎁', '보급 상자', '열면 영웅 공격력·공격 속도·사거리 중 하나가 올라요'),
     icon: '🎁',
     col: 0xffb36a,
     build: g => {
@@ -373,7 +373,7 @@ const OBJ = {
   },
   // 사건 전용
   star: {
-    id: entry('e_meteor', 'event', '⭐', '유성 낙하', '별조각이 떨어져요. 주우면 이번 판 영웅 사거리 +3%'),
+    id: entry('e_meteor', 'event', '⭐', '유성 낙하', '별조각이 떨어져요. 주우면 영웅 사거리 +3%'),
     icon: '⭐',
     col: 0xfff08a,
     build: g => {
@@ -385,7 +385,7 @@ const OBJ = {
     },
   },
   altar: {
-    id: entry('e_altar', 'event', '☠', '저주받은 제단', '건드리면 다음 웨이브 적 체력 +35%, 이겨 내면 이번 판 영웅 공격력 +10%'),
+    id: entry('e_altar', 'event', '☠', '저주받은 제단', '건드리면 다음 웨이브 적 체력 +35%, 이겨 내면 영웅 공격력 +10%'),
     icon: '☠',
     col: 0xc04aff,
     build: g => {
@@ -400,7 +400,7 @@ const OBJ = {
     },
   },
   merchant: {
-    id: entry('e_merchant', 'event', '💰', '떠돌이 상인', '다가가면 골드로 이번 판 강화를 팔아요'),
+    id: entry('e_merchant', 'event', '💰', '떠돌이 상인', '다가가면 골드로 강화를 팔아요'),
     icon: '💰',
     col: 0xffe066,
     keep: true,
@@ -882,7 +882,7 @@ function chip() {
     el.id = 'advChip';
     el.type = 'button';
     el.className = 'gbtn sm';
-    el.title = '모험 도감 · 이번 판 카드';
+    el.title = '모험 도감 · 고른 카드';
     el.onpointerdown = e => e.stopPropagation();
     el.onclick = e => {
       e.stopPropagation();
@@ -1088,7 +1088,7 @@ function adventureBookBody() {
   const cards = A?.cards || [];
   return (
     (cards.length
-      ? `<div class="advBookRun">이번 판 카드: ${cards.map(c => `${c.icon} ${esc(c.name)}`).join(' · ')}</div>`
+      ? `<div class="advBookRun">고른 카드: ${cards.map(c => `${c.icon} ${esc(c.name)}`).join(' · ')}</div>`
       : '') +
     Object.entries(CAT)
       .map(

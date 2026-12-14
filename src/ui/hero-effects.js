@@ -61,8 +61,8 @@ export function heroEffects(h, context = {}) {
       ['tDmg', '모험: 타워 공격', '타워 공격'],
       ['tRate', '모험: 타워 공속', '타워 공속'],
     ])
-      if (k[key] > 1.0001) add('adv-' + key, name, `${label} +${pct(k[key] - 1)}%`, null, 'buff', '이번 판 동안 유지');
-    if (k.hCd < 0.9999) add('adv-hCd', '모험: 재사용', `스킬 쿨 −${pct(1 - k.hCd)}%`, null, 'buff', '이번 판 동안 유지');
+      if (k[key] > 1.0001) add('adv-' + key, name, `${label} +${pct(k[key] - 1)}%`);
+    if (k.hCd < 0.9999) add('adv-hCd', '모험: 재사용', `스킬 쿨 −${pct(1 - k.hCd)}%`);
     if (k.enemyHp > 1.0001) add('adv-enemy', '위험한 거래', `적 체력 +${pct(k.enemyHp - 1)}%`, null, 'debuff');
   }
   const d = context.dungeon ? context.dungeonMods : null;
