@@ -116,7 +116,7 @@ $('repairAllBtn').onclick = () => { if (G.paused || G.navigating || G.dungeon ||
 $('wavePrev')?.addEventListener('toggle', () => refreshHud());
 $('startWave').onclick = startWave; $('skillBtn').onclick = castSkill; $('warpBtn').onclick = () => startWarp(); $('legBtn').onclick = () => castLegend();
 const upCost = k => G.practiceSandbox && k === 'bar' ? 0 : k === 'focus' ? focusCost(G.focus || 0) : Math.round(UPS[k].base * Math.pow(UP_GROWTH, G.ups[k]));
-document.querySelectorAll('.up').forEach(b => b.onclick = () => { const k = b.dataset.up, c = upCost(k); if (k === 'focus') { if (buyFocus(G)) { Snd.play('upgrade'); refreshHud(); } return; } if (G.growthEnabled && k !== 'bar') return; if (G.gold < c) return Snd.play('error'); G.gold -= c; G.ups[k]++;
+document.querySelectorAll('.up').forEach(b => b.onclick = () => { const k = b.dataset.up, c = upCost(k); if (k === 'focus') { if (buyFocus(G)) { Snd.play('upgrade'); G.focusFx?.(); refreshHud(); } return; } if (G.growthEnabled && k !== 'bar') return; if (G.gold < c) return Snd.play('error'); G.gold -= c; G.ups[k]++;
   if (k === 'bar') for (const col of G.tiles) for (const t of col) if (t.bar) { const r = t.bar.hp / t.bar.max; t.bar.max = barMaxHp(); t.bar.hp = t.bar.max * r; }
   Snd.play('upgrade'); Snd.play('levelUp', { vol: .6 }); if (hero) emit(P, hero.g.position.x, 1.5, hero.g.position.z, 24, 0xffe066, 4, .7); refreshHud(); });
 function select(o, keepCastle = false) { if (!keepCastle) hideCastleRange(); G.sel = o; $('tinfo').classList.toggle('hidden', !o); if (o && o.kind === 'tower') showRange(tileX(o.c), tileZ(o.r), o.S.range, 0xffe066); else rangeRing.visible = false; refreshHud(); }

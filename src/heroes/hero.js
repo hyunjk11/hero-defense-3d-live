@@ -184,14 +184,14 @@ function updHero(dt) {
   else if (h.roseT > 0) asSkill(updRose, dt); // 로즈 피니시 중: 일반 사격 대신 난사
   else if (h.snipeT > 0) { h.snipeT -= dt; h.face = h.snipeA; } // 장미 저격수 관통 저격 조준 중: 일반 사격 없음, 방향 고정
   else if (h.cls === 'gunner' && tgt) { h.face = Math.atan2(tgt.g.position.x - h.g.position.x, tgt.g.position.z - h.g.position.z); // 총사: 이동 중에도 목표를 겨누며 연사
-    if (h.cd <= 0) { h.cd = 1 / stat.rate(); h.gunT = Math.max(.45, h.cd + .15); /* 소총(느린 연사): 다음 발까지 조준 유지 */ const t0 = tgt; later(.02, () => { if (!t0.dead && hero.dead <= 0 && !practiceRest(hero)) { gunAttack(t0); if (hero.lsk) legendProc(t0); } }); } }
+    if (h.cd <= 0) { h.cd = 1 / stat.rate(); h.gunT = Math.max(.45, h.cd + .15); /* 소총(느린 연사): 다음 발까지 조준 유지 */ const t0 = tgt; later(.02, () => { if (!t0.dead && hero.dead <= 0 && !practiceRest(hero)) { gunAttack(t0); if (hero.lsk) legendProc(t0); G.focusHit?.(t0); } }); } }
   else if (h.cls === 'fighter' && !rest) fighterTick(dt, tgt, moving); // 격투가: 3연타 / 사거리 밖 원거리·비행 적에게 장풍 충전 (fighter.js)
   else if (tgt && h.spinT <= 0) { const want = Math.atan2(tgt.g.position.x - h.g.position.x, tgt.g.position.z - h.g.position.z); if (!moving) h.face = want;
     if (h.cd <= 0) { h.cd = 1 / stat.rate();
       let hitD = h.cls === 'warrior' ? .12 : .08;
       if (!moving) { const nm = h.cls === 'warrior' && rand() < .5 ? '1H_Melee_Attack_Slice_Horizontal' : h.C.atk, spd = h.C.atkSpd * Math.max(1, stat.rate() / h.C.rate); if(!(h.qPoseT>0||h.ePoseT>0))play(h.ch, nm, { once: true, force: true, speed: spd }); h.atkT = Math.min(.55, 1 / stat.rate());
         if (h.ch.hitAt) hitD = h.ch.hitAt / spd; } // Meshy 전사: 칼 휘두름 정점에 타격
-      const t0 = tgt; later(hitD, () => { if (!t0.dead && hero.dead <= 0 && !practiceRest(hero)) { attack(t0); if (hero.lsk) legendProc(t0); } }); } }
+      const t0 = tgt; later(hitD, () => { if (!t0.dead && hero.dead <= 0 && !practiceRest(hero)) { attack(t0); if (hero.lsk) legendProc(t0); G.focusHit?.(t0); } }); } }
   if (h.spinT > 0) { h.spinT -= dt; h.spinTick -= dt; h.g.rotation.y += dt * 9;
     if (h.spinTick <= 0) { h.spinTick = .25; G.mK = 1; aoe(h.g.position, h.spinR || 3.6, stat.dmg(h.skillFocus) * 1.3 * stat.skillMul(h.skillFocus)*(h.treeMods?.qMul||1), h.spinCol ? h.spinCol[0] : '#ffb07a', { groundOnly: true }); G.mK = 0; emit(P, h.g.position.x, 1.2, h.g.position.z, 20, h.spinCol ? h.spinCol[1] : 0xffa04a, 7, .4, 0, 4); if ((h.spinN = (h.spinN || 0) + 1) % 2) ringFx(h.g.position, (h.spinR || 3.6) * .95, h.spinCol ? h.spinCol[1] : 0xffa04a, .3); }
     tickSpinFx(h.swirl, dt, h.spinT); if (h.spinT <= 0) { h.swirl.visible = false; play(h.ch, 'Idle'); const p = h.g.position, c = h.spinCol ? h.spinCol[1] : 0xffa04a; ringFx(p, (h.spinR || 3.6) * 1.25, c, .4); emit(P, p.x, .6, p.z, 30, c, 8, .45, -8, 2); } } // 끝맺음 충격파 (연출만)

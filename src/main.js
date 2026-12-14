@@ -66,6 +66,7 @@ import { choose, showSelect, updSelect } from './ui/select.js';
 import './render/toon.js';
 import './audio/sfx.js';
 import './world/barricades.js';
+import './heroes/focus-perk.js';
 import { pendingSpawns, towerRateK } from './monsters/abilities.js';
 import { ROSTERS } from './data/monsters.js';
 import * as ROSTER from './core/roster.js';

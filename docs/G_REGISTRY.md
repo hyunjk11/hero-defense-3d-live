@@ -102,6 +102,10 @@
 | `field` | main.js | 2 | main.js 가 노출하는 값/함수 |
 | `fieldInfo` | main.js | 2 | main.js 가 노출하는 값/함수 |
 | `focus` | dungeon/run.js · ui/flow.js | 1 |  |
+| `focusFx` | heroes/focus-perk.js | 1 | 전투 집중 구매 연출 |
+| `focusHit` | heroes/focus-perk.js | 3 | 전투 집중 5/5 완성 효과 (기본 공격 적중 훅) |
+| `focusN` | heroes/focus-perk.js | 1 | 계측/카운터 (테스트·통계용) |
+| `focusNote` | heroes/focus-perk.js | 3 | 전투 집중 버튼·툴팁 문구 |
 | `frameN` | monsters/ai.js | 0 | 계측/카운터 (테스트·통계용) |
 | `ftN` | heroes/fighter.js | 48 | 계측/카운터 (테스트·통계용) |
 | `fxs` | core/state.js | 0 | 기본 상태 (state.js 초기값) |

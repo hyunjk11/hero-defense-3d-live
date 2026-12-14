@@ -47,7 +47,7 @@ export function heroEffects(h, context = {}) {
       `${context.focus}강`,
       null,
       'buff',
-      `공격 +${pct(f.dmg - 1)}% · 공속 +${pct(f.rate - 1)}% · 스킬 +${pct(f.skill - 1)}% · 쿨 ×${f.cd.toFixed(2)}`,
+      `공격 +${pct(f.dmg - 1)}% · 공속 +${pct(f.rate - 1)}% · 스킬 +${pct(f.skill - 1)}% · 쿨 ×${f.cd.toFixed(2)}` + (context.focusPerk ? ` · ${context.focusPerk}` : ''),
     );
   }
   // 모험 요소(world/adventure.js): 이번 판 카드·맵 물체로 얻은 강화

@@ -939,6 +939,7 @@ body:not(.mobileApp) #sndPanel{z-index:calc(var(--z-toast) + 1)}
 
 /* Upgrade cards: retain one readable, centered line; bar benefit stays in its tooltip/accessible name. */
 #hud #ups .up[data-up="focus"],#hud #ups .up[data-up="bar"]{flex-direction:row;align-items:center!important;justify-content:center;text-align:center;white-space:nowrap}
+#hud #ups .up[data-up="focus"]{flex-wrap:wrap;row-gap:2px}#hud #ups .up[data-up="focus"][data-nx]:not([data-nx=""])::after{content:attr(data-nx);flex-basis:100%;font-size:11px;font-weight:400;color:#c9c2dc;white-space:normal;line-height:1.25}
 #hud #ups .up[data-up="bar"] .row{width:auto;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
 .setCard{border:1px solid #ffffff24;border-left:3px solid var(--set-color,#91acc9);border-radius:9px;background:#111c2b;margin:10px 0;padding:12px;text-align:left;min-width:0}
 .setHead{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;flex-wrap:wrap;color:#e9eff7}.setHead>b{color:var(--set-color,#ccd8e9);font-size:14px}.setHead>span,.setHint,.setNone{font-size:12px;color:#aebdd0}.setSlots{display:flex;gap:6px;margin:9px 0;flex-wrap:wrap}.setSlots>span{font-size:12px;padding:4px 9px;border:1px solid #ffffff20;border-radius:5px;color:#8d9bad}.setSlots>.worn{color:#c1f2d2;border-color:#6ac69770;background:#315d4533}
