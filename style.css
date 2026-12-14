@@ -68,6 +68,8 @@ button.big{background:linear-gradient(#c0304a,#6a1020)!important;font-size:16px!
 #tip b{color:var(--gold-hi)}
 #loading{position:fixed;inset:0;background:radial-gradient(#1c1830,#05060c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#e8c86a;font-size:16px;z-index:var(--z-screen)}
 .spin{width:46px;height:46px;border-radius:50%;border:4px solid #c9a24a33;border-top-color:var(--gold-glow);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+/* 로딩 화면: 달리는 서윤 (img/loading-seoyun.webp = 200x240 12장 가로 연속 그림, 달리기 한 바퀴 0.7초) */
+#loading .spin{position:relative;width:110px;height:132px;border:0;border-radius:0;background:url(img/loading-seoyun.webp) 0 0/1320px 132px no-repeat;animation:loadRun .7s steps(12) infinite}#loading .spin::after{content:'';position:absolute;left:22px;right:22px;bottom:2px;height:9px;border-radius:50%;background:#0008;z-index:-1}@keyframes loadRun{to{background-position:-1320px 0}}
 .card.hot{transform:translateY(-8px);box-shadow:0 0 28px #ffd23a88}
 .bar{position:relative}.bar i{height:auto!important}
 .bar i.tr{background:linear-gradient(#fff6c8,#ffc860)!important;transition:width .55s cubic-bezier(.3,.1,.3,1) .3s}
