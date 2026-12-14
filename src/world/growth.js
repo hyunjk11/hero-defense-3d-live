@@ -89,7 +89,9 @@ export function updGrowFx(dt) { for (let i = fx.length - 1; i >= 0; i--) { const
 export function towerXp(tw, amt) {
   if (!G.grow || !tw || tw.dead || !Number.isFinite(amt) || amt <= 0 || (tw.stars || 1) >= 3) return 0;
   const old = tw.stars || 1; tw.xp = Math.min(XP_NEED[2], (tw.xp || 0) + amt); tw.stars = starsFor(tw.xp);
-  if (tw.stars > old) { recalc(tw); redecorate(tw); Snd.play('levelUp', { pos: tw.m.g.position }); ringFx(tw.m.g.position, 3, 0xffd23a, .6); }
+  if (tw.stars > old) { recalc(tw); redecorate(tw); Snd.play('levelUp', { pos: tw.m.g.position }); ringFx(tw.m.g.position, 3, 0xffd23a, .6);
+    // 골드로 사는 업그레이드가 아니라 싸워서 얻는 무료 성장임을 알린다 (자동 구매로 오해받음)
+    banner(`${TOWERS[tw.type].n} 성장 ${'★'.repeat(tw.stars)} · 전투 경험치(무료)${tw.stars >= 3 ? ' · 눌러서 전문화' : ''}`, '#ffd23a', 1500); }
   else updXpBar(tw);
   tw.branchPending = towerSpecializable(tw, G.practiceSandbox); if (G.sel === tw) refreshHud(); return tw.stars - old;
 }
