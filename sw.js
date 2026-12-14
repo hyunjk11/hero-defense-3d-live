@@ -1,6 +1,6 @@
 // 한 번 받은 파일을 기기에 저장해 두고 다시 받지 않게 한다 (마을 ↔ 전투 이동, 업데이트 뒤 재방문이 빨라짐).
 // 안전 규칙:
-//  - 첫 화면(index.html)은 절대 저장하지 않는다 → 새 버전 번호(?v=)는 항상 서버에서 받는다. 새 버전이 안 보이는 일이 없다.
+//  - 첫 화면(index.html)은 절대 저장하지 않고, 브라우저 보관분도 건너뛰어 매번 서버에 확인한다 → 새 버전 번호(?v=)가 바로 보인다.
 //  - ?v=버전 이 붙은 파일(코드·CSS)은 내용이 바뀌지 않으므로 저장한 것을 바로 쓴다. 버전이 바뀌면 옛 저장분은 지운다.
 //  - 버전 표시가 없는 파일(모델·소리·그림·lib)은 저장한 것을 먼저 쓰고, 뒤에서 조용히 새것을 확인해 다음 번에 반영한다.
 //  - 서버 통신(다른 주소), GET 이 아닌 요청, 실패 응답은 건드리지 않는다.
@@ -69,9 +69,14 @@ async function staleWhileRevalidate(e, req) {
 
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || req.mode === 'navigate' || req.headers.has('range')) return;
+  if (req.method !== 'GET' || req.headers.has('range')) return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE)) return;
+  if (req.mode === 'navigate') {
+    // 첫 화면: 브라우저가 10분간 보관해 둔 것을 쓰지 않고 매번 서버에 확인 → 업데이트가 바로 보인다. 확인이 안 되면 평소대로.
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => (res.ok && !res.redirected ? res : fetch(req))).catch(() => fetch(req)));
+    return;
+  }
   const v = url.searchParams.get('v');
   if (v && /^[0-9a-f]{16}$/.test(v)) {
     e.respondWith(versioned(e, req, v));
