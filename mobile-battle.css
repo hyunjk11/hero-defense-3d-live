@@ -47,6 +47,7 @@
 }
 .mobileBattle #hud #top{max-width:calc(100% - var(--ml) - var(--mr) - var(--status-space))}
 .mobileBattle #hud #top .pill{gap:4px;line-height:1.15}
+/* 던전 상단 바: 좁은 폰(갤럭시 S25 엣지 등)에서 영혼석·귀환이 카메라 버튼 밑으로 밀려나지 않게 두 줄로 접는다 */.mobileBattle.dungeonRun #hud #top .dgTop{flex-wrap:wrap;max-width:100%;box-sizing:border-box;height:auto;row-gap:3px;padding-top:4px;padding-bottom:4px}.mobileBattle.dungeonRun #hud #top .dgTop .lbl{display:none}.mobileBattle.dungeonRun #hud #top .dgTop #dgFloor{flex:1 1 100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mobileBattle.dungeonRun #hud #top .dgTop .dgGiveUp{margin-left:auto}
 .mobileBattle #hud #top .pill b{font-size:14px}
 .mobileBattle #hud #top .pill .lbl{font-size:11px}
 .mobileBattle #hud #camTop{
