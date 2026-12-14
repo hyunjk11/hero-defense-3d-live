@@ -146,7 +146,9 @@ export function ensureClient() { if (!sbP) sbP = loadClient().catch(e => { sbP =
 export const hasSession = () => !!ls.get(AUTH_KEY);
 
 // 저장된 세션이 있으면 자동 로그인. 결과: true(로그인됨) / false
-export async function autoLogin() {
+let autoLoginJob = null; /* 진행 중인 자동 로그인은 하나만: 시작할 때 모델 받는 동안 미리 걸어 둔 것을 화면 쪽이 그대로 이어 받는다 */
+export function autoLogin() { return autoLoginJob || (autoLoginJob = autoLogin0().finally(() => { autoLoginJob = null; })); }
+async function autoLogin0() {
   if (!hasSession()) return false;
   try { const sb = await ensureClient(); const { data } = await sb.auth.getSession(); if (data?.session?.user) { await onLogin(data.session.user); return true; } } catch (e) { A.msg = koErr(e); }
   // Expired/offline sessions must not replace unsynced account progress with a guest snapshot.

@@ -69,7 +69,7 @@ function setMobileHeroPicker(open) {
   $('twHeroToggle').setAttribute('aria-expanded', String(open));
 }
 let town = null, th = null, tKeys = {}, labels = [], portalPos = null, departing = false, toast = 0;
-function show(id) { for (const s of SCREENS) $('scr_' + s).classList.toggle('hidden', s !== id); G.screen = id; G.screenMusic = id === 'intro' ? 'wave' : 'build'; $('loading').classList.add('hidden'); }
+function show(id) { for (const s of SCREENS) $('scr_' + s).classList.toggle('hidden', s !== id); G.screen = id; G.screenMusic = id === 'intro' ? 'wave' : 'build'; $('loading').classList.add('hidden'); globalThis.performance?.mark?.('hd:show:' + id); }
 function hideAll() { for (const s of SCREENS) $('scr_' + s).classList.add('hidden'); G.screen = null; G.screenMusic = null; }
 const heroN = c => heroLabel(c);
 

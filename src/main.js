@@ -36,7 +36,7 @@ import { renderer, DAY, NIGHT, LIGHT, bloom, cam, composer, hemi, moon, scene, s
 import { P, PB, emit, stars, updCoins, updDebris, updFx, updParticles } from './render/vfx.js';
 import { BARS, updBars } from './render/hpbars.js';
 import { GL, ASSETS, MON_ASSETS, heroAssets, loadAssets, loadBackground, makeEnemyModel, play } from './render/characters.js';
-import { load as accLoad, A as accountState } from './account/account.js';
+import { load as accLoad, A as accountState, autoLogin as accAutoLogin } from './account/account.js';
 import { carve, damageTile, buildCore, buildPortal, coreLight, coreRings, crystal, genMap, initTerrainColors, portal, portalDisk, portalLight, refreshAll, refreshTile, tileAt } from './world/terrain.js';
 import { computeDist, enterCost, field, fieldInfo, nextStep, pathStats } from './world/pathfinding.js';
 import { updRoute } from './render/route.js';
@@ -197,8 +197,10 @@ function bootPlan() {
 }
 void import('./ui/game-icons.js').catch(e => console.warn('drawn icons', e));
 const PLAN = bootPlan(); G.loadPlan = PLAN;
+performance.mark?.('hd:main');
+if (QS.has('town') || QS.has('run')) void accAutoLogin().catch(() => {}); // 마을 복귀·출정: 모델 받는 동안 로그인도 같이 진행 (끝난 뒤에 따로 기다리지 않게)
 const recoverStartup = !QS.has('run') && QS.get('practice') !== '1';
-loadAssets(PLAN.first, recoverStartup).then(() => { G.ready = true; $('loading').classList.add('hidden'); G.bgModels = loadBackground(PLAN.bg).then(() => (G.allModels = true)); if (mobileApp || QS.get('practice') === '1' || QS.has('flow') || !(QS.has('test') || QS.has('skipintro'))) {
+loadAssets(PLAN.first, recoverStartup).then(() => { performance.mark?.('hd:assets'); G.ready = true; $('loading').classList.add('hidden'); G.bgModels = loadBackground(PLAN.bg).then(() => (G.allModels = true)); if (mobileApp || QS.get('practice') === '1' || QS.has('flow') || !(QS.has('test') || QS.has('skipintro'))) {
     if (mobileApp) refreshTouch = startTouchControls();
     startFlow();
   } else showSelect(); })

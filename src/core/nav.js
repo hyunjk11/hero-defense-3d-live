@@ -39,5 +39,5 @@ function navigate(move, delay, beforeMove) {
   });
   return navigating;
 }
-export function go(to, delay = 500, beforeMove) { const s = navQuery(location.search, to); return navigate(() => location.replace(location.pathname + '?' + s), delay, beforeMove); }
+export function go(to, delay = 250, beforeMove) { const s = navQuery(location.search, to); return navigate(() => location.replace(location.pathname + '?' + s), delay, beforeMove); }
 export function reload(delay = 0) { return navigate(() => location.reload(), delay); }
