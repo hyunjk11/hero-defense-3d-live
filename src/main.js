@@ -68,6 +68,7 @@ import './audio/sfx.js';
 import './world/barricades.js';
 import './heroes/focus-perk.js';
 import './heroes/abyssal-fx.js';
+import './heroes/cheer-voice.js';
 import { pendingSpawns, towerRateK } from './monsters/abilities.js';
 import { ROSTERS } from './data/monsters.js';
 import * as ROSTER from './core/roster.js';

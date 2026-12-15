@@ -50,6 +50,7 @@
 | `castLegend` | main.js | 2 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `castleResearch` | core/state.js · ui/flow.js | 0 | 기본 상태 (state.js 초기값) |
 | `castSkill` | main.js | 9 | 함수 훅 (다른 모듈·테스트가 호출) |
+| `cheerVoice` | heroes/cheer-voice.js | 0 |  |
 | `choose` | main.js | 51 | main.js 가 노출하는 값/함수 |
 | `chooseBranch` | main.js | 5 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `chooseWait` | ui/select.js | 0 | 함수 훅 (다른 모듈·테스트가 호출) |

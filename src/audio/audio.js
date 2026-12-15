@@ -26,7 +26,7 @@ const raw = {}; // 미리 받아둔 ArrayBuffer (AudioContext는 첫 입력 때 
 for (const k in SFX_FILES) for (const f of SFX_FILES[k]) if (!raw[f]) raw[f] = fetch(`audio/sfx/${f}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
 
 // 필살기 음성 (Q·E 한마디씩 · Google 음성 합성으로 만든 짧은 mp3)
-const VOICE_FILES = ['archer', 'mage', 'warrior', 'gunner', 'fighter'].flatMap(c => [c + '_q', c + '_e']), rawVoice = {};
+const VOICE_FILES = ['archer', 'mage', 'warrior', 'gunner', 'fighter'].flatMap(c => [c + '_q', c + '_e']).concat([1, 2, 3, 4].map(n => 'fighter_win' + n)), rawVoice = {};
 for (const f of VOICE_FILES) rawVoice[f] = fetch(`audio/voice/${f}.mp3?c=2`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
 
 export const Snd = {
