@@ -7,6 +7,7 @@ import { terrainInstances } from '../render/terrain-instances.js';
 import { Snd } from '../audio/audio.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32, rnd } from '../core/util.js';
 import { CORE, DUNGEON, GH, GW, NT, PRACTICE_SANDBOX, S, SPAWN, SPAWNS, STAGE, T, isBlock, tileX, tileZ } from '../core/grid.js';
 import { dungeonLayout } from '../data/dungeon.js';
@@ -220,24 +221,35 @@ function portalYaw(s) { return s[0] <= 0 || s[0] >= GW - 1 ? Math.PI / 2 : 0; }
 // 코어 (성 + 수정)
 const core = new THREE.Group(); scene.add(core);
 const crystal = new THREE.Group(), coreLight = new THREE.PointLight(0x3ae8ff, 25, 14), crystalMat = toon(0x38b8e0, { emissive: 0x1890c0, emissiveIntensity: .55 }), coreRings = [];
-// 코어: 팔각 2단 제단 + 모서리 탑 4개 + 금빛 받침 발톱 → 그 위에 뜬 육각 수정(조각 6개 · 고리 3개 · 빛기둥). crystal 그룹 회전·상하 움직임과 coreRings 회전은 main.js, 피격 붉은 번쩍임은 crystalMat (monsters/enemy.js)
+// 코어 = 성 + 수정. 성: 기단 위에 성벽 4면(총안·성문·깃발) + 모서리 탑 4개(지붕·깃대) + 가운데 팔각 본채. 본채 위에 육각 수정(조각 6개 · 고리 3개 · 빛기둥)이 떠 있다.
+// 성은 재질별로 도형을 합쳐 메시 8개로 그린다 (조각마다 메시를 만들면 100개가 넘음). crystal 그룹 회전·상하 움직임과 coreRings 회전은 main.js, 피격 붉은 번쩍임은 crystalMat (monsters/enemy.js)
 function buildCore() {
   core.position.set(tileX(CORE[0]), 0, tileZ(CORE[1]));
-  const stone = toon(0xc9c2dc), dark = toon(0x8d86ad), roof = toon(0x4a6ae8), gold = toon(0xffcc44, { emissive: 0x442200 }), lit = glow(0x7af6ff, .9);
+  const stone = toon(0xd3cce6), dark = toon(0x8d86ad), roof = toon(0x3f5fe0), gold = toon(0xffcc44, { emissive: 0x442200 }), wood = toon(0x6b4630), cloth = toon(0x4668ea), lit = glow(0x7af6ff, .9), pool = glow(0x38b8e0, .45);
   const add = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
   const gem = (r, h, mid) => { const g = new THREE.LatheGeometry([new THREE.Vector2(0, -h), new THREE.Vector2(r, -mid), new THREE.Vector2(r * .88, mid), new THREE.Vector2(0, h)], 6).toNonIndexed(); g.computeVertexNormals(); return g; };
-  mk(new THREE.CylinderGeometry(2.1, 2.3, .6, 8), dark, 0, .3, 0, core).rotation.y = Math.PI / 8; mk(new THREE.CylinderGeometry(1.75, 1.92, .6, 8), stone, 0, .9, 0, core).rotation.y = Math.PI / 8;
-  mk(new THREE.TorusGeometry(1.78, .08, 6, 8), gold, 0, 1.21, 0, core, 0).rotation.set(Math.PI / 2, 0, Math.PI / 8);
-  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => { mk(new THREE.CylinderGeometry(.34, .42, 1.7, 10), stone, x * 1.3, 1.45, z * 1.3, core); mk(new THREE.TorusGeometry(.38, .06, 6, 12), gold, x * 1.3, 2.28, z * 1.3, core, 0).rotation.x = Math.PI / 2;
-    mk(new THREE.ConeGeometry(.54, 1, 10), roof, x * 1.3, 2.8, z * 1.3, core); mk(new THREE.OctahedronGeometry(.13, 0), lit, x * 1.3, 3.42, z * 1.3, core, 0); mk(new THREE.BoxGeometry(.14, .42, .14), lit, x * 1.55, 1.7, z * 1.55, core, 0).rotation.y = Math.PI / 4; });
-  mk(new THREE.CylinderGeometry(.72, 1, .45, 8), gold, 0, 1.43, 0, core).rotation.y = Math.PI / 8; mk(new THREE.CylinderGeometry(.52, .52, .06, 20), glow(0x38b8e0, .45), 0, 1.68, 0, core, 0);
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, m = mk(new THREE.ConeGeometry(.12, 1, 5), gold, Math.cos(a) * .82, 2.05, Math.sin(a) * .82, core); m.rotation.set(0, -a, .32); }
-  const rune = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.38, 40), add(0x7af6ff, .18)); rune.rotation.x = -Math.PI / 2; rune.position.y = 1.215; core.add(rune);
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.42, .62, 4.2, 16, 1, true), add(0x6adcff, .04)); beam.position.y = 3.8; core.add(beam);
+  const bag = new Map(), H = Math.PI / 2;
+  const put = (mat, geo, x, y, z, k = 0, ry = 0, rz = 0, rx = 0) => { const g = geo.index ? geo.toNonIndexed() : geo; if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); if (ry) g.rotateY(ry); g.translate(x, y, z); if (k) g.rotateY(k * H); if (!bag.has(mat)) bag.set(mat, []); bag.get(mat).push(g); };
+  put(dark, new RoundedBoxGeometry(3.9, .5, 3.9, 2, .12), 0, .25, 0);
+  put(stone, new THREE.CylinderGeometry(1, 1.15, 1.1, 8), 0, 1, 0, 0, Math.PI / 8); put(dark, new THREE.CylinderGeometry(1.08, 1.08, .12, 8), 0, 1.5, 0, 0, Math.PI / 8);
+  put(gold, new THREE.CylinderGeometry(.78, 1, .2, 8), 0, 1.65, 0, 0, Math.PI / 8); put(pool, new THREE.CylinderGeometry(.55, .55, .05, 20), 0, 1.77, 0);
+  for (let k = 0; k < 4; k++) {
+    put(stone, new THREE.BoxGeometry(2.2, 1.5, .42), 0, 1.2, 1.4, k); put(dark, new THREE.BoxGeometry(2.2, .1, .5), 0, 1.93, 1.4, k);
+    for (const x of [-.78, -.26, .26, .78]) put(stone, new THREE.BoxGeometry(.3, .26, .46), x, 2.1, 1.4, k);
+    put(wood, new THREE.BoxGeometry(.66, .95, .08), 0, .93, 1.63, k); put(gold, new THREE.TorusGeometry(.33, .06, 6, 12, Math.PI), 0, 1.4, 1.63, k); put(gold, new THREE.BoxGeometry(.06, .95, .1), 0, .93, 1.65, k);
+    for (const x of [-.72, .72]) { put(cloth, new THREE.BoxGeometry(.34, .7, .05), x, 1.28, 1.63, k); put(gold, new THREE.BoxGeometry(.42, .06, .08), x, 1.66, 1.63, k); put(gold, new THREE.OctahedronGeometry(.09, 0), x, 1.3, 1.67, k); }
+    put(dark, new THREE.CylinderGeometry(.6, .66, .4, 12), 1.4, .65, 1.4, k); put(stone, new THREE.CylinderGeometry(.46, .54, 3, 12), 1.4, 1.95, 1.4, k); put(dark, new THREE.CylinderGeometry(.62, .48, .28, 12), 1.4, 3.5, 1.4, k);
+    put(gold, new THREE.TorusGeometry(.5, .05, 6, 14), 1.4, 3.2, 1.4, k, 0, 0, H); put(roof, new THREE.ConeGeometry(.68, 1.3, 12), 1.4, 4.29, 1.4, k); put(gold, new THREE.SphereGeometry(.1, 8, 6), 1.4, 4.98, 1.4, k);
+    put(dark, new THREE.CylinderGeometry(.025, .025, .6, 5), 1.4, 5.3, 1.4, k); put(cloth, new THREE.BoxGeometry(.38, .2, .03), 1.6, 5.46, 1.4, k);
+    for (const y of [1.5, 2.6]) put(lit, new THREE.BoxGeometry(.13, .38, .13), 1.76, y, 1.76, k, Math.PI / 4);
+    put(gold, new THREE.ConeGeometry(.12, .9, 5), .8, 2.05, 0, k, 0, .32);
+  }
+  for (const [mat, list] of bag) mk(mergeGeometries(list), mat, 0, 0, 0, core, mat === lit || mat === pool || mat === cloth ? 0 : .035);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.42, .62, 4.2, 16, 1, true), add(0x6adcff, .04)); beam.position.y = 3.9; core.add(beam);
   mk(gem(.8, 1.45, .32), crystalMat, 0, 0, 0, crystal);
-  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, r = k % 2 ? 1.02 : 1.18, m = mk(gem(k % 2 ? .15 : .21, k % 2 ? .38 : .55, .12), crystalMat, Math.cos(a) * r, k % 2 ? .5 : -.5, Math.sin(a) * r, crystal); m.rotation.set(0, -a, k % 2 ? -.3 : .3); }
-  [[1.3, 0, 0x7af6ff], [1.5, .45, 0xffe06a], [1.68, -.95, 0x3ab0ff]].forEach(([r, tilt, c]) => { const ring = new THREE.Mesh(new THREE.TorusGeometry(r, .045, 8, 56), glow(c, .45)); ring.rotation.x = Math.PI / 2 + tilt;
-    const bead = new THREE.Mesh(new THREE.OctahedronGeometry(.13, 0), glow(c, 1.2)); bead.position.x = r; ring.add(bead); crystal.add(ring); coreRings.push(ring); });
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, r = k % 2 ? .98 : 1.1, m = mk(gem(k % 2 ? .15 : .21, k % 2 ? .38 : .55, .12), crystalMat, Math.cos(a) * r, k % 2 ? .5 : -.5, Math.sin(a) * r, crystal); m.rotation.set(0, -a, k % 2 ? -.3 : .3); }
+  [[1, 0, 0x7af6ff], [1.12, .45, 0xffe06a], [1.25, -.95, 0x3ab0ff]].forEach(([r, tilt, c]) => { const ring = new THREE.Mesh(new THREE.TorusGeometry(r, .045, 8, 56), glow(c, .45)); ring.rotation.x = Math.PI / 2 + tilt;
+    const bead = new THREE.Mesh(new THREE.OctahedronGeometry(.12, 0), glow(c, 1.2)); bead.position.x = r; ring.add(bead); crystal.add(ring); coreRings.push(ring); });
   crystal.position.y = 3.6; core.add(crystal); coreLight.position.y = 3.6; core.add(coreLight); G.coreHb = hpBar(core, 6.2, 3.2, 0x5af0ff, { grade: false, h: .2 });
 }
 function damageTile(t, dmg) {
