@@ -216,15 +216,15 @@ body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
 .mobileBattle #hud #tinfo{top:auto;bottom:calc(var(--mb) + 4px);right:calc(var(--mr) + 208px);left:auto;width:min(230px,46vw);max-height:calc(100dvh - var(--tools-row) - var(--mb) - 8px);overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;z-index:12}
 .mobileBattle #hud #tinfo button{min-height:46px;touch-action:pan-y}
 /* 2026-12-15: 타워 정보 창 = 화면 아래 얇은 가로 띠 (예전 세로 창은 탭한 타워와 사거리 원을 가렸다). 왼쪽: 이름·별 한 줄 + 수치 칸 한 줄 · 오른쪽: 같은 크기 버튼 3개 · 전문화 선택은 띠 윗줄 */
-.mobileBattle #hud #tinfo:not(.hidden){display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:5px 6px;box-sizing:border-box;min-height:58px;left:calc(var(--ml) + var(--stick) + 14px);right:calc(var(--mr) + 208px);width:auto;padding:7px 236px 7px 12px;border-radius:14px;background:#15111fee;border:1px solid #c9a24a88;overflow:visible}
+.mobileBattle #hud #tinfo:not(.hidden){display:flex;flex-wrap:wrap;align-items:center;flex-direction:row;justify-content:flex-start;align-content:center;gap:5px 6px;box-sizing:border-box;min-height:58px;left:calc(var(--ml) + var(--stick) + 14px);right:calc(var(--mr) + 208px);width:auto;padding:7px 236px 7px 12px;border-radius:14px;background:#15111fee;border:1px solid #c9a24a88;overflow:visible}
 .mobileBattle #hud #tinfo::before{content:'';order:4;flex:0 0 100%;height:0;margin:-3px 0}
 .mobileBattle #hud #tinfo #tName{order:1;margin:0;padding:0;border:0;font-size:14px;font-weight:800;letter-spacing:0;color:#ffe08a;white-space:nowrap}
 .mobileBattle #hud #tinfo #tStats{display:contents}
 .mobileBattle #hud #tinfo #tStats br,.mobileBattle #hud #tinfo #tStats .txp{display:none}
 .mobileBattle #hud #tinfo #tStats .tstar{order:2;font-size:12px;line-height:1}
 .mobileBattle #hud #tinfo #tStats .ts{order:5;font-size:11px;line-height:1;white-space:nowrap;padding:4px 8px;border-radius:9px;background:#ffffff10;color:#e8dcc0}
-.mobileBattle #hud #tinfo #tStats .ts.xp{order:3;padding:0;background:none;color:#a898c0}
-.mobileBattle #hud #tinfo #tStats .ts.note{background:none;padding:0;color:#a898c0}
+.mobileBattle #hud #tinfo #tStats .ts.ts-xp{order:3;padding:0;background:none;color:#a898c0}
+.mobileBattle #hud #tinfo #tStats .ts.ts-note{background:none;padding:0;color:#a898c0}
 .mobileBattle #hud #tinfo #tBranch:not(.hidden){order:0;flex:0 0 calc(100% + 224px);margin:0 -224px 2px 0}
 .mobileBattle #hud #tinfo .tBranchChoice{flex-direction:row;justify-content:center;gap:6px;min-height:42px;padding:4px 6px;font-size:13px;border-radius:10px}
 .mobileBattle #hud #tinfo .tBranchChoice span{font-size:19px}
