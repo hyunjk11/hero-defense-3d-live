@@ -18,6 +18,10 @@ export const MAIN = { atk: [6, 9, 13, 18, 25], hp: [8, 12, 17, 24, 32], crit: [3
 const SUBV = { atk: 4, hp: 5, spd: 4, rng: 3, crit: 3, critD: 10, skill: 6, cdr: 3 }; // 서브 스탯 기준값(등급마다 +40%)
 export const SUBN = [0, 1, 1, 2, 2];
 export const CAP = 40, MAXE = 10;
+// 🎒 가방 확장 (2026-12-15): save.bagX = 확장 단계 0..BAG_STEPS (0이면 키 없음) · 40칸 → 단계마다 +10 → 최대 80칸 (비용은 account/storage.js)
+export const BAG_STEP = 10, BAG_STEPS = 4;
+export const bagX = s => { const v = Math.floor(+(s && s.bagX)); return Number.isFinite(v) ? Math.max(0, Math.min(BAG_STEPS, v)) : 0; };
+export const bagCap = s => CAP + BAG_STEP * bagX(s);
 const ACC_MAIN = ['crit', 'spd', 'skill', 'cdr'];
 export const GEAR_NAMES = {
   archer: [['낡은 사냥 활', '참나무 활'], ['숲지기의 장궁', '바람결 활'], ['은월의 활', '매의 눈 장궁'], ['폭풍추적자', '별빛 사수의 활'], ['세계수의 활 이그드라', '태양궁 아폴리아']],
@@ -116,7 +120,7 @@ export function addChests(save, list) {
 export function openChests(save, n = Infinity, ids = null) {
   if (!Array.isArray(save.chests)) save.chests = []; const L = save.chests, have = new Set(allItems(save).map(x => x.id));
   const want = (ids ? L.filter(c => ids.includes(c.id)) : L.slice()).slice(0, Math.max(0, Math.floor(n === Infinity ? L.length : +n || 0)));
-  let free = Math.max(0, CAP - save.inv.length); const opened = []; let souls = 0, blocked = 0;
+  let free = Math.max(0, bagCap(save) - save.inv.length); const opened = []; let souls = 0, blocked = 0;
   for (const c of want) {
     if (have.has(c.it.id)) { L.splice(L.indexOf(c), 1); continue; } // 이미 가방·창고에 있는 장비(다른 기기에서 열림) → 상자만 정리
     if (free <= 0) { blocked++; continue; }
@@ -128,7 +132,7 @@ export function openChests(save, n = Infinity, ids = null) {
 // 요약 화면 정렬: 등급 높은 순 → 전설 무기 → 장비 위력
 export const byRarity = (a, b) => b.it.g - a.it.g || (!!legendKey(b.it) - !!legendKey(a.it)) || power(b.it) - power(a.it);
 export function gradeCount(opened) { const c = [0, 0, 0, 0, 0]; for (const x of opened) c[x.it.g]++; return c; }
-export function addItems(save, items) { const res = []; for (const it of items) { if (save.inv.length < CAP) { save.inv.push(it); res.push({ it, auto: false }); } else { const y = dismantleYield(it); for (const k in y) save.mat[k] += y[k]; res.push({ it, auto: true, y }); } } return res; }
+export function addItems(save, items) { const res = []; for (const it of items) { if (save.inv.length < bagCap(save)) { save.inv.push(it); res.push({ it, auto: false }); } else { const y = dismantleYield(it); for (const k in y) save.mat[k] += y[k]; res.push({ it, auto: true, y }); } } return res; }
 
 // ---------- 대장간 ----------
 export const ENH_RATE = [100, 95, 90, 80, 70, 60, 50, 40, 30, 25];
@@ -151,7 +155,7 @@ export function dismantle(save, ids) { const got = { steel: 0, crystal: 0 }; let
 // 제작: ch(클리어한 챕터)를 고르면 그 챕터 세트 (비용 +20%). ch 없으면 예전 그대로
 export const SET_COST = 1.2;
 export const craftCost = (R, ch) => (ch ? Object.fromEntries(Object.entries(R.cost).map(([k, v]) => [k, Math.ceil(v * SET_COST)])) : R.cost);
-export function craft(save, recipe, slot, hero, r = Math.random, ch) { const R = RECIPES.find(x => x.k === recipe); if (!R) return [save, 'none']; if (save.inv.length >= CAP) return [save, 'full']; ch = CHSET[ch] ? +ch : undefined; const cost = craftCost(R, ch); if (!afford(save, cost)) return [save, 'poor']; pay(save, cost); const it = randomItem(hero, R.odds, r, slot, ch); save.inv.push(it); codexAdd(save, it); return [save, 'ok', it]; }
+export function craft(save, recipe, slot, hero, r = Math.random, ch) { const R = RECIPES.find(x => x.k === recipe); if (!R) return [save, 'none']; if (save.inv.length >= bagCap(save)) return [save, 'full']; ch = CHSET[ch] ? +ch : undefined; const cost = craftCost(R, ch); if (!afford(save, cost)) return [save, 'poor']; pay(save, cost); const it = randomItem(hero, R.odds, r, slot, ch); save.inv.push(it); codexAdd(save, it); return [save, 'ok', it]; }
 
 export const REROLL_COST = [0, 25, 40, 60, 90]; // 등급별 강철
 export const canReroll = it => !!(it && !it.uq && SUBN[it.g] > 0);
@@ -186,12 +190,12 @@ export function cleanItem(x, heroes) {
   if (x.s === 'weapon') { const h = heroKey(x.h); if (!heroes.includes(h)) return null; it.h = h; const u = legendKey({ ...it, u: x.u }); if (u) it.u = u; } if (BOSS_SETS[x.set] && g === BOSS_SETS[x.set].grade && BOSS_SETS[x.set].names[it.h || it.s]) it.set = x.set; else if (x.c) it.c = Number(x.c); return it;
 }
 export function cleanEquip(d, e, heroes) {
-  const seen = new Set(), all = (Array.isArray(d.inv) ? d.inv : []).map(x => cleanItem(x, heroes)).filter(x => x && !seen.has(x.id) && seen.add(x.id)), keep = new Set(all.slice(0, CAP + 20));
+  const seen = new Set(), all = (Array.isArray(d.inv) ? d.inv : []).map(x => cleanItem(x, heroes)).filter(x => x && !seen.has(x.id) && seen.add(x.id)), keep = new Set(all.slice(0, bagCap(d) + 20));
   e.inv = all.filter(x => keep.has(x));
   // 📦 창고 (2026-10-24): 문자열(서버 압축)·객체 둘 다 → cleanItem. 가방에 같은 id 가 있으면 가방 쪽만 (중복 없음). 넘친 가방 장비(CAP+20 초과)는 버리지 않고 창고로.
 
   const seenS = new Set(e.inv.map(x => x.id)), stor = [...(Array.isArray(d.stor) ? d.stor : []).map(x => cleanItem(unpackItem(x), heroes)), ...all.filter(x => !keep.has(x))].filter(x => x && !seenS.has(x.id) && seenS.add(x.id)), keepS = new Set(stor.slice(0, STOR_HARD));
-  e.stor = stor.filter(x => keepS.has(x)); const sx = fin(d.storX, 0, STOR_STEPS, 0); if (sx) e.storX = sx; // 확장 단계 (0이면 키 생략)
+  e.stor = stor.filter(x => keepS.has(x)); const sx = fin(d.storX, 0, STOR_STEPS, 0); if (sx) e.storX = sx; const bx = bagX(d); if (bx) e.bagX = bx; // 확장 단계 (0이면 키 생략)
   const m = d.mat && typeof d.mat === 'object' ? d.mat : {}; e.mat = { steel: fin(m.steel, 0, 1e7, 0), crystal: fin(m.crystal, 0, 1e7, 0) }; const es = fin(m.essence, 0, 1e7, 0); if (es) e.mat.essence = es; // 전직 정수 (0이면 키 생략 → 옛 세이브 모양 그대로)
   e.eq = {}; const eq = d.eq && typeof d.eq === 'object' ? d.eq : {};
   for (const h of heroes) { e.eq[h] = {}; for (const sl of SLOT_KEYS) { const id = (eq[h] || {})[sl], it = e.inv.find(x => x.id === id); if (it && it.s === sl && canEquip(it, h) && !isEquipped(e, id)) e.eq[h][sl] = id; } }
@@ -218,7 +222,7 @@ export function mergeEquip(a, b, m, heroes) {
   const inStor = it => !eqd.has(it.id) && (aAll.some(y => y.id === it.id) ? aStor.has(it.id) : bStor.has(it.id)), inv = pool.filter(x => !inStor(x)), stor = pool.filter(inStor);
   const chests = [...(b.chests || [])]; for (const c of a.chests || []) if (!chests.some(x => x.id === c.id)) chests.push(c);
   const codex = {}; for (const c of [a.codex || {}, b.codex || {}]) for (const ch in c) for (const r in c[ch]) (codex[ch] ||= {})[r] = ((codex[ch] || {})[r] || 0) | c[ch][r];
-  return cleanEquip({ inv, stor, storX: Math.max(fin(a.storX, 0, STOR_STEPS, 0), fin(b.storX, 0, STOR_STEPS, 0)), eq, chests, mat: { steel: Math.max(a.mat.steel, b.mat.steel), crystal: Math.max(a.mat.crystal, b.mat.crystal), essence: Math.max(a.mat.essence || 0, b.mat.essence || 0) }, codex, codexRw: [...(a.codexRw || []), ...(b.codexRw || [])] }, m, heroes);
+  return cleanEquip({ inv, stor, bagX: Math.max(bagX(a), bagX(b)), storX: Math.max(fin(a.storX, 0, STOR_STEPS, 0), fin(b.storX, 0, STOR_STEPS, 0)), eq, chests, mat: { steel: Math.max(a.mat.steel, b.mat.steel), crystal: Math.max(a.mat.crystal, b.mat.crystal), essence: Math.max(a.mat.essence || 0, b.mat.essence || 0) }, codex, codexRw: [...(a.codexRw || []), ...(b.codexRw || [])] }, m, heroes);
 }
 
 export const isLocked=(save,id)=>(save.lockedGear||[]).includes(id);

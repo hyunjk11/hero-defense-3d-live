@@ -31,7 +31,7 @@ test('fresh save cannot import money, stages, equipment, codex or guest progress
 });
 test('generic save rejects every protected economy family and foreign identity',async()=>{
  const db=fixture(funded()),before=structuredClone(db.tables);
- const edits=[s=>s.souls++,s=>s.mat.steel++,s=>s.mat.crystal++,s=>s.mat.essence++,s=>s.heroLv.mage.hp++,s=>s.st={'1-1':3},s=>s.starRw++,s=>s.stats.runs++,s=>s.bestWave=9,s=>s.mailLog=[1],s=>s.inv=[E.makeItem('armor',null,4,rng())],s=>s.chests=[E.chestOf(E.makeItem('armor',null,4,rng()),'chest')],s=>s.adv.mage={b:'frost',n:1},s=>s.hardRewardSeq=1,s=>s.storX=1,s=>s.codexRw=['1:all']];
+ const edits=[s=>s.souls++,s=>s.mat.steel++,s=>s.mat.crystal++,s=>s.mat.essence++,s=>s.heroLv.mage.hp++,s=>s.st={'1-1':3},s=>s.starRw++,s=>s.stats.runs++,s=>s.bestWave=9,s=>s.mailLog=[1],s=>s.inv=[E.makeItem('armor',null,4,rng())],s=>s.chests=[E.chestOf(E.makeItem('armor',null,4,rng()),'chest')],s=>s.adv.mage={b:'frost',n:1},s=>s.hardRewardSeq=1,s=>s.storX=1,s=>s.bagX=1,s=>s.codexRw=['1:all']];
  for(const edit of edits){const s=saved(db);edit(s);await assert.rejects(query(db,s),e=>e.code==='ECONOMY_ACTION_REQUIRED');assert.deepEqual(db.tables,before);}
  await assert.rejects(query(db,saved(db),iso,{id:'b'}),e=>e.code==='42501');assert.deepEqual(db.tables,before);
 });

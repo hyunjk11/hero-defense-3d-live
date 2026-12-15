@@ -11,6 +11,7 @@ import { CLASSES, heroLabel } from '../data/heroes.js';
 import {directGearEnabled,runDirectGear,pendingReroll,keepReroll} from '../account/direct-gear-client.js';
 import * as Acc from '../account/account.js';
 import * as E from '../account/equip.js';
+import * as SG from '../account/storage.js';
 import * as P from '../account/progress.js';
 import * as SX from '../account/steel.js';
 import { closeLab } from './lab.js';
@@ -43,12 +44,20 @@ function renderInv() {
   if (so) { renderStorage(s, STC); return; } if(ui.invTab==='presets'){$('invHead').textContent='전투 편성';mountLoadouts($('codexBody'),s,renderInv,()=>hooks.onChange(),()=>ui.inv&&ui.invTab==='presets');return;} if (cx) { const onAdv = !!codexExtra.adv && ui.cxKind === 'adv'; $('invHead').innerHTML = onAdv ? '📖 모험 도감' : `📖 장비 도감 · <span style="color:#ffe08a">${heroLabel(h)}</span>`; if (onAdv) { hideTip(); $('codexBody').innerHTML = codexExtra.adv.html(); } else renderCodex(s); mountCodexKinds($('codexBody'), ui, () => { Snd.play('ui'); renderInv(); }); return; }
   const list = sorted(s.inv.filter(x => ui.invF === 'all' || x.s === ui.invF), s);
   const sel = s.inv.find(x => x.id === ui.invSel), cur = sel ? s.inv.find(x => x.id === eq[sel.s]) : null;
-  $('invHead').innerHTML = `🎒 가방 <b class="${s.inv.length >= E.CAP ? 'full' : ''}">${s.inv.length}/${E.CAP}</b> · <span style="color:#ffe08a">${heroLabel(h)}</span>`;
+  $('invHead').innerHTML = `🎒 가방 <b class="${s.inv.length >= E.bagCap(s) ? 'full' : ''}">${s.inv.length}/${E.bagCap(s)}</b> · <span style="color:#ffe08a">${heroLabel(h)}</span>`;
   $('invSlots').innerHTML = E.SLOT_KEYS.map(sl => { const it = s.inv.find(x => x.id === eq[sl]); return `<div class="slot" data-sl="${sl}"><div class="slh">${E.SLOTS[sl]}</div>${it ? tile(it, s) : `<div class="itile emptyT"><span class="ic">${sl === 'weapon' ? weaponIcon(h) : iconKey(sl)}</span></div>`}</div>`; }).join('');
   $('invBonus').innerHTML = bonusHtml(E.bonus(s, h));
   $('invFilt').innerHTML = [['all', '전체'], ['weapon', '무기'], ['armor', '방어구'], ['acc', '장신구']].map(([k, n]) => `<button class="ftab ${ui.invF === k ? 'on' : ''}" data-f="${k}">${n}</button>`).join('');
   $('invGrid').innerHTML = list.length ? list.map(it => tile(it, s, it.id === ui.invSel ? 'sel' : '')).join('') : '<div class="emptyMsg">장비가 없어요. 출정해서 5웨이브마다 보상 상자를, 보스에게서 장비를 얻거나 대장간에서 제작하세요!</div>';
-  const full = s.inv.length >= E.CAP; $('invMsg').innerHTML = full ? '⚠ 가방이 가득 찼어요! 보상 상자를 열 수 없어요 — 대장간에서 분해해 공간을 만드세요. <button class="gbtn sm" id="invToDis">⚒ 분해하러 가기</button>' : s.inv.length >= E.CAP - 5 ? `가방이 거의 찼어요 (${E.CAP - s.inv.length}칸 남음)` : ''; if ($('invToDis')) $('invToDis').onclick = () => { Snd.play('ui'); ui.smTab = 'dis'; openSmith(); }; // Q-10 가방 가득 → 대장간 분해 탭
+  const bagCap = E.bagCap(s), full = s.inv.length >= bagCap; $('invMsg').innerHTML = full ? '⚠ 가방이 가득 찼어요! 보상 상자를 열 수 없어요 — 대장간에서 분해해 공간을 만드세요. <button class="gbtn sm" id="invToDis">⚒ 분해하러 가기</button>' : s.inv.length >= bagCap - 5 ? `가방이 거의 찼어요 (${bagCap - s.inv.length}칸 남음)` : '';
+  { // 🎒 가방 확장 (2026-12-15): 창고와 같은 방식 — 강철 또는 영혼석으로 +10칸씩 최대 80칸
+    const nx = SG.bagNextCost(s), bx = E.bagX(s);
+    $('invMsg').innerHTML += nx ? `<div class="stoExp bagExp"><span>가방 확장 +${E.BAG_STEP} <small>(${bx}/${E.BAG_STEPS}단계 · 최대 ${SG.bagMax()}칸)</small></span><button class="gbtn sm bagExpGo" data-pay="steel" ${s.mat.steel >= nx.steel ? '' : 'disabled'}><i class="mi steel"></i>강철 ${nx.steel}</button><button class="gbtn sm bagExpGo" data-pay="souls" ${s.souls >= nx.souls ? '' : 'disabled'}><i class="mi souls"></i>영혼석 ${nx.souls}</button><span class="bagExpMsg">${ui.bagMsg || ''}</span></div>` : `<div class="stoExp bagExp"><span class="maxT">✦ 가방 최대 확장 ${SG.bagMax()}칸 ✦</span></div>`; ui.bagMsg = '';
+    document.querySelectorAll('#invMsg .bagExpGo').forEach(b => b.onclick = async () => { const pay = b.dataset.pay, c = SG.bagNextCost(Acc.load()); if (!c || b.disabled) return;
+      if (!(await askConfirm({ title: '가방 확장', icon: '🎒', body: `${pay === 'steel' ? `강철 ${c.steel}` : `영혼석 ${c.souls}`}을(를) 써서 가방을 ${E.bagCap(Acc.load())} → ${E.bagCap(Acc.load()) + E.BAG_STEP}칸으로 늘릴까요?`, ok: '확장' }))) return;
+      let r; try { if (directGearEnabled()) { const [out] = await runDirectGear([{ p_action: 'expand', p_item: 'bag', p_pay: pay }]); r = out.reason; } else Acc.update(d => { const o = SG.bagExpand(d, pay); r = o[1]; return o[0]; }); } catch (e) { ui.bagMsg = esc(e.message); renderInv(); return; }
+      if (r === 'ok') { Snd.play('upgrade'); Snd.play('coins', { delay: .1 }); ui.bagMsg = `<span class="gotPop">가방이 ${E.bagCap(Acc.load())}칸으로 늘었어요!</span>`; hooks.cheer?.(); } else { Snd.play('error'); ui.bagMsg = r === 'poor' ? (pay === 'steel' ? '강철이 부족해요' : '영혼석이 부족해요') : '더 확장할 수 없어요'; }
+      hooks.onChange(true); renderInv(); }); } if ($('invToDis')) $('invToDis').onclick = () => { Snd.play('ui'); ui.smTab = 'dis'; openSmith(); }; // Q-10 가방 가득 → 대장간 분해 탭
   let act = '';
   if (sel) { const who = eqOf(s, sel.id); act = !E.canEquip(sel, h) ? `<div class="warn">${clsN(sel.h)} 전용 무기예요</div>` : who === h ? `<button class="gbtn" id="invUneq">해제</button>` : `<button class="gbtn main" id="invEq">장착${who ? ` (${clsN(who)}에게서 가져오기)` : ''}</button>${pwrLine(cur && cur.id !== sel.id ? cur : null, sel)}`; }
   $('invDetail').innerHTML = sel ? card(sel, cur && cur.id !== sel.id ? cur : null) + comparisonHtml(s,h,sel) + `<div class="acts">${act}<button class="gbtn" id="invLock">${E.isLocked(s,sel.id)?'🔒 잠금 해제':'🔓 분해 잠금'}</button></div>` : '<div class="hintS">장비를 눌러 자세히 보기 · 마우스를 올리면 비교</div>';
@@ -129,7 +138,7 @@ function renderSmith() {
     body.innerHTML = `<div class="crSlots">${slots.map(([k, n]) => `<button class="ftab ${ui.crSlot === k ? 'on' : ''}" data-s="${k}">${k === 'weapon' ? weaponIcon(h) : iconKey(k)} ${n}</button>`).join('')}</div>
       <div class="crSets">세트 <button class="ftab ${!ui.crSet ? 'on' : ''}" data-c="0">🎲 무작위</button>${CH_KEYS.map(c => { const C = CHSET[c], un = sets.includes(c); return `<button class="ftab ${ui.crSet === c ? 'on' : ''}" data-c="${c}" ${un ? '' : 'disabled title="그 챕터 보스를 처치하면 열려요"'} style="--cc:${C.color}">${C.badge} ${C.n}${un ? '' : ' 🔒'}</button>`; }).join('')}<small>${ui.crSet ? '세트 제작: 비용 +20%' : ''}</small></div>
       <div class="recipes">${E.RECIPES.map(R => { const od = ui.crSet ? chOdds(R.odds, ui.crSet) : R.odds, t = od.reduce((a, b) => a + b, 0); return `<div class="recipe"><div class="rn">${R.n}</div><div class="odds">${od.map((o, i) => o ? `<div class="ob" style="--gc:${GC(i)};flex:${o}"><span>${E.GRADES[i].n} ${Math.round(o / t * 100)}%</span></div>` : '').join('')}</div><div class="costs">${costHtml(E.craftCost(R, ui.crSet || undefined), s)}</div><button class="gbtn main crGo" data-r="${R.k}">⚒ 제작</button></div>`; }).join('')}</div>
-      ${s.inv.length >= E.CAP ? '<div class="warn">가방이 가득 차서 제작할 수 없어요. 먼저 분해하세요!</div>' : ''}`;
+      ${s.inv.length >= E.bagCap(s) ? '<div class="warn">가방이 가득 차서 제작할 수 없어요. 먼저 분해하세요!</div>' : ''}`;
     body.querySelectorAll('.crSlots .ftab').forEach(b => b.onclick = () => { ui.crSlot = b.dataset.s; Snd.play('ui'); renderSmith(); });
     body.querySelectorAll('.crSets .ftab').forEach(b => b.onclick = () => { if (b.disabled) return; ui.crSet = +b.dataset.c; Snd.play('ui'); renderSmith(); });
     body.querySelectorAll('.crGo').forEach(b => b.onclick = () => doCraft(b.dataset.r));

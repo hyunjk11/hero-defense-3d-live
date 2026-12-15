@@ -35,7 +35,7 @@ export function store(save, ids) { if (!Array.isArray(save.stor)) save.stor = []
 export function take(save, ids) { if (!Array.isArray(save.stor)) save.stor = []; const want = [...new Set(Array.isArray(ids) ? ids : [ids])]; let moved = 0, full = 0;
   for (const id of want) { const i = save.stor.findIndex(x => x.id === id); if (i < 0) continue; const it = save.stor[i];
     if (save.inv.some(x => x.id === id)) { save.stor.splice(i, 1); continue; }
-    if (save.inv.length >= E.CAP) { full++; continue; } save.inv.push(save.stor.splice(i, 1)[0]); moved++; }
+    if (save.inv.length >= E.bagCap(save)) { full++; continue; } save.inv.push(save.stor.splice(i, 1)[0]); moved++; }
   return [save, { moved, full }]; }
 // 일괄: 필터에 맞는 것 전부 (보관 = 장착 제외, 정렬 순서대로 빈칸만큼)
 export const storeAll = (save, f, sort) => store(save, sortItems(storable(save).filter(x => matches(x, f)), sort).map(x => x.id));
@@ -44,6 +44,13 @@ export const takeAll = (save, f, sort) => take(save, sortItems((save.stor || [])
 export function expand(save, pay) { const c = nextCost(save); if (!c) return [save, 'max']; if (pay !== 'steel' && pay !== 'souls') return [save, 'none'];
   if (pay === 'steel') { if ((save.mat.steel || 0) < c.steel) return [save, 'poor']; save.mat.steel -= c.steel; } else { if ((save.souls || 0) < c.souls) return [save, 'poor']; save.souls -= c.souls; }
   save.storX = storX(save) + 1; return [save, 'ok']; }
+// 🎒 가방 확장 (2026-12-15): 창고와 같은 방식 · pay 'steel' | 'souls'. 반환 [save, 'ok'|'max'|'poor'|'none']
+export const BAG_COST = [{ steel: 120, souls: 500 }, { steel: 200, souls: 900 }, { steel: 320, souls: 1500 }, { steel: 480, souls: 2400 }];
+export const bagMax = () => E.CAP + E.BAG_STEP * E.BAG_STEPS;
+export const bagNextCost = s => BAG_COST[E.bagX(s)] || null; // null = 최대
+export function bagExpand(save, pay) { const c = bagNextCost(save); if (!c) return [save, 'max']; if (pay !== 'steel' && pay !== 'souls') return [save, 'none'];
+  if (pay === 'steel') { if ((save.mat.steel || 0) < c.steel) return [save, 'poor']; save.mat.steel -= c.steel; } else { if ((save.souls || 0) < c.souls) return [save, 'poor']; save.souls -= c.souls; }
+  save.bagX = E.bagX(save) + 1; return [save, 'ok']; }
 // ---------- 클라우드 ----------
 // 서버로 보낼 세이브: 창고만 압축 문자열로 (다른 키는 그대로 — 같은 객체를 바꾸지 않음)
 export function packSave(d) { if (!d || typeof d !== 'object' || !Array.isArray(d.stor)) return d; return { ...d, stor: d.stor.map(x => (typeof x === 'string' ? x : packItem(x))).filter(Boolean) }; }

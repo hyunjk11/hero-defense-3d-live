@@ -212,7 +212,8 @@ export function applyGear(save, args, random = Math.random) {
     return { save: next, result: { ok: r.moved === 1, reason: r.moved ? 'ok' : r.full ? 'full' : 'none' } };
   }
   if (a === 'expand') {
-    const [next, r] = S.expand(s, args.pay);
+    if (args.item && args.item !== 'bag') return { save: s, result: { ok: false, reason: 'none' } };
+    const [next, r] = args.item === 'bag' ? S.bagExpand(s, args.pay) : S.expand(s, args.pay);
     return { save: next, result: { ok: r === 'ok', reason: r } };
   }
   if (a === 'equip') {

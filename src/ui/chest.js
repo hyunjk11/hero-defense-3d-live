@@ -53,12 +53,12 @@ function bindBar() {
 }
 function nextChest(note) {
   const ov = $('chestOv'), L = C.S().chests || []; if (!L.length) { closeChestUI(); return; }
-  const x = L[0], full = C.S().inv.length >= E.CAP, boss = x.src === 'boss';
+  const x = L[0], full = C.S().inv.length >= E.bagCap(C.S()), boss = x.src === 'boss';
   ov.innerHTML = `<div class="cvStage chestMode g${x.it.g}" style="--gc:${GC(x.it.g)}"><div class="cvSrc">${SRC_N[x.src] || SRC_N.chest}</div><div class="rays"></div><div class="cglow"></div>
     <div class="chest ${boss ? 'boss' : ''}"><div class="lid"></div><div class="body"><div class="lock"></div></div></div>
     <div class="cvItem"></div><div class="cvTap">${full ? '가방이 가득 찼어요' : '눌러서 열기'}</div></div>${chestBar(L.length)}${full || note ? `<div class="cbNote">${note || fullMsg(L.length)}</div>` : ''}`;
   bindBar(); const st = ov.querySelector('.cvStage'); let phase = 0; Snd.play('place');
-  const open = () => { if (phase || CB.lock) return; if (C.S().inv.length >= E.CAP) { Snd.play('error'); st.classList.add('shake'); setTimeout(() => st.classList.remove('shake'), 720); showNote(fullMsg(chestCount())); return; }
+  const open = () => { if (phase || CB.lock) return; if (C.S().inv.length >= E.bagCap(C.S())) { Snd.play('error'); st.classList.add('shake'); setTimeout(() => st.classList.remove('shake'), 720); showNote(fullMsg(chestCount())); return; }
     phase = 1; CB.busy = true; st.classList.add('shake'); Snd.play('hitArmor');
     setTimeout(async () => { if (!ov.contains(st)) return; let r;try{r=directGearEnabled()?await directOpen(1,[x.id]):doOpen(1,[x.id]);}catch(e){CB.busy=false;phase=0;if(ov.contains(st)){st.classList.remove('shake');showNote(e.message);}return;}if(!ov.contains(st))return;CB.busy = false; const o = r.opened[0];
       if (!o) { if (r.full) showNote(fullMsg(r.left)); phase = 0; st.classList.remove('shake'); if (!r.full) nextChest(); return; }

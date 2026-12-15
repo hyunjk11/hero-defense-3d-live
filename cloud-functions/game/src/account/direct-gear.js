@@ -2,7 +2,7 @@
 // item field; fields used by Rules are extracted only by the trusted migration.
 // Clients may move existing entries or change a validated enhancement level.
 import { unpackItem } from './storpack.js';
-export const GEAR_KEYS = ['inv', 'stor', 'chests', 'eq', 'codex', 'codexRw', 'storX', 'stats'];
+export const GEAR_KEYS = ['inv', 'stor', 'chests', 'eq', 'codex', 'codexRw', 'storX', 'bagX', 'stats'];
 const clone = x => structuredClone(x);
 export function packGearItem(raw) {
   const packed = typeof raw === 'string',
@@ -121,7 +121,7 @@ export function gearOf(save) {
     delete body.it;
     return { body: JSON.stringify(body), id: c.id, it: packGearItem(c.it), souls: c.souls };
   });
-  for (const [k, v] of Object.entries({ eq: {}, codex: {}, codexRw: [], storX: 0, stats: {} }))
+  for (const [k, v] of Object.entries({ eq: {}, codex: {}, codexRw: [], storX: 0, bagX: 0, stats: {} }))
     g[k] = clone(save[k] ?? v);
   return g;
 }
@@ -137,6 +137,7 @@ export function gearSave(g) {
     codex: clone(g.codex),
     codexRw: clone(g.codexRw),
     storX: g.storX,
+    bagX: g.bagX,
     stats: clone(g.stats),
   };
   return Object.fromEntries(g.present.map(k => [k, s[k]]));

@@ -221,7 +221,7 @@ function refreshTown() {
   renderLab();
   if (G.screen !== 'town') return;
   refreshGrowthUI(); const s = HG.viewSave(), A = Acc.A, cls = Sh.usableHero(s.hero), L = s.heroLv[cls];
-  $('twSouls').textContent = s.souls; $('twSteel').textContent = s.mat.steel; $('twCrystal').textContent = s.mat.crystal; $('twBagN').textContent = `${s.inv.length}/${E.CAP}`; $('twStorN').textContent = `${(s.stor || []).length}/${SG.storCap(s)}`; $('twBagN').classList.toggle('full', s.inv.length >= E.CAP); $('twBag').classList.toggle('hasNew', codexClaimable(s)); /* Q-4a 도감 보상 배지 */
+  $('twSouls').textContent = s.souls; $('twSteel').textContent = s.mat.steel; $('twCrystal').textContent = s.mat.crystal; $('twBagN').textContent = `${s.inv.length}/${E.bagCap(s)}`; $('twStorN').textContent = `${(s.stor || []).length}/${SG.storCap(s)}`; $('twBagN').classList.toggle('full', s.inv.length >= E.CAP); $('twBag').classList.toggle('hasNew', codexClaimable(s)); /* Q-4a 도감 보상 배지 */
   { const rb = railBadges(s, cls); document.querySelectorAll('#twRail .railBtn[data-go]').forEach(b => b.classList.toggle('hasNew', !!rb[b.dataset.go])); } /* 레일 배지: 연구 가능 · 축복 가능 */
   const nc = (s.chests || []).length; $('twChest').classList.toggle('hidden', !nc); $('twChestN').textContent = nc;
   $('twBonus').innerHTML = `<div class="lbl">${heroN(cls)} 장비 보너스</div>` + bonusHtml(E.bonus(s, cls)); $('twBest').textContent = s.bestWave; $('twRuns').textContent = s.stats.runs; $('twKills').textContent = s.stats.kills;
