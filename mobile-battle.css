@@ -219,7 +219,7 @@ body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
 .mobileBattle #hud #tinfo:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:"branch branch branch branch" "name up rep sell" "stats up rep sell";align-items:center;gap:1px 6px;left:calc(var(--ml) + var(--stick) + 14px);right:calc(var(--mr) + 208px);width:auto;padding:5px 8px;max-height:calc(100dvh - var(--tools-row) - var(--mb) - 8px)}
 .mobileBattle #hud #tinfo #tName{grid-area:name;margin:0;padding:0;border:0;text-align:left;font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mobileBattle #hud #tinfo #tStats{grid-area:stats;font-size:11px;line-height:1.3;min-width:0}
-.mobileBattle #hud #tinfo #tStats .txp{display:none}
+.mobileBattle #hud #tinfo #tStats{white-space:nowrap;overflow:hidden}.mobileBattle #hud #tinfo #tStats .txp{height:0;margin:0;background:none}
 .mobileBattle #hud #tinfo #tBranch:not(.hidden){grid-area:branch;margin-bottom:4px}
 .mobileBattle #hud #tinfo .tBranchChoice{flex-direction:row;justify-content:center;gap:6px;min-height:44px;padding:4px 6px;font-size:13px}
 .mobileBattle #hud #tinfo .tBranchChoice span{font-size:20px}
