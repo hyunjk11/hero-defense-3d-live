@@ -1,9 +1,8 @@
-// 각성 변신 (PC 전용 연출): 각성한 영웅이 각성 E 를 쓰면 일정 시간 각성 형태(src/awaken)로 변신.
+// 각성 변신 (PC·어플 공통 연출): 각성한 영웅이 각성 E 를 쓰면 일정 시간 각성 형태(src/awaken)로 변신.
 // 피해·판정·쿨다운은 기존 각성 E·기본 공격 그대로이며, 여기서는 겉모습과 연출만 바꿈.
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { scene, renderer } from './scene.js';
-import { mobileApp } from '../ui/mobile-mode.js';
 
 export const AWAKEN_FORM_SECONDS = 15;
 // 전직 분기 → 각성 형태
@@ -40,7 +39,8 @@ const mods = () =>
   }));
 
 export const awakenFormFor = hero => (hero?.awakeningLevel != null && hero.adv?.k && AWAKEN_FORM[hero.adv.k]) || null;
-export const awakenFormEnabled = () => !mobileApp;
+// 2026-12-15: 어플에서도 변신함 (예전엔 PC 에서만 켰음)
+export const awakenFormEnabled = () => true;
 
 // 출정 때 미리 불러 둠 (변신 순간에 모델을 기다리지 않게)
 export function prepareAwakenForm(hero) {
