@@ -29,11 +29,12 @@ test('removing one barricade preserves materials used by its live neighbor',()=>
   bar.api.removeBarricade(a,true);assert.equal(disposed,0);assert.equal(live.g.parent,scene);bar.api.removeBarricade(b,false);
   bar.api.woodM.removeEventListener('dispose',on);bar.api.woodD.removeEventListener('dispose',on);
 });
-test('completed comet releases both owned resources and its callback',()=>{
-  const FX=[],s=read('heroes/advfx.js'),body=s.slice(s.indexOf('function comet('),s.indexOf('function updSanct('));
+test('landed glacier releases its shadow, both owned geometries/materials and its callback',()=>{
+  const FX=[],s=read('heroes/advfx.js'),body=s.slice(s.indexOf('function glacierFall('),s.indexOf('function updSanct('));let landed=0;
   const env=vm.createContext({THREE,...api,scene,FX,P:{},emit:no,near:()=>[],hit:no,cnt:no,ringFx:no,Snd:{play:no}});
-  vm.runInContext(body+'\ncomet(new THREE.Vector3(),1);',env);const m=scene.children.at(-1),c=counts(m);
-  assert.equal(FX.pop()(1),false);assert.equal(m.parent,null);assert.equal(c.geo,1);assert.equal(c.mat,1);assert.equal(FX.length,0);
+  env.onLand=()=>landed++;vm.runInContext(body+'\nglacierFall(new THREE.Vector3(),5,1.6,onLand);',env);const m=scene.children.at(-1),sh=scene.children.at(-2),c=counts(m),cs=counts(sh),tick=FX.pop();
+  assert.equal(tick(1),true);assert.equal(landed,0);assert.equal(sh.parent,scene);assert.equal(tick(.7),true);assert.equal(landed,1);assert.equal(sh.parent,null);assert.equal(cs.geo,1);assert.equal(cs.mat,1);assert.equal(m.parent,scene);assert.equal(c.geo,0);
+  assert.equal(tick(1),false);assert.equal(landed,1);assert.equal(m.parent,null);assert.equal(c.geo,2);assert.equal(c.mat,2);assert.equal(FX.length,0);
 });
 const source=read('combat/projectiles.js');
 const proj=vm.createContext({THREE,...api,G,scene});

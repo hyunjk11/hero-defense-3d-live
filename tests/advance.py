@@ -61,7 +61,7 @@ ATK = { 'wind': "G.advN.multi>0", 'hawk': "G.advN.ap>0", 'flame': "G.advN.burn>0
   'paladin': "true", 'berserk': "G.advN.leech>0", 'duel': "G.advN.rico>0 && G.advN.ricoHit>0", 'thorn': "G.advN.rifle>0 && G.advN.pierceHit>0",
   'tiger': "G.ftN.fin>0 && G.ftN.leech>0 && G.advHeal>0 && G.advHeal<=G.ftN.leech*760*.02+1e-6", 'dragon': "G.ftN.jpFull>0 && G.ftN.jpSlow>0" }  # 서윤(2026-10-24): 피니시·콤보 회복(상한) / 0.8초 완전 장풍·둔화  # 장미 저격수(2026-10-22): 소총 관통
 SKL = { 'wind': (1.6, "G.advN.skill_storm===1 && G.enemies.some(e=>!e.dead&&e.slowT>0)"), 'hawk': (.6, "G.advN.skill_snipe===1 && G.advN.snipeHit>=2"),
-  'flame': (1.8, "G.advN.skill_meteors===1 && G.enemies.filter(e=>!e.dead&&e.hp<1e6).length>=3"), 'frost': (1.15, "G.advN.glacierFreeze>=3 && G.advN.comet===12 && G.enemies.some(e=>!e.dead&&e.frozen&&e.stunT>1.5)"),
+  'flame': (1.8, "G.advN.skill_meteors===1 && G.enemies.filter(e=>!e.dead&&e.hp<1e6).length>=3"), 'frost': (1.75, "G.advN.glacierFreeze>=3 && G.advN.glacier===1 && G.enemies.some(e=>!e.dead&&e.frozen&&e.stunT>1.5)"),
   'paladin': (1.2, "G.advN.sanctHit>0 && G.hero.sanctT>2 && G.enemies.some(e=>!e.dead&&e.slowT>0)"), 'berserk': (.5, "G.hero.spinT>3 && G.hero.spinR>4.3 && G.hero.spinSpd===1.3"),
   'duel': (2.0, "G.hero.roseT>0 && Math.abs(G.hero.roseDur-2.6875*1.4)<1e-3"), 'thorn': (1.4, "G.advN.skill_pierceshot===1 && G.advN.pierceshot===1 && G.advN.snipeN>=2"),
   'tiger': (1.3, "G.ftN.tq===1 && G.ftN.tqImpact===1 && G.ftN.tqHits>=3 && G.ftN.tqWave===1 && G.ftN.tiger===1 && !G.hero.ft.leap && G.hero.skillCd>5"),  # 백호진천권(2026-10-24 패치)

@@ -15,7 +15,7 @@ export const ADV = {
     flame: { n: '업화의 대마도사', icon: '🔥', c: '#ff9a4a', col: 0xff8a3a, d: '폭발 범위 2→3 · 피해 ×0.95 · 착탄 지점 1.5초 불꽃(초당 15%)', mod: { aoe: 3, dmg: .95 }, atk: { burn: { t: 1.5, k: .15, r: 1.6 } },
       skill: 'meteors', sk: '유성우', sd: '메테오 1개(×16) → 3개(각 ×7, 0.3초 간격, 반경 3 산포)', tower: { cannon: { splash: 1.08 } }, td: '대포 타워 폭발 반경 +8%', ws: 1.1 },
     frost: { n: '서리 마녀', icon: '❄️', c: '#8ae8ff', col: 0x8ae8ff, d: '공격마다 1.5초 30% 둔화 · 5번째 공격마다 0.8초 빙결(보스 0.3초) · 공격속도 ×1.1', mod: { rate: 1.1 }, atk: { slow: .3, slowT: 1.5, freezeEvery: 5, freezeT: .8, freezeBoss: .3 },
-      skill: 'glacier', sk: '빙하 낙하', sd: '얼음 혜성 ×12 + 반경 5 적 2초 빙결(보스 0.5초)', tower: { magic: { slowAdd: .1, br: { frost: { freezeEvery: 3 } } } }, td: '마법 타워 둔화 +10%p · 서리 결정 빙결 주기 4→3', ws: 1.1 },
+      skill: 'glacier', sk: '빙하 낙하', sd: '거대 빙하 낙하 300% + 반경 5 적 2초 빙결(보스 0.5초)', tower: { magic: { slowAdd: .1, br: { frost: { freezeEvery: 3 } } } }, td: '마법 타워 둔화 +10%p · 서리 결정 빙결 주기 4→3', ws: 1.1 },
   },
   warrior: {
     paladin: { n: '성기사', icon: '🛡️', c: '#ffe9a0', col: 0xffe9a0, d: '체력 ×1.25 · 방어 .40→.55 · 피격 시 10% 확률 주변 적 0.5초 기절(내부 쿨 2초)', mod: { hp: 1.25, armor: .55 }, atk: { stunCh: .1, stunT: .5, stunCd: 2, stunR: 3 },

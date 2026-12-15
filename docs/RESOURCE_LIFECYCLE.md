@@ -7,7 +7,7 @@ write journals and server transactions are unchanged.
 | --- | --- | --- |
 | Barricade geometry, outlines and five cap materials | One barricade | `removeBarricade` calls `disposeOwned`; its separate HP bar disposes itself |
 | Wood/rope materials | Barricade module | `shareMat`; reused by neighboring and future barricades |
-| Comet geometry/material | One comet | `disposeOwned` on impact, before its FX callback completes |
+| Glacier geometries/materials (빙하 낙하) | One glacier | Shadow disc disposed on landing; `disposeOwned` on the glacier group when it has sunk, before its FX callback completes |
 | Arrow/head, orb and bullet geometry; projectile color materials | Projectile module | `shareGeo` / `shareMat`; a piercing arrow must not release another projectile's resources |
 | Cannon ball, tower piercing mesh and meteor geometry/material | One projectile | Existing `killProj` → `disposeOwned` |
 | Hero clone materials, skeleton bone texture, attached owned effects | One hero clone | `disposeHeroModel` stops/uncaches the mixer and calls `disposeOwned` |

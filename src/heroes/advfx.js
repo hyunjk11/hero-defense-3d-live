@@ -96,7 +96,7 @@ export function rifleShot(t) { const A = hero.adv, a = A.atk, from = muzzle(0), 
   tracer(f2, end, 0xfff0f4, .09); tracer(f2, end, A.col, .2); emit(P, from.x, from.y, from.z, 6, 0xffe0b0, 3, .2); emit(P, from.x, from.y, from.z, 3, 0xff6a9a, 1.5, .5, 1, .2);
   if (!hero.awForm?.on) { Snd.gun(from, { rate: .62, vol: 1.25, big: true }); if (crit) Snd.gun(from, { rate: 1.5, vol: .35, ping: true }); } } // 각성 변신 중엔 변신 동작에 맞춰 냄 (render/awaken-form.js)
 // 관통 저격 (Q): 0.6초 조준(레이저 조준선) → 직선 위 모든 적 600% (보스 포함, 감쇠 없음) — 굵은 장미빛 빔 + 총구 섬광 + 꽃잎
-const SNIPE_AIM = .6, SNIPE_LEN = 32;
+const SNIPE_AIM = .6, SNIPE_LEN = 32; const GLACIER_T = 1.6;
 function pierceShot(tgt, mul, base) { const A = hero.adv, hp = hero.g.position, dir = new THREE.Vector3(tgt.x - hp.x, 0, tgt.z - hp.z); if (dir.lengthSq() < .01) dir.set(Math.sin(hero.face), 0, Math.cos(hero.face)); dir.normalize();
   const ang = hero.face = Math.atan2(dir.x, dir.z), id = (hero.snipeId || 0) + 1; hero.snipeId = id; hero.snipeA = ang; hero.snipeT = SNIPE_AIM + .3; hero.gunT = SNIPE_AIM + .35; hero.path = []; G.gunN.skill++;
   banner('관통 저격!', A.c, 1000); play(hero.ch, 'ShootStand', { force: true }); ringFx(hp, 1.8, A.col, SNIPE_AIM); Snd.play('draw', { pos: hp, rate: .8, force: true }); Snd.whoosh(hp, SNIPE_AIM, 200, 1800, .3);
@@ -134,12 +134,12 @@ export function advSkill(tgt, mul, base) { const A = hero.adv, k = A && A.skill;
     for (let i = 0; i < 3; i++) later(i * .3, () => { const a = hero.face + i * 2.094, rr = i ? 2.4*qr : 0, d = new THREE.Vector3(tgt.x + Math.sin(a) * rr, 0, tgt.z + Math.cos(a) * rr);
       const m = new THREE.Mesh(new THREE.IcosahedronGeometry(.95, 1), glow(0xff5a1a, 5)); m.position.set(d.x - 8, 26, d.z - 4); scene.add(m); G.projs.push({ h:G.curHero, mk:1, kind: 'meteor', m, dest: d, dmg: base * 7 * mul, spd: 32, r: 3.4*qr }); });
     Snd.play('meteorCast', { pos: hp, rate: .9 }); Snd.whoosh(tgt, 1.4, 150, 900, .5); return true; }
-  if (k === 'glacier') { // 빙하 낙하: 얼음 혜성 12 + 반경 5 빙결 2초 (보스 0.5초)
-    banner('빙하 낙하!', A.c, 900); play(hero.ch, 'Spellcast_Long', { once: true, force: true, speed: 1.4 }); hero.atkT = 1; ringFx(tgt, 5, 0x8ae8ff, 1.1);
-    for (let i = 0; i < 12; i++) later(i * .05, () => comet(new THREE.Vector3(tgt.x + Math.cos(i * 2.4) * Math.sqrt((i + .5) / 12) * 4.4, 0, tgt.z + Math.sin(i * 2.4) * Math.sqrt((i + .5) / 12) * 4.4), base * 1.5 * mul));
-    later(1.05, () => { for (const e of near(tgt.x, tgt.z, 5)) { e.stunT = Math.max(e.stunT || 0, e.E.boss ? Math.min(.6,.5*qc) : Math.min(2.4,2*qc)); e.frozen = true; e.slowT = Math.max(e.slowT, Math.min(4.2,3.5*qc)); e.slowAmt = Math.max(e.slowAmt || 0, .4); cnt('glacierFreeze'); }
-      ringFx(tgt, 6, 0xbff4ff, .6); emit(PB, tgt.x, .6, tgt.z, 40, 0x8ae8ff, 8, .9, -4, 3); emit(P, tgt.x, .6, tgt.z, 90, 0xe0fbff, 10, 1, -8, 3); G.shake = Math.max(G.shake || 0, .5); Snd.play('glass', { pos: tgt, force: true }); Snd.play('boom', { pos: tgt, vol: .5, rate: .7 }); });
-    Snd.play('meteorCast', { pos: hp, rate: 1.3 }); return true; }
+  if (k === 'glacier') { // 빙하 낙하: 거대 빙하 한 덩이가 천천히 낙하(1.6초) → 반경 5 피해 300% + 빙결 2초 (보스 0.5초). 떨어지는 동안 그림자 안의 적은 40% 둔화
+    banner('빙하 낙하!', A.c, 900); play(hero.ch, 'Spellcast_Long', { once: true, force: true, speed: 1.4 }); hero.atkT = 1; ringFx(tgt, 5, 0x8ae8ff, GLACIER_T); const gd = new THREE.Vector3(tgt.x, 0, tgt.z), gdmg = base * 3 * mul;
+    for (const e of near(gd.x, gd.z, 5)) { e.slowT = Math.max(e.slowT, GLACIER_T + .2); e.slowAmt = Math.max(e.slowAmt || 0, .4); }
+    glacierFall(gd, 5, GLACIER_T, () => { for (const e of near(gd.x, gd.z, 5)) { e.stunT = Math.max(e.stunT || 0, e.E.boss ? Math.min(.6,.5*qc) : Math.min(2.4,2*qc)); e.frozen = true; e.slowT = Math.max(e.slowT, Math.min(4.2,3.5*qc)); e.slowAmt = Math.max(e.slowAmt || 0, .4); cnt('glacierFreeze'); hit(e, gdmg, '#bff4ff', true); }
+      cnt('glacier'); ringFx(gd, 6.5, 0xbff4ff, .7); ringFx(gd, 4, 0x8ae8ff, .45); emit(PB, gd.x, .6, gd.z, 60, 0x8ae8ff, 9, 1, -4, 4); emit(P, gd.x, .6, gd.z, 140, 0xe0fbff, 12, 1.1, -8, 4); G.shake = Math.max(G.shake || 0, .9); Snd.play('glass', { pos: gd, force: true }); Snd.play('boom', { pos: gd, vol: .9, rate: .5, force: true }); });
+    Snd.play('meteorCast', { pos: hp, rate: .8 }); Snd.whoosh(gd, GLACIER_T, 420, 70, .55); return true; }
   if (k === 'sanct') { // 성역: 4초, 반경 3.5 — 적 40% 둔화 + 0.5초마다 공격력 50%, 영웅 초당 3% 회복
     hero.sanctT = 4; hero.sanctR=3.5*qr; hero.sanctTick = 0; hero.sanctMul = mul; banner('성역!', A.c, 900); play(hero.ch, 'Cheer', { once: true, force: true }); hero.atkT = .6;
     if (!hero.sanct) { hero.sanct = stickyZone(3.5, 0xffc23a); hero.g.add(hero.sanct); } // 금빛 바닥 원 + 빛 벽 (render/skill-fx.js · 풀·눈 맵에서도 보이게)
@@ -152,9 +152,18 @@ export function advSkill(tgt, mul, base) { const A = hero.adv, k = A && A.skill;
   if (k === 'pierceshot') return pierceShot(tgt, mul, base); // 관통 저격: 0.6초 조준 → 직선 600% 관통
   return false;
 }
-function comet(d, dmg) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(.55, 0), glow(0x9ae8ff, 4)); const s = new THREE.Vector3(d.x - 5, 20, d.z - 3); m.position.copy(s); scene.add(m); let t = 0;
-  FX.push(dt => { t += dt; const k = Math.min(1, t / .55); m.position.lerpVectors(s, d, k); m.rotation.x += dt * 9; if (Math.random() < .7) emit(P, m.position.x, m.position.y, m.position.z, 2, 0xcff6ff, 1.5, .4, 2, .4);
-    if (k < 1) return true; scene.remove(m); disposeOwned(m); for (const e of near(d.x, d.z, 1.7)) hit(e, dmg, '#bff4ff', false); cnt('comet'); emit(P, d.x, .4, d.z, 24, 0xbff4ff, 5, .5, -6, 1); ringFx(d, 1.7, 0x8ae8ff, .3); Snd.play('glass', { pos: d, vol: .35, rate: 1.3 }); return false; }); }
+// 빙하 낙하: 거대 빙하 한 덩이가 dur 초 동안 천천히 떨어진다 (땅에는 커지는 그림자). 닿는 순간 onLand() 한 번, 잠깐 박혀 있다가 땅속으로 가라앉으며 사라진다
+function glacierFall(d, R, dur, onLand) { const ico = new THREE.IcosahedronGeometry(1, 0), oct = new THREE.OctahedronGeometry(1, 0), ice = glow(0x58b8ec, .55), lit = glow(0xc8f4ff, 1.5), hold = .8;
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(R, 40), new THREE.MeshBasicMaterial({ color: 0x06283e, transparent: true, opacity: 0, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.set(d.x, .22, d.z); scene.add(sh);
+  const g = new THREE.Group(), body = new THREE.Mesh(ico, ice); body.scale.set(R * .8, R * 1.2, R * .8); g.add(body);
+  for (let i = 0; i < 7; i++) { const a = i * .898, s = new THREE.Mesh(oct, i % 2 ? lit : ice), w = R * (.26 + (i % 3) * .06); s.scale.set(w, R * (.7 + (i % 4) * .15), w); s.position.set(Math.cos(a) * R * .56, R * (-.3 + (i % 3) * .35), Math.sin(a) * R * .56); s.rotation.set(Math.sin(a) * .35, a, -Math.cos(a) * .35); g.add(s); }
+  const y1 = R * .6, y0 = y1 + 36, x0 = d.x - 3, z0 = d.z - 2; g.position.set(x0, y0, z0); scene.add(g); let t = 0, landed = false;
+  FX.push(dt => { t += dt; const k = Math.min(1, t / dur), f = k * (.55 + .45 * k);
+    if (!landed) { g.position.set(x0 + (d.x - x0) * f, y0 + (y1 - y0) * f, z0 + (d.z - z0) * f); g.rotation.y += dt * .35; g.rotation.z = (1 - f) * .22; sh.material.opacity = .5 * k; sh.scale.setScalar(.35 + .65 * k);
+      if (Math.random() < .8) emit(P, g.position.x + (Math.random() - .5) * R, g.position.y + R * .6, g.position.z + (Math.random() - .5) * R, 3, 0xdff8ff, 1.5, .7, 1, 2);
+      if (k < 1) return true; landed = true; scene.remove(sh); sh.geometry.dispose(); sh.material.dispose(); onLand(); }
+    const u = (t - dur) / hold; if (u < 1) { const q = Math.max(0, (u - .35) / .65); g.position.y = y1 - q * q * R * 2.2; if (q > 0 && Math.random() < .7) emit(P, d.x + (Math.random() - .5) * R * 1.2, .4, d.z + (Math.random() - .5) * R * 1.2, 3, 0xbff4ff, 4, .5, -6, 1); return true; }
+    scene.remove(g); disposeOwned(g); return false; }); }
 function updSanct(dt) { const h = hero, p = h.g.position; h.sanctT -= dt; h.sanctTick -= dt; h.hp = Math.min(h.max, h.hp + h.max * .03 * dt); G.advHeal = (G.advHeal || 0) + h.max * .03 * dt;
   if (h.sanctTick <= 0) { h.sanctTick = .5; for (const e of near(p.x, p.z, h.sanctR||3.5)) { e.slowT = Math.max(e.slowT, .6); e.slowAmt = Math.max(e.slowAmt || 0, .4); hit(e, stat.dmg() * 1.0 * (h.sanctMul || 1), '#fff0b0') /* 틱당 50→100% (2026-12-09) */; cnt('sanctHit'); } emit(P, p.x, .3, p.z, 10, 0xfff0b0, 3, .6, 3, 3); groundMark(p, (h.sanctR || 3.5) * .9, 0xffd24a, .4); }
   if (h.sanct) { const u = h.sanct.userData, f = Math.min(1, h.sanctT / .3); h.sanct.rotation.y += dt; u.rim.material.opacity = (.75 + Math.sin(G.t * 8) * .2) * f; u.hot.material.opacity = .9 * f; u.disc.material.opacity = f; u.wall.material.opacity = (.7 + Math.sin(G.t * 5) * .3) * f; u.halo.material.opacity = (.7 + Math.sin(G.t * 8) * .15) * f; u.halo.position.y = 1.1 + Math.sin(G.t * 3) * .12; }
