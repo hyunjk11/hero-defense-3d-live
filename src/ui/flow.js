@@ -130,7 +130,7 @@ async function startStageRun2(logged) {
   const bt = equipLine(G.equip); if (bt) setTimeout(() => banner(bt, '#ffe08a', 2200), 3900);
   if (STAGE.inferno) setTimeout(() => banner(G.pacts.length ? '🔥 계약: ' + G.pacts.map(id => pactOf(id).n).join(' · ') + ' (업화 ' + (G.xpRun?.heat || 0) + ')' : '🔥 계약 없음 · 업화 0', '#ff7a4a', 2600), 6200);
 }
-initResult({ departStage: (id, mode) => departStage(id, mode) }); initAuth({ show: id => show(id) });
+initResult({ departStage: (id, mode) => departStage(id, mode) }); initAuth({ show: id => show(id), town: () => enterTown() });
 // ---------- 시작 ----------
 export function startFlow() {
   if (QS.get('practice') === '1') { hideAll(); void startPractice(); return; }
@@ -261,14 +261,14 @@ function bindUI() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && G.screen === 'town' && !$('statPanel').classList.contains('hidden') && HG.awakeningSkillServer()) void HG.refresh();
   });
-  $('scr_intro').onclick = () => afterIntro(); addEventListener('keydown', e => { if (G.screen === 'intro' && !e.repeat) afterIntro(); });
+  $('scr_intro').onclick = e => { if (e.target?.closest?.('#introAcct')) return; afterIntro(); }; $('introAcct').onclick = e => { e.stopPropagation(); afterIntro(true); }; addEventListener('keydown', e => { if (G.screen === 'intro' && !e.repeat && document.activeElement?.id !== 'introAcct') afterIntro(); });
   if (mobileApp) {
     $('twHeroToggle').onclick = () => {
       const open = $('twHeroToggle').getAttribute('aria-expanded') !== 'true';
       if (open) { closeDungeon(true); closeBless(); closeShopUI(); closeLab(true); closeSmith(true); closeInv(); closeStats(); closeStageSel(true); }
       setMobileHeroPicker(open);
     };
-    for (const [id, icon, label] of [['twGo','🌀','출정'],['twPractice','🎯','연습장'],['twMenu','☰','메뉴']]) {
+    for (const [id, icon, label] of [['twGo','🌀','출정'],['twPractice','🎯','연습장'],['twMenu','⚙','설정']]) {
       $(id).textContent = icon; $(id).setAttribute('aria-label', label); $(id).title = label;
     }
     $('scr_town').addEventListener('click', e => {
@@ -277,8 +277,14 @@ function bindUI() {
     escLayer('mobileHeroPicker', 20, () => $('twHeroToggle').getAttribute('aria-expanded') === 'true', () => setMobileHeroPicker(false));
   }
   $('lgIn').onclick = () => doAuth('in'); $('lgUp').onclick = () => doAuth('up'); $('lgPw').addEventListener('keydown', e => { if (e.key === 'Enter') doAuth('in'); });
-  $('lgGuest').onclick = () => { Snd.play('confirm'); try { Acc.playGuest(); toMenu(); } catch (e) { $('lgMsg').textContent = e.message; } };
-  $('mnCont').onclick = () => { Snd.play('confirm'); enterTown(); };
+  $('lgGuest').onclick = () => { Snd.play('confirm'); try { Acc.playGuest(); enterTown(); } catch (e) { $('lgMsg').textContent = e.message; } };
+  // 2026-12-15: 메뉴 화면 = 마을 위에 뜨는 설정창. 로비로 나가지 않는다 (계정 변경을 누를 때만 마을을 떠남)
+  const leaveTown = () => { if (th) { disposeHeroModel(th); th = null; } town.visible = false; G.phase = 'menu'; cam.target.set(0, 1.5, 22); cam.r = 13.5; cam.phi = 1.3; };
+  const closeTownSettings = () => $('scr_menu').classList.add('hidden');
+  const openTownSettings = () => { $('scr_menu').classList.remove('hidden'); $('mnSettings').classList.remove('hidden'); syncSet(); refreshMenu(); };
+  escLayer('townSettings', 30, () => G.screen === 'town' && !$('scr_menu').classList.contains('hidden'), closeTownSettings);
+  $('scr_menu').addEventListener('click', e => { if (e.target === $('scr_menu') && G.screen === 'town') closeTownSettings(); });
+  $('mnCont').onclick = () => { Snd.play('confirm'); if (G.screen === 'town') closeTownSettings(); else enterTown(); };
   $('mnNew').onclick = async () => { const s = Acc.load(); if ((s.stats.runs > 0 || s.souls > 0) && !(await askConfirm({ title: '새로 시작', icon: '⚠', body: '새로 시작하면 영혼석·영웅 강화·기록이 모두 초기화됩니다.\n계속할까요?', ok: '새로 시작', tone: 'danger' }))) return;
     Snd.play('confirm'); Acc.store({ ...P.empty(), nick: s.nick, settings: s.settings }); enterTown(); };
   $('mnSet').onclick = () => {
@@ -287,13 +293,13 @@ function bindUI() {
   };
   for (const id of ['stBgm', 'stSfx', 'stBgmOn', 'stSfxOn', 'stBgMute']) $(id).addEventListener('input', () => { const C = Snd.cfg; C.bgm = $('stBgm').value / 100; C.sfx = $('stSfx').value / 100; C.bgmOn = $('stBgmOn').checked; C.sfxOn = $('stSfxOn').checked; C.bgMute = $('stBgMute').checked; Snd.apply(); Snd.bgSync(); Snd.save(); });
   $('mnNickSave').onclick = async () => { Snd.play('ui'); await Acc.saveNick($('mnNick').value); refreshMenu(); };
-  $('mnAuth').onclick = async () => { Snd.play('ui'); try { if (Acc.A.user) { await Acc.signOut(); } else Acc.A.mode = ''; show('login'); refreshLogin(); } catch (e) { banner(e.message, '#ffb0a0', 5000); } };
+  $('mnAuth').onclick = async () => { Snd.play('ui'); try { if (Acc.A.user) { await Acc.signOut(); } else Acc.A.mode = ''; if (G.screen === 'town') leaveTown(); show('login'); refreshLogin(); } catch (e) { banner(e.message, '#ffb0a0', 5000); } };
   // U-9a/Q-15 (2026-10-23): 오른쪽 '시설 바로가기' 레일 — 걷지 않고 바로 패널 열기 (걷기 경로는 그대로). 다른 큰 패널은 닫고 엶
   const railGo = { smith: () => { closeDungeon(true); closeBless(); closeShopUI(); closeStageSel(true); openSmith(); }, lab: () => { closeDungeon(true); doOpenLab(); }, shop: () => { closeDungeon(true); doOpenShop(); }, dungeon: () => openDungeon(), bless: () => { closeDungeon(true); openBless(); } };
   document.querySelectorAll('#twRail .railBtn[data-go]').forEach(b => { if (b.dataset.go === 'dungeon' && !DG_OPEN) b.classList.add('hidden'); b.onclick = e => { e.stopPropagation(); setMobileHeroPicker(false); const f = railGo[b.dataset.go]; if (f) f(); }; });
   $('twPractice').onclick = () => { setMobileHeroPicker(false); if (!Acc.saveAllowed()) return; preparePractice(); go({ practice: true }); };
   $('twGo').onclick = () => { setMobileHeroPicker(false); closeDungeon(true); closeBless(); closeShopUI(); closeLab(true); closeSmith(true); closeInv(); closeStats(); openStageSel(); };
-  initStageSel({ challenge: () => depart(), start: (id, repeat) => departStage(id, repeat) }); $('twMenu').onclick = () => { Snd.play('ui'); closeBless(); closeShopUI(); closeLab(true); closeSmith(true); closeInv(); closeStats(); closeStageSel(true); if (th) { disposeHeroModel(th); th = null; } town.visible = false; G.phase = 'menu'; cam.target.set(0, 1.5, 22); cam.r = 13.5; cam.phi = 1.3; toMenu(); };
+  initStageSel({ challenge: () => depart(), start: (id, repeat) => departStage(id, repeat) }); $('twMenu').onclick = () => { Snd.play('ui'); closeBless(); closeShopUI(); closeLab(true); closeSmith(true); closeInv(); closeStats(); closeStageSel(true); setMobileHeroPicker(false); openTownSettings(); };
   $('retreat').onclick = async () => { if (G.phase !== 'build') { Snd.play('error'); return; } if (!(await askConfirm({ title: '마을로 귀환', icon: '🏠', body: '지금까지의 보상을 가지고 마을로 귀환할까요?', ok: '귀환' }))) return; if (G.phase !== 'build') { Snd.play('error'); return; } onRunEnd('retreat'); };
   $('overTown').onclick = () => goTown();
   $('overRetry').onclick = () => { if (STAGE) departStage(STAGE.id); else if (DUNGEON) reload(); else go({ challenge: true }); }; // Q-6: 스테이지 판은 같은 스테이지 재도전 (보상은 onRunEnd 에서 이미 저장)

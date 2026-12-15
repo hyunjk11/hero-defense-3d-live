@@ -2,7 +2,6 @@
 import { Snd } from '../audio/audio.js';
 import { $ } from '../core/util.js';
 import { G } from '../core/state.js';
-import { mobileApp } from './mobile-mode.js';
 import * as Acc from '../account/account.js';
 const esc = s =>
   String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); // flow.js 와 같은 정의 (util.esc 는 null → '' 이라 그대로 둠)
@@ -17,19 +16,36 @@ export function initAuth(h) {
   H = h;
   $('lgEmail').addEventListener('input', () => message(''));
 }
-export async function afterIntro() {
+// 2026-12-15: 접속 = 터치 후 바로 마을. 로비(메뉴 화면)를 거치지 않는다. switching = 시작 화면의 '계정 변경'
+const toTown = () => (H.town ? H.town() : toMenu());
+export async function afterIntro(switching = false) {
   Snd.unlock();
   Snd.play('confirm');
+  if (!switching && !Acc.hasSession() && Acc.A.mode === 'guest') {
+    toTown();
+    return;
+  }
   H.show('login');
   refreshLogin();
   message('');
   if (Acc.hasSession()) {
-    message('자동 로그인 중…', 'info');
+    message(switching ? '계정 확인 중…' : '자동 로그인 중…', 'info');
     setBusy(true);
     const ok = await Acc.autoLogin();
     setBusy(false);
+    if (ok && switching) {
+      try {
+        await Acc.signOut();
+      } catch (e) {
+        message(e.message || String(e));
+        return;
+      }
+      refreshLogin();
+      message('다른 계정으로 로그인해 주세요.', 'info');
+      return;
+    }
     if (ok) {
-      toMenu();
+      toTown();
       return;
     }
     message(Acc.A.msg || '세션이 만료되었습니다. 다시 로그인해 주세요.');
@@ -63,7 +79,7 @@ export async function doAuth(kind) {
     Snd.play('confirm');
     message('');
     $('lgPw').value = '';
-    toMenu();
+    toTown();
   } catch (e) {
     message(e.message || String(e));
     Snd.play('error');
@@ -76,14 +92,14 @@ export function toMenu() {
   refreshMenu();
 }
 export function refreshMenu() {
-  if (G.screen !== 'menu') return;
+  if ($('scr_menu')?.classList?.contains('hidden')) return;
   const s = Acc.load(),
     A = Acc.A;
   $('mnAcct').innerHTML = A.user
     ? `<b data-native-emoji>${esc(A.user.email)}</b><br><span class="sync s_${A.sync}">${Acc.syncText()}</span>`
     : `<b>게스트</b><br><span class="sync">이 기기에만 저장됩니다</span>`;
   if (document.activeElement !== $('mnNick')) $('mnNick').value = s.nick || '';
-  $('mnCont').disabled = !mobileApp && !(s.stats.runs > 0 || s.souls > 0);
+  $('mnCont').disabled = false;
   $('mnSummary').innerHTML = `영혼석 <b>${s.souls}</b> · 최고 웨이브 <b>${s.bestWave}</b> · 출정 ${s.stats.runs}회`;
-  $('mnAuth').textContent = A.user ? '로그아웃' : '로그인 / 회원가입';
+  $('mnAuth').textContent = A.user ? '계정 변경 (로그아웃)' : '로그인 / 회원가입';
 }

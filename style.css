@@ -108,6 +108,7 @@ button.big{background:linear-gradient(#c0304a,#6a1020)!important;font-size:16px!
 .press{font-size:20px;color:#fff;letter-spacing:4px;text-shadow:0 0 12px #c07aff,0 2px 4px #000;animation:blink 1.6s infinite}
 .ver{position:absolute;right:14px;bottom:10px;font-size:12px;color:#c9b8e0aa}
 @keyframes blink{50%{opacity:.25}}@keyframes logoIn{from{transform:translateY(-40px) scale(.8);opacity:0}}
+#scr_menu{z-index:calc(var(--z-screen) + 12)}#introAcct{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));min-height:40px;padding:6px 14px;background:#191428cc}
 #scr_login,#scr_menu{display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 50%,#0000 30%,#05030ccc)}
 .gpanel{background:linear-gradient(#1d1830f2,#0b0914f2);border:2px solid var(--gold-line);border-radius:var(--r-gpanel);box-shadow:0 0 0 4px #1a1028,0 0 0 5px #c9a24a66,0 12px 40px #000c;padding:20px 24px;color:var(--txt)}
 #scr_login .fcard,#scr_menu .fcard{width:360px;display:flex;flex-direction:column;gap:10px;animation:logoIn .5s both;max-height:calc(100dvh - 24px);overflow-y:auto}
