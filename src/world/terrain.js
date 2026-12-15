@@ -220,15 +220,24 @@ function portalYaw(s) { return s[0] <= 0 || s[0] >= GW - 1 ? Math.PI / 2 : 0; }
 // 코어 (성 + 수정)
 const core = new THREE.Group(); scene.add(core);
 const crystal = new THREE.Group(), coreLight = new THREE.PointLight(0x3ae8ff, 25, 14), crystalMat = toon(0x38b8e0, { emissive: 0x1890c0, emissiveIntensity: .55 }), coreRings = [];
+// 코어: 팔각 2단 제단 + 모서리 탑 4개 + 금빛 받침 발톱 → 그 위에 뜬 육각 수정(조각 6개 · 고리 3개 · 빛기둥). crystal 그룹 회전·상하 움직임과 coreRings 회전은 main.js, 피격 붉은 번쩍임은 crystalMat (monsters/enemy.js)
 function buildCore() {
   core.position.set(tileX(CORE[0]), 0, tileZ(CORE[1]));
-  const stone = toon(0xc9c2dc), roof = toon(0x4a6ae8), gold = toon(0xffcc44, { emissive: 0x442200 });
-  mk(new RoundedBoxGeometry(3, 1.4, 3, 2, .25), stone, 0, .7, 0, core);
-  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => { mk(new THREE.CylinderGeometry(.42, .5, 2.6, 12), stone, x * 1.35, 1.3, z * 1.35, core); mk(new THREE.ConeGeometry(.62, 1.1, 12), roof, x * 1.35, 3.15, z * 1.35, core); mk(new THREE.SphereGeometry(.1, 8, 6), gold, x * 1.35, 3.75, z * 1.35, core, 0); });
-  mk(new THREE.CylinderGeometry(.9, 1.1, .5, 16), gold, 0, 1.6, 0, core);
-  const c1 = mk(new THREE.OctahedronGeometry(.8, 0), crystalMat, 0, 0, 0, crystal); c1.scale.set(1, 1.7, 1);
-  for (let k = 0; k < 4; k++) { const s = mk(new THREE.OctahedronGeometry(.3, 0), crystalMat, Math.cos(k * 1.57) * 1, -.4, Math.sin(k * 1.57) * 1, crystal); s.scale.y = 1.6; }
-  for (let k = 0; k < 2; k++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(1.4 + k * .35, .05, 8, 48), glow(k ? 0xffe06a : 0x7af6ff, .9)); ring.rotation.x = Math.PI / 2 + k * .5; crystal.add(ring); coreRings.push(ring); }
+  const stone = toon(0xc9c2dc), dark = toon(0x8d86ad), roof = toon(0x4a6ae8), gold = toon(0xffcc44, { emissive: 0x442200 }), lit = glow(0x7af6ff, .9);
+  const add = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const gem = (r, h, mid) => { const g = new THREE.LatheGeometry([new THREE.Vector2(0, -h), new THREE.Vector2(r, -mid), new THREE.Vector2(r * .88, mid), new THREE.Vector2(0, h)], 6).toNonIndexed(); g.computeVertexNormals(); return g; };
+  mk(new THREE.CylinderGeometry(2.1, 2.3, .6, 8), dark, 0, .3, 0, core).rotation.y = Math.PI / 8; mk(new THREE.CylinderGeometry(1.75, 1.92, .6, 8), stone, 0, .9, 0, core).rotation.y = Math.PI / 8;
+  mk(new THREE.TorusGeometry(1.78, .08, 6, 8), gold, 0, 1.21, 0, core, 0).rotation.set(Math.PI / 2, 0, Math.PI / 8);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => { mk(new THREE.CylinderGeometry(.34, .42, 1.7, 10), stone, x * 1.3, 1.45, z * 1.3, core); mk(new THREE.TorusGeometry(.38, .06, 6, 12), gold, x * 1.3, 2.28, z * 1.3, core, 0).rotation.x = Math.PI / 2;
+    mk(new THREE.ConeGeometry(.54, 1, 10), roof, x * 1.3, 2.8, z * 1.3, core); mk(new THREE.OctahedronGeometry(.13, 0), lit, x * 1.3, 3.42, z * 1.3, core, 0); mk(new THREE.BoxGeometry(.14, .42, .14), lit, x * 1.55, 1.7, z * 1.55, core, 0).rotation.y = Math.PI / 4; });
+  mk(new THREE.CylinderGeometry(.72, 1, .45, 8), gold, 0, 1.43, 0, core).rotation.y = Math.PI / 8; mk(new THREE.CylinderGeometry(.52, .52, .06, 20), glow(0x38b8e0, .45), 0, 1.68, 0, core, 0);
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, m = mk(new THREE.ConeGeometry(.12, 1, 5), gold, Math.cos(a) * .82, 2.05, Math.sin(a) * .82, core); m.rotation.set(0, -a, .32); }
+  const rune = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.38, 40), add(0x7af6ff, .18)); rune.rotation.x = -Math.PI / 2; rune.position.y = 1.215; core.add(rune);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.42, .62, 4.2, 16, 1, true), add(0x6adcff, .04)); beam.position.y = 3.8; core.add(beam);
+  mk(gem(.8, 1.45, .32), crystalMat, 0, 0, 0, crystal);
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, r = k % 2 ? 1.02 : 1.18, m = mk(gem(k % 2 ? .15 : .21, k % 2 ? .38 : .55, .12), crystalMat, Math.cos(a) * r, k % 2 ? .5 : -.5, Math.sin(a) * r, crystal); m.rotation.set(0, -a, k % 2 ? -.3 : .3); }
+  [[1.3, 0, 0x7af6ff], [1.5, .45, 0xffe06a], [1.68, -.95, 0x3ab0ff]].forEach(([r, tilt, c]) => { const ring = new THREE.Mesh(new THREE.TorusGeometry(r, .045, 8, 56), glow(c, .45)); ring.rotation.x = Math.PI / 2 + tilt;
+    const bead = new THREE.Mesh(new THREE.OctahedronGeometry(.13, 0), glow(c, 1.2)); bead.position.x = r; ring.add(bead); crystal.add(ring); coreRings.push(ring); });
   crystal.position.y = 3.6; core.add(crystal); coreLight.position.y = 3.6; core.add(coreLight); G.coreHb = hpBar(core, 6.2, 3.2, 0x5af0ff, { grade: false, h: .2 });
 }
 function damageTile(t, dmg) {
