@@ -18,11 +18,39 @@ export function initAuth(h) {
 }
 // 2026-12-15: 접속 = 터치 후 바로 마을. 로비(메뉴 화면)를 거치지 않는다. switching = 시작 화면의 '계정 변경'
 const toTown = () => (H.town ? H.town() : toMenu());
+// 다시 접속(저장된 세션 있음): 로그인 창을 띄우지 않고 시작 화면에서 자동 로그인 → 바로 마을. 실패했을 때만 로그인 창
+const PRESS_TEXT = '화면을 누르거나 아무 키나 눌러 시작';
+let entering = false;
+async function quietLogin() {
+  const press = $('introPress');
+  entering = true;
+  if (press) press.textContent = '접속 중…';
+  let ok = false;
+  try {
+    ok = await Acc.autoLogin();
+  } catch {
+    ok = false;
+  }
+  entering = false;
+  if (press) press.textContent = PRESS_TEXT;
+  if (ok) {
+    toTown();
+    return;
+  }
+  H.show('login');
+  refreshLogin();
+  message(Acc.A.msg || '세션이 만료되었습니다. 다시 로그인해 주세요.');
+}
 export async function afterIntro(switching = false) {
+  if (entering) return;
   Snd.unlock();
   Snd.play('confirm');
   if (!switching && !Acc.hasSession() && Acc.A.mode === 'guest') {
     toTown();
+    return;
+  }
+  if (!switching && Acc.hasSession()) {
+    await quietLogin();
     return;
   }
   H.show('login');
