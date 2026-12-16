@@ -1,4 +1,6 @@
 // 챕터 몬스터 구성 (순수 로직): node tests/roster.test.mjs
+import { WAVE_THEMES } from '../src/data/wave-themes.js';
+import { waveTheme } from '../src/core/roster.js';
 import assert from 'node:assert/strict';
 import { ETYPES, ROSTERS, rosterTypes } from '../src/data/monsters.js';
 import { CHAPTERS, STAGES } from '../src/data/stages.js';
@@ -13,7 +15,7 @@ assert.ok(ROSTERS[3] && ROSTERS[4] && ROSTERS[3].ready && ROSTERS[4].ready && RO
 for (const ch of CHAPTERS) assert.equal(!!(ROSTERS[ch.id] && ROSTERS[ch.id].ready), ch.stages.length > 0, `ch${ch.id} ready`);
 // 스테이지별: 해당 챕터 구성만, 웨이브 마릿수 >= count, 무리는 3마리 단위
 for (const ch of CHAPTERS.filter(c => c.stages.length)) { const allowed = new Set(rosterTypes(ch.id)); const seen = new Set();
-  for (const s0 of ch.stages) { const s = STAGES[s0.id]; for (let n = 1; n <= s.waves; n++) { const count = 8 + n * 3, q = stageWave(s, n, count, rand);
+  for (const s0 of ch.stages) { const s = STAGES[s0.id]; for (let n = 1; n <= s.waves; n++) { const base = 8 + n * 3, count = Math.round(base * (WAVE_THEMES[waveTheme(s, n)]?.count || 1)), q = stageWave(s, n, base, rand);
     assert.ok(q.length >= count && q.length <= count + 4, `${s.id} w${n} ${q.length}`); q.forEach(t => { assert.ok(allowed.has(t), `${s.id}:${t}`); seen.add(t); });
     let run = 0, pt = null; for (let i = 0; i <= q.length; i++) { if (q[i] && ETYPES[q[i]].pack && (run === 0 || q[i] === pt)) { run++; pt = q[i]; } else { if (pt) assert.equal(run % ETYPES[pt].pack, 0, `${s.id} w${n} pack`); run = 0; pt = null; if (q[i] && ETYPES[q[i]].pack) { run = 1; pt = q[i]; } } }
     const lv = stageLevel(s, n); for (const t of q) assert.ok(rosterPool(ch.id, lv).some(p => p[0] === t), `${t} before its level`); } }

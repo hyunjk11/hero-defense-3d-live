@@ -218,7 +218,7 @@
 | `setPaused` | ui/speed.js | 9 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `setSpeed` | ui/speed.js | 7 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `setTool` | main.js | 5 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `shake` | combat/projectiles.js · core/state.js · dungeon/boss.js · dungeon/run.js · heroes/advance-e.js · heroes/advfx.js · heroes/fighter.js · heroes/gunner.js · heroes/hero.js · heroes/legend.js · main.js · monsters/abilities.js · monsters/ai.js · monsters/enemy.js · monsters/reactive.js · render/awaken-form.js · render/boss-kill.js · render/hit-feel.js · render/spin-fx.js · world/adventure.js · world/growth.js · world/terrain.js · world/towers.js | 1 | 기본 상태 (state.js 초기값) |
+| `shake` | combat/projectiles.js · core/state.js · dungeon/boss.js · dungeon/run.js · heroes/advance-e.js · heroes/advfx.js · heroes/fighter.js · heroes/gunner.js · heroes/hero.js · heroes/legend.js · main.js · monsters/abilities.js · monsters/ai.js · monsters/enemy.js · monsters/reactive.js · render/awaken-form.js · render/boss-kill.js · render/hit-feel.js · render/spin-fx.js · render/wave-mood.js · world/adventure.js · world/growth.js · world/terrain.js · world/towers.js | 1 | 기본 상태 (state.js 초기값) |
 | `shop` | ui/shop.js | 80 |  |
 | `sim` | main.js | 476 | main.js 가 노출하는 값/함수 |
 | `slowF` | heroes/fighter.js · render/awaken-form.js | 0 |  |
@@ -227,6 +227,7 @@
 | `SPAWN` | main.js | 4 | 계측/카운터 (테스트·통계용) |
 | `spawnE` | core/waves.js · ui/practice.js | 7 |  |
 | `spawnEnemy` | main.js | 31 | main.js 가 노출하는 값/함수 |
+| `spawnGap` | render/wave-mood.js | 0 |  |
 | `spawnIdx` | monsters/enemy.js | 0 |  |
 | `spawnLane` | core/waves.js | 1 |  |
 | `spawnQ` | core/state.js · core/waves.js · ui/practice.js | 51 | 기본 상태 (state.js 초기값) |
@@ -279,6 +280,8 @@
 | `wave` | core/state.js · core/waves.js · dungeon/run.js · ui/practice.js | 46 | 기본 상태 (state.js 초기값) |
 | `waveLog` | heroes/hero.js | 5 | 계측/카운터 (테스트·통계용) |
 | `wavePrev` | ui/waveprev.js | 6 |  |
+| `waveThemeId` | render/wave-mood.js | 0 |  |
+| `waveTune` | render/wave-mood.js | 0 |  |
 | `withHero` | heroes/hero.js | 4 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `xpPendingWrite` | ui/flow.js · ui/result.js | 0 |  |
 | `xpRun` | ui/flow.js · ui/practice.js | 0 |  |

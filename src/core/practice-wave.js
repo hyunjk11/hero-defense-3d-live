@@ -2,7 +2,7 @@
 import { ETYPES } from '../data/monsters.js';
 import { eliteQueue } from '../data/hard.js';
 import { resolveRuleset } from '../data/rulesets.js';
-import { stageWave, waveBoss } from './roster.js';
+import { stageWave, waveBoss, themeHp } from './roster.js';
 
 export const PRACTICE_PRESETS = Object.freeze({
   normal: '일반',
@@ -34,7 +34,7 @@ export function practiceWave(preset, { stage, wave, random = Math.random } = {})
       queue,
       elites: stage.hard ? eliteQueue(queue, n, ETYPES, stage.rule) : null,
       hard: stage.hard ? stage : null,
-      hp: 1.16 ** (n - 1) * stage.hp * resolveRuleset('standard').enemyHp,
+      hp: 1.16 ** (n - 1) * stage.hp * resolveRuleset('standard').enemyHp * themeHp(stage, n),
       exclusiveElites: false,
     };
   }
