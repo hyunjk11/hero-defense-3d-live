@@ -3,6 +3,9 @@
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { scene, renderer } from './scene.js';
+import { P, emit } from './vfx.js';
+import { startBeastCam } from './beast-cam.js';
+import { mobileApp } from '../ui/mobile-mode.js';
 
 export const AWAKEN_FORM_SECONDS = 15;
 // 전직 분기 → 각성 형태
@@ -13,13 +16,13 @@ export const AWAKEN_FORM = Object.freeze({
   flame: 'flame',
   hawk: 'hawk',
   wind: 'wind',
-  dragon: 'catgun',
-  tiger: 'catshield',
+  dragon: 'beastdragon', // 서윤 수인 각성 (awaken/beast.js) — 예전 풍선 고양이 = 'catgun' / 'catshield' (awaken/forms.js 에 남아 있음)
+  tiger: 'beasttiger',
   duel: 'twin',
   thorn: 'rail',
 });
 // 게임 영웅 키(약 2.8)에 맞춘 크기 · 로봇은 조금 크게 남김
-const SCALE = { seraph: 0.7, buster: 0.7, catgun: 1.1, catshield: 1.1, twin: 1.25, rail: 1.25 };
+const SCALE = { seraph: 0.7, buster: 0.7, catgun: 1.1, catshield: 1.1, beastdragon: 1.1, beasttiger: 1.1, twin: 1.25, rail: 1.25 };
 // 게임은 ACES 톤매핑 + 블룸이라 샘플 무대보다 밝게 뜸 → 빛 효과 색과 모델 자체 발광을 낮춤
 const FX_DIM = 0.35,
   MODEL_EMISSIVE = 0.34; // 발광: 샘플 값의 34%
@@ -32,6 +35,7 @@ const mods = () =>
     import('../awaken/common.js'),
     import('../awaken/forms.js'),
     import('../awaken/rose.js'),
+    import('../awaken/beast.js'),
   ]).then(m => {
     CM = m[0];
     CM.useGameClock();
@@ -70,7 +74,7 @@ export function prepareAwakenForm(hero) {
     return st;
   }
   st.ready = mods()
-    .then(async ([C, F, R]) => {
+    .then(async ([C, F, R, B]) => {
       const dim = o => {
         for (const m of [].concat(o.material || []))
           if (m.blending === THREE.AdditiveBlending && !m.userData.awDim) {
@@ -95,9 +99,12 @@ export function prepareAwakenForm(hero) {
           ? await R.buildRose('duel', st.fx)
           : id === 'rail'
             ? await R.buildRose('thorn', st.fx)
-            : await F.buildForm(id, st.fx);
+            : B.BEAST[id]
+              ? await B.buildBeast(id, st.fx, { lite: mobileApp })
+              : await F.buildForm(id, st.fx);
       st.f.root.scale.setScalar(SCALE[id] || 1.2);
-      if (st.f.hooks)
+      if (st.f.beast) beastHooks(st.f);
+      else if (st.f.hooks)
         st.f.hooks.shot = (big, o) => {
           if (st.on)
             G.Snd?.gun?.(
@@ -175,6 +182,10 @@ function act(st, name) {
   const r = st.f.root;
   r.rotation.y = st.aimYaw;
   r.updateMatrixWorld(true);
+  if (st.f.beast) {
+    st.f.st = st;
+    st.f.hooks.target = foePoint(e);
+  }
   st.fx.yaw = st.aimYaw; // 동작이 시작 때 앞쪽 위치를 잡으므로 먼저 돌림
   const a = st.f.play(name);
   if (!a) st.aimYaw = null;
@@ -197,6 +208,7 @@ function begin(st) {
   st.last = h.g.position.clone();
   scene.add(st.f.root);
   place(st);
+  if (st.f.beast) beginBeast(st);
   st.f.assemble();
 }
 function end(st, burst = true) {
@@ -214,6 +226,92 @@ function end(st, burst = true) {
     st.fx.sparks(p.clone().setY(p.y + 1.2), st.f.color, { n: 40, speed: 6, up: 3, dur: 0.6 });
   }
   scene.remove(st.f.root);
+  if (st.f.beast) {
+    st.f.clear();
+    scene.remove(...st.f.extras);
+    if (st.hbY != null && st.hero.hb) st.hero.hb.y = st.hbY;
+    st.hbY = null;
+    lifts.length = 0;
+  }
+}
+// ---------- 서윤 수인 각성 (awaken/beast.js) ----------
+const foePoint = e => ({ x: e.g.position.x, z: e.g.position.z, fly: !!e.E?.fly, e });
+const SLOW_SEC = 0.5,
+  SLOW_F = 0.22; // 변신 순간 약 0.5초(실제 시간) 동안 22% 속도
+function beastHooks(f) {
+  const H = f.hooks,
+    me = () => f.st?.hero.g.position;
+  const snd = (n, o) => G.Snd?.play?.(n, { pos: me(), force: true, ...o });
+  H.burst = (p, n) => emit(P, p.x, p.y, p.z, mobileApp ? Math.ceil(n * 0.6) : n, f.color, 5, 0.32, -6, 1.4);
+  H.whoosh = () => snd('sword', { rate: 1.7 + Math.random() * 0.3, vol: 0.45 });
+  H.shot = big => {
+    G.shake = Math.max(G.shake || 0, big ? 0.14 : 0.075); // 연사할 때 화면이 살짝 떨림
+    snd('bolt', { rate: (big ? 1.05 : 1.6) + Math.random() * 0.2, vol: big ? 0.6 : 0.28 });
+  };
+  H.boom = (p, shake) => {
+    G.shake = Math.max(G.shake || 0, shake);
+    snd('boom', { pos: p, rate: 1.25, vol: 0.7 });
+    snd('hitHeavy', { pos: p, rate: 0.9, vol: 1.1 });
+  };
+  H.ignite = p => {
+    G.shake = Math.max(G.shake || 0, 0.3);
+    snd('boom', { pos: p, rate: 0.8, vol: 0.9 });
+    G.Snd?.whoosh?.(p, 0.6, 180, 2400, 0.55);
+    G.Snd?.roar?.(p);
+    emit(P, p.x, p.y + 0.4, p.z, mobileApp ? 24 : 44, f.color, 11, 0.6, -8, 4);
+  };
+  // 조준한 적이 살아 있으면 지금 위치, 아니면 처음 자리
+  H.live = t => (t.e && !t.e.dead && t.e.g ? foePoint(t.e) : t);
+  H.foes = reach => {
+    const p = me();
+    if (!p) return [];
+    return (G.enemies || [])
+      .filter(
+        e =>
+          !e.dead &&
+          e.dying === undefined &&
+          e.g &&
+          (e.g.position.x - p.x) ** 2 + (e.g.position.z - p.z) ** 2 < reach * reach,
+      )
+      .slice(0, 12)
+      .map(foePoint);
+  };
+}
+function beginBeast(st) {
+  const h = st.hero;
+  st.f.st = st;
+  st.f.hooks.target = null;
+  scene.add(...st.f.extras);
+  if (h.hb) st.hbY = h.hb.y;
+  if (h !== G.hero) return; // 슬로우·카메라는 조작 중인 서윤만
+  if (!(G.slowT > 0)) {
+    G.slowF = SLOW_F;
+    G.slowT = SLOW_SEC * SLOW_F * (G.speed || 1);
+  }
+  startBeastCam(h);
+}
+// 떠 있는 서윤의 실제 장풍(heroes/fighter.js)이 손 높이에서 나와 아래로 내려꽂히게: 높이만 바꿈 (판정은 x·z 만 씀)
+const lifts = [];
+G.beastShot = (h, m) => {
+  const f = h?.awForm?.on && h.awForm.f;
+  if (!f?.beast || !f.ranged) return;
+  const top = f.muzzle().y;
+  if (top > m.position.y) lifts.push({ m, y0: m.position.y, top, x: m.position.x, z: m.position.z });
+};
+function updateLifts() {
+  for (let i = lifts.length - 1; i >= 0; i--) {
+    const L = lifts[i],
+      k = Math.hypot(L.m.position.x - L.x, L.m.position.z - L.z) / 4.5;
+    L.m.position.y = L.y0 + (L.top - L.y0) * Math.max(0, 1 - k);
+    if (k >= 1 || !L.m.parent) lifts.splice(i, 1);
+  }
+}
+function beastFrame(st) {
+  const h = st.hero,
+    J = h.ft?.jp,
+    t = J?.tgt;
+  st.f.setCharge(J ? Math.min(1, J.t / (h.ft.o?.jpFull || 1)) : 0, t?.g && !t.dead ? foePoint(t) : null);
+  if (h.hb && st.hbY != null) h.hb.y = st.hbY + st.f.hoverY();
 }
 function drop(st) {
   end(st, false);
@@ -231,6 +329,7 @@ const fightable = () =>
 // 매 렌더 프레임 (main.js). dt = 게임 배속이 반영된 시간
 export function updateAwakenForms(dt) {
   CM?.tickWait(dt);
+  if (lifts.length) updateLifts();
   for (const st of [...LIVE]) {
     const h = st.hero;
     if (!h.g?.parent || !(G.heroes || []).includes(h)) {
@@ -257,7 +356,8 @@ export function updateAwakenForms(dt) {
       } // 사거리 안 적이 없으면 잠깐 기다렸다가 취소
       else if (!busy && (swung || (st.pend && G.t - st.pend < 1))) {
         st.pend = 0;
-        formSwing(st, act(st, 'attack'));
+        const a = act(st, 'attack');
+        if (!st.f.ranged) formSwing(st, a); // 떠서 쏘는 서윤은 기탄마다 제 소리를 냄
       }
       if (st.snd) {
         const s = st.snd;
@@ -277,7 +377,8 @@ export function updateAwakenForms(dt) {
       st.last.copy(h.g.position);
       st.mvT = moved ? 0.12 : (st.mvT || 0) - dt; // 길찾기 중 한두 프레임 멈춤에 걷기가 끊기지 않게
       st.f.move(st.mvT > 0);
-      st.f.update(dt);
+      if (st.f.beast) beastFrame(st);
+      st.f.update(dt, G.slowT > 0 ? dt / (G.slowF || 0.4) : dt);
     }
     st.fx?.update(dt);
     if (st.fx?.shakeAmt > 0) G.shake = Math.max(G.shake || 0, st.fx.shakeAmt * 0.3);

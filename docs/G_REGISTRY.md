@@ -38,6 +38,7 @@
 | `barRes` | ui/flow.js | 1 | 🧱 바리케이드 보강 연구 배수 (account/steel.js barMul, 판 시작 시 · 2026-10-24) |
 | `BARS` | main.js | 1 | main.js 가 노출하는 값/함수 |
 | `beamAttackResearch` | ui/flow.js | 0 | PC 출정 시 고정되는 광선탑 심화 공격력 가산치 |
+| `beastShot` | render/awaken-form.js | 0 |  |
 | `bgModels` | main.js | 0 | main.js 가 노출하는 값/함수 |
 | `blessTab` | ui/flow.js | 8 |  |
 | `BLK` | main.js | 1 | main.js 가 노출하는 값/함수 |
@@ -219,8 +220,8 @@
 | `shake` | combat/projectiles.js · core/state.js · dungeon/boss.js · dungeon/run.js · heroes/advance-e.js · heroes/advfx.js · heroes/fighter.js · heroes/gunner.js · heroes/hero.js · heroes/legend.js · main.js · monsters/abilities.js · monsters/ai.js · monsters/enemy.js · monsters/reactive.js · render/awaken-form.js · render/hit-feel.js · render/spin-fx.js · world/adventure.js · world/growth.js · world/terrain.js · world/towers.js | 1 | 기본 상태 (state.js 초기값) |
 | `shop` | ui/shop.js | 80 |  |
 | `sim` | main.js | 476 | main.js 가 노출하는 값/함수 |
-| `slowF` | heroes/fighter.js | 0 |  |
-| `slowT` | heroes/fighter.js · main.js | 2 |  |
+| `slowF` | heroes/fighter.js · render/awaken-form.js | 0 |  |
+| `slowT` | heroes/fighter.js · main.js · render/awaken-form.js | 2 |  |
 | `Snd` | main.js | 33 | main.js 가 노출하는 값/함수 |
 | `SPAWN` | main.js | 4 | 계측/카운터 (테스트·통계용) |
 | `spawnE` | core/waves.js · ui/practice.js | 7 |  |

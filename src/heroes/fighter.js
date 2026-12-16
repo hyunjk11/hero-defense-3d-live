@@ -135,7 +135,7 @@ function orb(from, tgt, dir, mul) {
 // 완전 충전: 관통 기파 (직선 길이 12 · 폭 1.3, 비행 포함 모든 적 250%) — 구간 판정(느린 프레임에서도 건너뛰지 않음)
 function wave(from, dir, mul) {
   G.ftN.jpFull++; const o = hero.ft.o, W = o.jpW / FT.jpW, dmg = stat.dmg(undefined,null,'ranged') * mul, hit = new Set(), g = new THREE.Group(); let dist = 0, proc = false; // W = 판정 폭 배수 (천기권사 1.2 → 겉모양도 같은 비율)
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(.7, 18, 12), ADD(0xfff0c0, .9)), shell = new THREE.Mesh(new THREE.SphereGeometry(1.1, 18, 12), ADD(jc(), .45)); shell.scale.set(W, W, 1.5); ball.scale.setScalar(W); g.add(ball, shell); g.position.copy(from); g.rotation.y = Math.atan2(dir.x, dir.z); scene.add(g);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(.7, 18, 12), ADD(0xfff0c0, .9)), shell = new THREE.Mesh(new THREE.SphereGeometry(1.1, 18, 12), ADD(jc(), .45)); shell.scale.set(W, W, 1.5); ball.scale.setScalar(W); g.add(ball, shell); g.position.copy(from); g.rotation.y = Math.atan2(dir.x, dir.z); scene.add(g); G.beastShot?.(hero, g);
   Snd.play('boom', { pos: from, vol: .5, rate: 1.5, force: true }); Snd.play('magic', { pos: from, rate: .7, force: true }); Snd.whoosh(from, .5, 300, 3000, .5); G.shake = Math.max(G.shake || 0, .25); pawMark(from, .9, .35, GOLD);
   FX.push(dt => { const st = 34 * dt, px = g.position.x, pz = g.position.z; g.position.addScaledVector(dir, st); dist += st; g.rotation.z += dt * 8; const p = g.position;
     emit(PB, p.x, p.y, p.z, 2, 0xffc84a, .6, .35, 0, .3); emit(P, p.x, p.y, p.z, 5, 0xffe0a0, 1.6, .4, 0, .4);
