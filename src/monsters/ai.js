@@ -78,7 +78,7 @@ function updEnemies(dt) {
       const ft = e.flyTo, tx = ft ? ft.x : core.position.x, tz = ft ? ft.z : core.position.z, dx = tx - g.position.x, dz = tz - g.position.z, d = Math.hypot(dx, dz); // 서리 정령: 지상 동료 호위
       if (ft) { if (d > .6) { const mv = Math.min(d - .5, spd * 1.2 * dt); g.position.x += dx / d * mv; g.position.z += dz / d * mv; } faceTo(g, tx, tz, dt); }
       else { if (d < 1) { reachCore(e); continue; } g.position.x += dx / d * spd * dt; g.position.z += dz / d * spd * dt; faceTo(g, tx, tz, dt); }
-      if (e.m.proc !== 'endgame' && e.m.proc !== 'storm' && e.m.proc !== 'machine') { e.bob += dt; const f = Math.sin(G.t * 16 + e.bob); e.m.wings[0].rotation.y = f * .8; e.m.wings[1].rotation.y = -f * .8; e.m.inner.position.y = 3 + Math.sin(G.t * 3 + e.bob) * .35; e.m.inner.rotation.x = .15; }
+      if (e.m.proc !== 'visitor' && e.m.proc !== 'endgame' && e.m.proc !== 'storm' && e.m.proc !== 'machine') { e.bob += dt; const f = Math.sin(G.t * 16 + e.bob); e.m.wings[0].rotation.y = f * .8; e.m.wings[1].rotation.y = -f * .8; e.m.inner.position.y = 3 + Math.sin(G.t * 3 + e.bob) * .35; e.m.inner.rotation.x = .15; }
       const [tc, tr] = toTile(g.position.x, g.position.z); if (inGrid(tc, tr)) e.tile = [tc, tr]; continue;
     }
     if (E.dgBoss && G.dungeon && dgBossTick(e, dt)) { e.slowT -= dt; tickTowerSlow(e, dt); g.position.y += (groundY(g.position.x, g.position.z) - g.position.y) * Math.min(1, dt * 8); continue; } // 던전 5층 보스: 기믹 시전 중 제자리 (dungeon/boss.js)

@@ -220,7 +220,7 @@
 | `setPaused` | ui/speed.js | 9 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `setSpeed` | ui/speed.js | 7 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `setTool` | main.js | 5 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `shake` | combat/projectiles.js · core/state.js · dungeon/boss.js · dungeon/run.js · heroes/advance-e.js · heroes/advfx.js · heroes/fighter.js · heroes/gunner.js · heroes/hero.js · heroes/legend.js · main.js · monsters/abilities.js · monsters/ai.js · monsters/enemy.js · monsters/reactive.js · render/awaken-form.js · render/boss-kill.js · render/hit-feel.js · render/spin-fx.js · render/wave-mood.js · world/adventure.js · world/castle-skill.js · world/growth.js · world/terrain.js · world/towers.js | 1 | 기본 상태 (state.js 초기값) |
+| `shake` | combat/projectiles.js · core/state.js · dungeon/boss.js · dungeon/run.js · heroes/advance-e.js · heroes/advfx.js · heroes/fighter.js · heroes/gunner.js · heroes/hero.js · heroes/legend.js · main.js · monsters/abilities.js · monsters/ai.js · monsters/enemy.js · monsters/reactive.js · monsters/visitors.js · render/awaken-form.js · render/boss-kill.js · render/hit-feel.js · render/spin-fx.js · render/wave-mood.js · world/adventure.js · world/castle-skill.js · world/growth.js · world/terrain.js · world/towers.js | 1 | 기본 상태 (state.js 초기값) |
 | `shop` | ui/shop.js | 80 |  |
 | `sim` | main.js | 476 | main.js 가 노출하는 값/함수 |
 | `slowF` | heroes/fighter.js · render/awaken-form.js | 0 |  |

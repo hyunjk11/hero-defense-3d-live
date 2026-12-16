@@ -1,5 +1,5 @@
 // ================= 모험 요소 (2026-12): 판마다 다른 일이 생기게 =================
-// 돌발 사건 · 맵 물체(영웅이 직접 가야 얻음) · 3택 카드 · 장별 고유 장치 · 깜짝 손님 · 모험 도감
+// 돌발 사건 · 맵 물체(영웅이 직접 가야 얻음) · 3택 카드 · 장별 고유 장치 · 특별한 손님 · 모험 도감
 // 난수는 따로 쓰는 흐름(Math.random 씨앗) → 게임 난수열(rand)·테스트 기준값을 건드리지 않는다.
 // 테스트(?test)·클래식·연습장·던전·첨탑·인페르노에서는 꺼짐. G.advForce = true 면 테스트에서도 켬.
 import { codexExtra } from '../ui/codex-extra.js';
@@ -19,6 +19,8 @@ import { occupied } from '../combat/build.js';
 import { spawnEnemy, hurt, removeEnemy } from '../monsters/enemy.js';
 import { groundY } from '../monsters/ai.js';
 import { ETYPES } from '../data/monsters.js';
+import { VISITOR_TYPES, visitorPool } from '../data/visitors.js';
+import { initVisitor, visitorTick } from '../monsters/visitors.js';
 import { hero, heroDamage } from '../heroes/hero.js';
 import { scene } from '../render/scene.js';
 import { toon, mk, disposeObj, shareGeo } from '../render/toon.js';
@@ -27,7 +29,7 @@ import { banner } from '../ui/hud.js';
 import { Snd } from '../audio/audio.js';
 
 // ---------- 도감 (이 기기 + 계정 저장: account/adventure-book.js) ----------
-const CAT = { event: '돌발 사건', object: '맵 물체', gimmick: '장별 장치', card: '카드', visitor: '깜짝 손님' };
+const CAT = { event: '돌발 사건', object: '맵 물체', gimmick: '장별 장치', card: '카드', visitor: '특별한 손님' };
 const ENTRIES = []; // [id, 분류, 아이콘, 이름, 설명]
 const entry = (id, cat, icon, name, desc) => {
   ENTRIES.push({ id, cat, icon, name, desc });
@@ -388,7 +390,13 @@ const OBJ = {
     },
   },
   altar: {
-    id: entry('e_altar', 'event', '☠', '저주받은 제단', '건드리면 다음 웨이브 적 체력 +35%, 이겨 내면 영웅 공격력 +10%'),
+    id: entry(
+      'e_altar',
+      'event',
+      '☠',
+      '저주받은 제단',
+      '건드리면 다음 웨이브 적 체력 +35%, 이겨 내면 영웅 공격력 +10%',
+    ),
     icon: '☠',
     col: 0xc04aff,
     build: g => {
@@ -953,12 +961,9 @@ const EVENTS = [
     if (addObj('crate', null, 2)) banner('🎁 보급 상자가 도착했다!', '#ffb36a', 1800);
   },
 ];
-// ---------- 깜짝 손님 ----------
-const VISITORS = ['treant', 'yeti', 'frostgolem', 'magmagolem', 'gargoyle', 'golem'].filter(
-  t => ETYPES[t] && !ETYPES[t].boss,
-);
-for (const t of VISITORS)
-  entry('v_' + t, 'visitor', '👹', '거대 ' + (ETYPES[t].n || t), '예고 없이 나타나는 덩치. 잡으면 장비 상자를 하나 더 받아요');
+// ---------- 특별한 손님 (전용 몹 6종: data/visitors.js · monsters/visitors.js · render/visitors3d.js) ----------
+for (const [t, V] of Object.entries(VISITOR_TYPES))
+  entry('v_' + t, 'visitor', V.icon, V.n, V.desc + ' 잡으면 장비 상자를 하나 더 받아요.');
 function special(type, hpMul, goldV, scale, tag) {
   const e = spawnEnemy(type, G.hpMul * hpMul);
   if (!e) return null;
@@ -968,16 +973,30 @@ function special(type, hpMul, goldV, scale, tag) {
   A.track.push(e);
   return e;
 }
-// 깜짝 손님 보상 = 장비 상자 1개 (골드 대신). 로그인: 처치 수를 정산 때 서버에 알리고 서버가 뽑는다 · 게스트: 바로 뽑아 판 보상에 넣는다
+// 특별한 손님 보상 = 장비 상자 1개 (골드 대신). 로그인: 처치 수를 정산 때 서버에 알리고 서버가 뽑는다 · 게스트: 바로 뽑아 판 보상에 넣는다
 function visitorLoot() {
   if (!G.perm || !G.hero || G.stage?.hard) return;
   if (Acc.A.user) {
     if (!Acc.A.sb?.serverEconomy) return;
     G.runVisitors = (G.runVisitors || 0) + 1;
-  } else (G.runDrops ||= []).push(randomItem(G.hero.cls, chestOdds(Math.floor(G.wave / 5) + 1), Math.random, undefined, G.dropCh));
+  } else
+    (G.runDrops ||= []).push(
+      randomItem(G.hero.cls, chestOdds(Math.floor(G.wave / 5) + 1), Math.random, undefined, G.dropCh),
+    );
   banner('🎁 장비 상자 획득! 마을에서 열어 보세요', '#ffe9a8', 2200);
 }
-function updSpecials() {
+function callVisitor(type) {
+  const V = VISITOR_TYPES[type],
+    e = special(type, 1, (20 + G.wave * 3) * lootMul(), 1, 'v_' + type);
+  if (!e) return null;
+  initVisitor(e);
+  banner(`✨ 특별한 손님: ${V.n}! ${V.tip}`, '#ffd98a', 3000);
+  Snd.roar?.(e.g.position);
+  ringFx(e.g.position, 5, 0xffe08a, 0.8);
+  return e;
+}
+const visitCtx = { zone };
+function updSpecials(dt) {
   if (A.goblin === 'due' && G.phase === 'wave' && G.t - A.waveT > 5 && ETYPES.goblin) {
     A.goblin = special('goblin', 3.5, (160 + G.wave * 22) * lootMul(), 1.35, 'goblin');
     if (A.goblin) {
@@ -985,17 +1004,14 @@ function updSpecials() {
       A.goblin.slowT = 0;
     } else A.goblin = null;
   }
-  if (A.visitWave === G.wave && !A.visitor && G.phase === 'wave' && G.t - A.waveT > 8 && VISITORS.length) {
-    const type = pick(VISITORS);
-    A.visitor = special(type, 6, (20 + G.wave * 3) * lootMul(), 1.5, 'v_' + type) || 'none';
-    if (A.visitor !== 'none') {
-      banner(`👹 깜짝 손님: 거대 ${ETYPES[type].n || type}!`, '#ff8a6a', 2400);
-      Snd.roar?.();
-    }
+  if (A.visitWave === G.wave && !A.visitor && G.phase === 'wave' && G.t - A.waveT > 8) {
+    const melee = (G.heroes?.length ? G.heroes : [hero]).every(h => h.cls === 'warrior');
+    A.visitor = callVisitor(pick(visitorPool(STAGE?.ch, melee))) || 'none';
   }
   for (let i = A.track.length - 1; i >= 0; i--) {
     const e = A.track[i],
       p = e.g.position;
+    if (e.vis) visitorTick(e, dt, visitCtx);
     if (e.advTag === 'goblin' && !e.dead && e.hp > 0) {
       if (G.t % 0.5 < 0.05) emit(P, p.x, 1.4, p.z, 2, 0xffd24a, 2, 0.5);
       const [c, r] = toTile(p.x, p.z);
@@ -1085,11 +1101,11 @@ export function updAdventure(dt) {
   updObjs(dt);
   updZones(dt);
   updGimmick(dt);
-  updSpecials();
+  updSpecials(dt);
   if (A.pending && !A.pending.shop && G.t - A.pending.t > 25) choose(Math.floor(R() * A.pending.list.length)); // 오래 안 고르면 무작위로
 }
 G.advState = () => A;
-G.advTest = { addObj, EVENTS, GIM, OBJ, offerCards, choose, special, ENTRIES, CARDS, POWERS, openCards }; // 점검용
+G.advTest = { addObj, EVENTS, GIM, OBJ, offerCards, choose, special, callVisitor, ENTRIES, CARDS, POWERS, openCards }; // 점검용
 if (typeof document !== 'undefined') {
   document.addEventListener('click', e => {
     if (e.target.closest?.('#twAdvBook')) {
