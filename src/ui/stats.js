@@ -19,15 +19,21 @@ import { equippedSetsHtml } from './setview.js';
 import * as AD from '../data/advance.js';
 import { NOM, breakdown, finalStats, heroCP, effectsOf, heroEEffect, critMul, CP_TXT } from '../data/herostats.js';
 import { meterDps, skillShare } from '../combat/meter.js';
+import { awakeningESpec, AWAKENING_CD_MUL } from '../heroes/awakening-e.js';
+import { awakeningLevel } from '../data/awakening.js';
+import { eInfoFor } from '../data/hero-e.js';
 
 const r1 = v => Math.round(v * 10) / 10, int = v => Math.round(v).toLocaleString('ko-KR');
 const big = v => v >= 1e6 ? `${r1(v / 1e6)}M` : v >= 1e4 ? `${r1(v / 1e3)}k` : int(v);
+// 각성 E 를 쓰는 영웅은 각성 이름과 늘어난 재사용 시간으로 적음
+const eEffect = (cls, level, cdr, adv, mods, aw) => { const a = awakeningESpec(aw, eInfoFor(cls, adv)); if (!a?.awakening) return heroEEffect(cls, level, cdr, adv, mods);
+  return heroEEffect(cls, level, cdr, adv, { ...mods, eCd: (mods?.eCd || 1) * AWAKENING_CD_MUL }).map(x => ({ ...x, n: a.n })); };
 const DPS_TXT = '예상 DPS = 공격력 × 공격 속도 × (1 + 치명타 확률 × (치명타 피해 − 100%)) · 기본 공격 기준 (스킬·조건부 특성 제외)';
 const st = { tab:'stats', town: false, cls: null, ov: false, idx: -1, timer: 0, tabsKey: '' };
 
 // ---------- 마을 ----------
 function townData(cls, s = Acc.load()) { const eq = E.bonus(s, cls), L = { perm: s.heroLv[cls] || { hp: 0, atk: 0 }, adv: AD.advOf(cls, s.adv[cls]), eq, level: HG.level(cls) }, tree = treeMods(selectedBuild(cls, s));
-  const B = breakdown(cls, L,{tree}); return { ...B, L, title: AD.advTitle(cls, s.adv[cls]) || heroLabel(cls), efx: heroEEffect(cls, HG.available() ? L.level : null, eq.cdr || 0,L.adv,tree), fx: effectsOf(E.legendOf(s, cls), eq.cdr || 0) }; }
+  const B = breakdown(cls, L,{tree}); return { ...B, L, title: AD.advTitle(cls, s.adv[cls]) || heroLabel(cls), efx: eEffect(cls, HG.available() ? L.level : null, eq.cdr || 0,L.adv,tree,{ awakeningLevel: awakeningLevel(HG.viewSave(s).growth, cls, s.adv[cls]), awakeningUseE: HG.awakeningSkill(cls) }), fx: effectsOf(E.legendOf(s, cls), eq.cdr || 0) }; }
 const chips = parts => parts.map(([src, v], i) => `<span class="stChip${i ? '' : ' base'}"><i>${esc(src)}</i> ${esc(v)}</span>`).join('');
 const fxHtml = fx => fx.length ? fx.map(x => `<div class="stFx ${x.kind}"><div><b>${x.icon ? `<span aria-hidden="true">${x.icon}</span> ` : ''}${esc(x.n)}</b><small>${esc(x.tag)}</small></div><p>${esc(x.d || '')}</p></div>`).join('') : '<div class="stNone">장착한 전설 장비 효과 없음</div>';
 function renderTown() { const s = Acc.load(), own = VISIBLE_HEROES.filter(h => Sh.heroOwned(h)); if (!own.includes(st.cls)) st.cls = Sh.usableHero(s.hero);
@@ -79,7 +85,7 @@ function renderOv() { const L = heroesNow(), hud = $('hud'); if (!L.length || !h
   $('ovBody').innerHTML = `<div class="ovHd">${esc(h.C.title || heroLabel(h.cls))}${h.dead > 0 ? ' <em>쓰러짐</em>' : ''}</div>
     <div class="ovG">${cell('전투력', int(cp), 'hi')}${cell('예상 DPS', r1(F.dps), 'hi')}${cell('공격력', r1(F.dmg))}${cell('공격 속도', `${Math.round(F.rate * 100) / 100}/초`)}${cell('치명타 확률', `${r1(Math.min(100, F.crit))}%`)}${cell('치명타 피해', `${Math.round(F.critX * 100)}%`)}${cell('사거리', r1(F.range))}${cell('체력', `${int(Math.max(0, h.hp))}/${int(h.max)}`)}${cell('피해 감소', `${r1((1 - F.taken) * 100)}%`)}${cell('스킬 피해', `${Math.round(F.skillMul * 100)}%`)}${cell('Q 재사용', `${r1(F.cd)}초 (−${r1(F.cdRed * 100)}%)`)}${cell('기대 배율', `×${Math.round(critMul(F.crit, F.critX) * 100) / 100}`)}</div>
     <div class="ovSub">착용 세트 · 능력치에 포함</div>${equippedSetsHtml(h.equippedSets || [])}
-    <div class="ovSub">영웅 E / 장비 자동 효과</div><div class="stFxs">${fxHtml([...heroEEffect(h.cls, h.C.level || 1, h.eq?.cdr || 0,h.adv,h.treeMods), ...effectsOf(h.lsk)])}</div>
+    <div class="ovSub">영웅 E / 장비 자동 효과</div><div class="stFxs">${fxHtml([...eEffect(h.cls, h.C.level || 1, h.eq?.cdr || 0,h.adv,h.treeMods,h), ...effectsOf(h.lsk)])}</div>
     <div class="ovSub">판 안 버프</div><div class="ovBf">${bf.length ? bf.map(x => `<span>${esc(x)}</span>`).join('') : '<span class="none">없음</span>'}</div>
     <div class="ovSub">피해 미터</div>${dm ? `<div class="ovG m">${cell('실시간 DPS (5초)', r1(meterDps(dm, t)), 'hi')}${cell('총 피해', big(dm.tot))}${cell('최고 한 방', big(dm.max))}${cell('처치 수', int(dm.kills))}${cell('스킬 비중', `${Math.round(skillShare(dm) * 100)}%`)}${cell('받은 피해', big(dm.taken))}${cell('팀 피해 비중', `${team > 0 ? Math.round(dm.tot / team * 100) : 0}%`)}</div>` : ''}
     ${G.dmOther ? `<div class="ovOther">${G.dungeon ? '합동 공격' : '타워'} 피해 ${big(G.dmOther.tot)} · 실시간 ${r1(meterDps(G.dmOther, t))}/초</div>` : ''}`; }

@@ -4,6 +4,7 @@
 // - 치명타 숫자는 더 크게 튀어 오름 (style.css .dmg.crit)
 import { G } from '../core/state.js';
 import { mobileApp } from '../ui/mobile-mode.js';
+import { AWAKEN_FORM_SECONDS } from './awaken-form.js';
 
 export const hitFeelEnabled = () => !mobileApp;
 // 각성 변신 중엔 실제 공격(초당 여러 번)마다 나던 휘두름·피격음을 끄고,
@@ -171,7 +172,7 @@ function updFormRing() {
   btn.classList.toggle('aw-on', on);
   if (!ringEl) return;
   if (on) {
-    ringEl.style.setProperty('--aw', Math.max(0, st.left / 15).toFixed(3));
+    ringEl.style.setProperty('--aw', Math.max(0, st.left / AWAKEN_FORM_SECONDS).toFixed(3));
     ringEl.style.setProperty('--awc', '#' + (st.f?.color ?? 0xffe07a).toString(16).padStart(6, '0'));
     const s = String(Math.ceil(st.left));
     if (leftEl.textContent !== s) leftEl.textContent = s;
