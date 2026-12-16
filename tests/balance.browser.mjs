@@ -61,10 +61,15 @@ export async function run({ hero = 'archer', k = 1, seed = 1, on = null, card = 
     bosses = new Map(); // 보스별 마지막 체력 비율 (코어에 닿으면 남은 만큼)
   while (G.phase !== 'over' && G.wave < STAGE.waves) {
     for (let i = 0; i < 4; i++) shop();
-    document.querySelectorAll('#advCards button')[card ?? 0]?.click();
+    if (card === -1 && G.advState?.()) {
+      // 카드 없이 (카드 하나의 효과만 잴 때)
+      G.advState().pending = null;
+      G.advChoosing = false;
+      document.getElementById('advCards')?.remove();
+    } else document.querySelector(typeof card === 'string' ? card : `#advCards [data-i="${card ?? 0}"]`)?.click();
     G.startWave();
     G.hpMul /= k;
-    on?.(G);
+    (on || window.balHook)?.(G);
     const c0 = G.coreHp,
       t0 = G.t;
     for (let t = 0; t < 400 && G.phase === 'wave'; t += 0.1) {

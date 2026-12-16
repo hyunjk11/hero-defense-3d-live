@@ -1304,7 +1304,7 @@ body.drawn-game-icons .hcard .heroBadge.level svg path{opacity:0}
 .scAutoWhy{display:block;margin-top:6px;font-size:12px;opacity:.78}
 
 /* ===== 모험 요소 (world/adventure.js): 3택 카드 · 상인 · 도감 ===== */
-#advCards{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:auto}
+#advCards{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:auto}
 #advCards .advTitle{padding:5px 16px;border-radius:999px;background:rgba(20,14,34,.92);border:1px solid #c9a85a;color:#ffe9a8;font-weight:800;font-size:15px}
 #advCards .advTitle small{font-weight:500;opacity:.8;margin-left:6px}
 #advCards .advRow{display:flex;gap:10px}
@@ -1313,6 +1313,9 @@ body.drawn-game-icons .hcard .heroBadge.level svg path{opacity:0}
 .advPick i{font-style:normal;font-size:34px;line-height:1}
 .advPick b{font-size:15px;color:#ffe9a8}
 .advPick span{font-size:12.5px;line-height:1.35;opacity:.92;text-align:center}
+.advPick.pw{position:relative;border-color:#d08aff;background:linear-gradient(180deg,#4a2470,#1c0f30);box-shadow:0 0 14px rgba(190,110,255,.45)}
+.advPick.pw b{color:#f0c8ff}
+.advPick u{position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:1px 9px;border-radius:999px;background:#b060f0;color:#fff;font-size:11px;font-weight:800;text-decoration:none;white-space:nowrap}
 .advPick em{font-style:normal;margin-top:auto;padding:2px 10px;border-radius:999px;background:#3a2c10;color:#ffd86a;font-weight:800;font-size:13px}
 #advChip{position:fixed;left:12px;bottom:12px;z-index:40}
 #advBook{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:300;width:min(760px,94vw);max-height:86vh;overflow:auto;padding:14px 16px;color:#fff}

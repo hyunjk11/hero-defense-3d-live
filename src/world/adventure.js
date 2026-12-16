@@ -14,6 +14,7 @@ import { GW, GH, tileX, tileZ, toTile } from '../core/grid-metrics.js';
 import { tileAt } from './terrain.js';
 import { dAt } from './pathfinding.js';
 import { recalc } from './growth.js';
+import { POWER_CARDS, makePowers } from './adventure-powers.js';
 import { occupied } from '../combat/build.js';
 import { spawnEnemy, hurt, removeEnemy } from '../monsters/enemy.js';
 import { groundY } from '../monsters/ai.js';
@@ -55,6 +56,7 @@ const fresh = () => ({
   objs: [],
   zones: [],
   cards: [],
+  pw: makePowers(),
   pending: null,
   mods: { hDmg: 1, hRate: 1, hRange: 1, hCd: 1, tDmg: 1, tRate: 1 },
   k: { hDmg: 1, hRate: 1, hRange: 1, hCd: 1, tDmg: 1, tRate: 1, loot: 1, enemyHp: 1 },
@@ -97,8 +99,8 @@ function syncMods() {
   const m = A.mods,
     k = A.k,
     b = A.buffUntil > G.t ? 1.25 : 1;
-  m.hDmg = k.hDmg * b;
-  m.hRate = k.hRate;
+  m.hDmg = k.hDmg * b * A.pw.dmg();
+  m.hRate = k.hRate * A.pw.rate();
   m.hRange = k.hRange;
   m.hCd = k.hCd;
   if (m.tDmg !== k.tDmg || m.tRate !== k.tRate) {
@@ -118,6 +120,7 @@ function end() {
   if (!A) return;
   for (const o of A.objs) dropObj(o);
   for (const z of A.zones) dropZone(z);
+  A.pw.end();
   closeCards();
   A = null;
   G.advMods = null;
@@ -791,6 +794,15 @@ const CARDS = [
   desc,
   apply,
 }));
+// 특수 카드: 하는 일이 바뀌는 카드 (adventure-powers.js). 선택지 셋 중 하나는 늘 이것 · 한 판에 한 번씩
+const POWERS = POWER_CARDS.map(([id, icon, name, desc]) => ({
+  id: entry(id, 'card', icon, name, desc),
+  icon,
+  name,
+  desc,
+  power: true,
+  apply: () => A.pw.add(id),
+}));
 function shopOffers() {
   const w = G.wave,
     list = [
@@ -823,7 +835,7 @@ function openCards(list, title, shop = false) {
   el.id = 'advCards';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', title);
-  el.innerHTML = `<div class="advTitle">${esc(title)}${shop ? '' : ' <small>하나를 고르세요</small>'}</div><div class="advRow">${list.map((c, i) => `<button type="button" class="advPick" data-i="${i}"><i>${c.icon}</i><b>${esc(c.name)}</b><span>${esc(typeof c.desc === 'function' ? c.desc() : c.desc)}</span>${shop ? `<em>${c.price}G</em>` : ''}</button>`).join('')}</div>${shop ? '<button type="button" class="gbtn sm advClose">닫기</button>' : ''}`;
+  el.innerHTML = `<div class="advTitle">${esc(title)}${shop ? '' : ' <small>하나를 고르세요</small>'}</div><div class="advRow">${list.map((c, i) => `<button type="button" class="advPick${c.power ? ' pw' : ''}" data-i="${i}">${c.power ? '<u>특수</u>' : ''}<i>${c.icon}</i><b>${esc(c.name)}</b><span>${esc(typeof c.desc === 'function' ? c.desc() : c.desc)}</span>${shop ? `<em>${c.price}G</em>` : ''}</button>`).join('')}</div>${shop ? '<button type="button" class="gbtn sm advClose">닫기</button>' : ''}`;
   el.onpointerdown = e => e.stopPropagation();
   el.onclick = e => {
     e.stopPropagation();
@@ -864,9 +876,17 @@ function choose(i) {
   chip();
 }
 function offerCards() {
-  const pool = CARDS.slice()
-    .sort(() => R() - 0.5)
-    .slice(0, 3);
+  const draw = (list, n) =>
+      list
+        .map(c => [R(), c])
+        .sort((a, b) => a[0] - b[0])
+        .slice(0, n)
+        .map(x => x[1]),
+    power = draw(
+      POWERS.filter(c => !A.pw.on.has(c.id)),
+      1,
+    ),
+    pool = draw([...power, ...draw(CARDS, 3 - power.length)], 3);
   openCards(pool, `🃏 웨이브 ${G.completedWaves} 돌파 보상`);
   if (G.repeatAuto) choose(Math.floor(R() * 3));
 }
@@ -1061,6 +1081,7 @@ export function updAdventure(dt) {
   }
   A.wave = G.wave;
   syncMods();
+  A.pw.tick(dt);
   updObjs(dt);
   updZones(dt);
   updGimmick(dt);
@@ -1068,7 +1089,7 @@ export function updAdventure(dt) {
   if (A.pending && !A.pending.shop && G.t - A.pending.t > 25) choose(Math.floor(R() * A.pending.list.length)); // 오래 안 고르면 무작위로
 }
 G.advState = () => A;
-G.advTest = { addObj, EVENTS, GIM, OBJ, offerCards, choose, special, ENTRIES }; // 점검용
+G.advTest = { addObj, EVENTS, GIM, OBJ, offerCards, choose, special, ENTRIES, CARDS, POWERS, openCards }; // 점검용
 if (typeof document !== 'undefined') {
   document.addEventListener('click', e => {
     if (e.target.closest?.('#twAdvBook')) {
