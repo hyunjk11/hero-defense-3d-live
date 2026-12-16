@@ -170,7 +170,7 @@ body.mobileApp{
 .mobileApp .dgCard .dgAdv{font-size:13px}
 .mobileApp #statPanel .awCard{padding-inline-end:0}
 /* 2026-12-13: 어플 — 보스 체력바는 왼쪽 위에 작게, 모험 도감 버튼은 그 위 줄에 작은 알약으로 */
-body.mobileApp:not(.practiceSandbox) #bossHud{left:var(--mobile-left,8px);top:calc(72px + env(safe-area-inset-top));transform:none;width:190px;max-width:42vw;text-align:left}
+body.mobileApp:not(.practiceSandbox) #bossHud{left:var(--mobile-left,8px);top:calc(max(6px,env(safe-area-inset-top)) + var(--top-h,30px) + 36px);transform:none;width:190px;max-width:42vw;text-align:left}
 body.mobileApp:not(.practiceSandbox) #bossName{font-size:11px;line-height:14px;letter-spacing:.3px;margin-bottom:2px}
 body.mobileApp:not(.practiceSandbox) #bossHud .bar.boss{height:9px;border-width:1px;border-radius:6px}
 body.mobileApp:not(.practiceSandbox) #bossDebuffs{justify-content:flex-start;gap:2px;margin-top:3px;max-height:38px}

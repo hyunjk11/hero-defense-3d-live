@@ -156,6 +156,9 @@ function mountBattleTools($,close,reset){
   const wavePill=$('wave')?.parentElement;
   if(wavePill){wavePill.id='wavePill';wavePill.setAttribute('role','button');wavePill.setAttribute('aria-label','전투 정보 펼치기');
     wavePill.addEventListener('click',()=>{const on=wavePill.parentElement.classList.toggle('more');wavePill.setAttribute('aria-expanded',String(on));});}
+  // 위쪽 정보 줄의 실제 높이를 재서 도감 알약·보스 체력바가 늘 그 아래에 놓이게 한다
+  const topRow=$('top');
+  if(topRow&&typeof ResizeObserver==='function')new ResizeObserver(()=>{const h=topRow.offsetHeight;if(h)document.body.style.setProperty('--top-h',h+'px');}).observe(topRow);
   const home=document.createElement('button');home.type='button';home.id='camReset';home.textContent='⌖';home.setAttribute('aria-label','시점 초기화');
   home.onclick=()=>{cam.r=G.dungeon?50:58;cam.phi=G.dungeon?.95:.9;cam.theta=G.dungeon?0:.22;};
   home.addEventListener('keydown',e=>{if(e.key===' ')e.stopPropagation();});

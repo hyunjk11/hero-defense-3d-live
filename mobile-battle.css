@@ -130,7 +130,8 @@
 
 /* 2026-12-13: 이동패드를 키우고, 모험 칩·보상 카드가 패드와 겹치지 않게 */
 body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
-.mobileBattle #advChip{left:max(8px,env(safe-area-inset-left));top:calc(42px + env(safe-area-inset-top));bottom:auto;min-width:0;min-height:0;height:24px;padding:0 9px;font-size:11px;line-height:22px;border-radius:999px;opacity:.9}
+/* 위쪽 정보 줄이 한 줄이든 펼쳐져 두 줄이든 그 바로 아래에 (--top-h = ui/mobile-controls.js 가 잰 실제 높이) */
+.mobileBattle #advChip{left:max(8px,env(safe-area-inset-left));top:calc(max(6px,env(safe-area-inset-top)) + var(--top-h,30px) + 6px);bottom:auto;min-width:0;min-height:0;height:24px;padding:0 9px;font-size:11px;line-height:22px;border-radius:999px;opacity:.9}
 .mobileBattle #advCards{top:50%;bottom:auto;transform:translate(-50%,-50%);gap:5px}
 .mobileBattle .advPick{width:min(170px,28vw);min-height:118px;padding:8px 6px}
 .mobileBattle .advPick i{font-size:26px}
@@ -183,20 +184,20 @@ body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
 .mobileBattle #hud #mobileBattleTools>#sndBtn{width:auto;height:52px;display:flex;align-items:center;justify-content:center;gap:8px}
 .mobileBattle #hud #mobileBattleTools>#sndBtn::after{content:'소리 · 그래픽 설정';font:700 14px/1 system-ui}
 /* 오른쪽 아래: 스킬을 엄지 둘레에 크게. 주 스킬이 구석, 고유 스킬은 왼쪽, 워프는 위, AUTO 는 대각선 */
-.mobileBattle #hud{--quick-bottom:calc(var(--mb) + 138px)}
-.mobileBattle #hud #bottom{display:block;width:200px;height:134px;max-width:none;right:var(--mr);bottom:var(--mb);pointer-events:none}
+.mobileBattle #hud{--quick-bottom:calc(var(--mb) + 146px)}
+.mobileBattle #hud #bottom{display:block;width:200px;height:138px;max-width:none;right:var(--mr);bottom:var(--mb);pointer-events:none}
 .mobileBattle #hud #bottom>*{position:absolute;margin:0;pointer-events:auto}
 .mobileBattle #hud #bottom>button{max-width:none;padding:2px;border-radius:50%;font-size:11px;line-height:1.1;touch-action:manipulation}
 .mobileBattle #hud #bottom #skillBtn{right:0;bottom:0;width:72px;height:72px;font-size:12px}
-.mobileBattle #hud #bottom #legBtn{right:78px;bottom:0;width:60px;height:60px}
-.mobileBattle #hud #bottom #warpBtn{right:6px;bottom:78px;width:56px;height:56px}
-.mobileBattle #hud #bottom #autoSkillBtn{right:72px;bottom:66px;width:50px;height:50px;min-width:0;min-height:0;border-radius:14px}
+.mobileBattle #hud #bottom #legBtn{right:80px;bottom:0;width:60px;height:60px}
+.mobileBattle #hud #bottom #warpBtn{right:6px;bottom:82px;width:56px;height:56px}
+.mobileBattle #hud #bottom #autoSkillBtn{right:74px;bottom:70px;width:50px;height:50px;min-width:0;min-height:0;border-radius:14px}
 .mobileBattle #hud #bottom #autoSkillBtn b{font-size:11px}.mobileBattle #hud #bottom #autoSkillBtn .asSt{font-size:10px}
 .mobileBattle #hud #bottom #skillName{white-space:normal;word-break:keep-all;font-size:11px}
-.mobileBattle #hud #bottom #heroBox{right:146px;bottom:0;width:118px;min-width:0;max-width:none;box-sizing:border-box}
-.mobileBattle #hud #cam{right:calc(var(--mr) + 12px)}
-.mobileBattle.dungeonRun #hud #heroEffects{bottom:calc(var(--mb) + 142px)}
-@media(max-width:540px){.mobileBattle #hud{--quick-bottom:calc(var(--mb) + 138px)}.mobileBattle #hud #bottom{max-width:none}.mobileBattle #bottom #heroBox{flex:none}}
+.mobileBattle #hud #bottom #heroBox{right:148px;bottom:0;width:118px;min-width:0;max-width:none;box-sizing:border-box}
+.mobileBattle #hud #cam{right:calc(var(--mr) + 12px);gap:8px}
+.mobileBattle.dungeonRun #hud #heroEffects{bottom:calc(var(--mb) + 150px)}
+@media(max-width:540px){.mobileBattle #hud{--quick-bottom:calc(var(--mb) + 146px)}.mobileBattle #hud #bottom{max-width:none}.mobileBattle #bottom #heroBox{flex:none}}
 /* 음소거 표시는 아이콘에만 (글자 줄까지 흐려져 눌리지 않는 버튼처럼 보였다) */
 .mobileBattle #hud #mobileBattleTools>#sndBtn.muted{opacity:1;text-decoration:none}
 .mobileBattle #hud #mobileBattleTools>#sndBtn.muted>:first-child{opacity:.45}
@@ -234,6 +235,9 @@ body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
 .mobileBattle #hud #tinfo>button:disabled{opacity:.45}
 /* 2026-12-13: 자동 진행 표시줄은 화면 한가운데 대신 아래쪽(조이스틱과 영웅 칸 사이)에 */
 .mobileBattle #hud>#repeatControl{left:calc(var(--ml) + var(--stick) + 14px);right:auto;top:auto;bottom:calc(var(--mb) + 4px);transform:none;gap:6px;padding:3px 4px 3px 9px;font-size:12px}
+/* 자동 시작까지 남은 초는 ▶ 아래 줄에: 버튼이 옆으로 넓어져 성 스킬 버튼 밑으로 들어가지 않게 */
+.mobileBattle #build #startWave[data-auto]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:48px;line-height:1}
+.mobileBattle #build #startWave[data-auto]::after{content:attr(data-auto) '초';font-size:13px;line-height:1;opacity:1}
 .mobileBattle #castleBox{left:calc(var(--ml) + 56px);bottom:calc(var(--mb) + var(--stick) + 4px);z-index:8}
 .mobileBattle #castleBtn{width:50px;height:50px;touch-action:manipulation}
 .mobileBattle #castleBtn small,.mobileBattle #castleMenu small{display:none}
