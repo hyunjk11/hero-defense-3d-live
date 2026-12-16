@@ -13,35 +13,35 @@ export const skillBusy = h => !!(h.eCastT > 0 || h.spinT > 0 || h.roseT > 0 || h
 export function skillShape(cls, skill, range = 8) {
   const k = cls === 'fighter' ? ftSkillId(skill) : skill;
   switch (k) {
-    case 'storm': return { kind: 'ground', r: 4.6, reach: 16 };             // 실바 바람의 순찰자: 폭풍 화살비 (반경 5.5)
-    case 'snipe': return { kind: 'line', len: 32, w: 1.1, reach: Math.max(14, range * 1.2) }; // 실바 매의 눈: 일섬 저격 (직선 관통 600%)
-    case 'meteors': return { kind: 'ground', r: 4.2, reach: 16 };           // 루나 업화: 유성우
-    case 'glacier': return { kind: 'ground', r: 4.4, reach: 16 };           // 루나 서리: 빙하 낙하 (반경 5 빙결)
+    case 'storm': return { kind: 'ground', r: 4.6, reach: range };             // 실바 바람의 순찰자: 폭풍 화살비 (반경 5.5)
+    case 'snipe': return { kind: 'line', len: range, w: 1.1, reach: range }; // 실바 매의 눈: 일섬 저격 (직선 관통 600%)
+    case 'meteors': return { kind: 'ground', r: 4.2, reach: range };           // 루나 업화: 유성우
+    case 'glacier': return { kind: 'ground', r: 4.4, reach: range };           // 루나 서리: 빙하 낙하 (반경 5 빙결)
     case 'sanct': return { kind: 'self', r: 3.2 };                          // 세라 성기사: 성역 (반경 3.5, 4초)
     case 'bloodspin': return { kind: 'self', r: 3.9 };                      // 세라 광전사: 피의 회오리 (반경 4.3)
     case 'rose+': return { kind: 'self', r: Math.min(7, range * .85) };     // 로즈 결투가: 로즈 피니시+ (사방 난사)
-    case 'pierceshot': return { kind: 'line', len: 32, w: 1.1, reach: Math.max(14, range * 1.1) }; // 로즈 저격수: 관통 저격
+    case 'pierceshot': return { kind: 'line', len: range, w: 1.1, reach: range }; // 로즈 저격수: 관통 저격
     case 'tigerquake': return { kind: 'self', r: TQ.R * .85, ground: true }; // 서윤 백호권성: 백호진천권 (던전 AI 와 같은 5.1)
     case 'dragonwave': return { kind: 'line', len: DW.len, w: DW.w, reach: 14 }; // 서윤 천기권사: 천룡파 (유도 관통)
   }
   switch (cls) {
-    case 'archer': return { kind: 'ground', r: 3.6, reach: 16 };            // 화살비 (반경 4.2)
-    case 'mage': return { kind: 'ground', r: 4.0, reach: 16 };              // 메테오 (반경 4.8)
+    case 'archer': return { kind: 'ground', r: 3.6, reach: range };            // 화살비 (반경 4.2)
+    case 'mage': return { kind: 'ground', r: 4.0, reach: range };              // 메테오 (반경 4.8)
     case 'warrior': return { kind: 'self', r: 3.0 };                        // 회오리 베기
     case 'gunner': return { kind: 'self', r: Math.min(6.5, range * .8) };   // 로즈 피니시 (사방 난사)
-    case 'fighter': return { kind: 'ground', r: FT.qR * .8, reach: FT.qLeap, ground: true }; // 냥냥 진각 (최대 9 도약 → 반경 4.5)
+    case 'fighter': return { kind: 'ground', r: FT.qR * .8, reach: FT.qLeap, ground: true }; // 냥냥 진각 (최대 10 도약 → 반경 4.5)
   }
   return { kind: 'ground', r: 3.5, reach: 12 };
 }
 // 전설 무기의 수동 E 스킬. 기본 공격 확률 발동형은 대상에서 제외한다.
-export function legendShape(skill) {
+export function legendShape(skill, range = 8) {
   const e=typeof skill==='string'?advanceEByKey(skill):skill;if(e?.kind){const r=e.radius||1,reach=e.reach*(e.reachMul||1);if(e.kind==='shield')return {kind:'self',r:e.area*r*.9,ground:true};if(e.kind==='cone')return {kind:'line',len:e.area*r,w:e.area*r*.6,reach:e.area*r,ground:true};if(e.kind==='field'||e.kind==='volley')return {kind:'ground',r:e.area*r*.9,reach,ground:!!e.ground};return {kind:'line',len:reach,w:(e.width||1)*r,reach};}
   switch (skill) {
-    case 'pierce': return { kind: 'line', len: 30, w: 1.1, reach: 30 };
-    case 'meteorstorm': return { kind: 'ground', r: 4, reach: 16 };
-    case 'quake': return { kind: 'ground', r: 4.6, reach: 8, ground: true };
-    case 'rosebarrage': return { kind: 'line', len: 13, w: 1.8, reach: 13 };
-    case 'tigerdash': return { kind: 'line', len: 9, w: 2, reach: 9 };
+    case 'pierce': return { kind: 'line', len: range, w: 1.1, reach: range };
+    case 'meteorstorm': return { kind: 'ground', r: 4, reach: range };
+    case 'quake': return { kind: 'self', r: 4.6, ground: true };
+    case 'rosebarrage': return { kind: 'line', len: range, w: 1.8, reach: range };
+    case 'tigerdash': return { kind: 'line', len: 10, w: 2, reach: 10 };
     default: return null;
   }
 }

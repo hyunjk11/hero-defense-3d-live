@@ -57,14 +57,14 @@ export function updRose(dt) {
   const h = hero, p = h.g.position, el = (h.roseDur || SK_DUR) - h.roseT; h.roseT -= dt; h.roseTick -= dt; h.roseA += dt * 7.5;
   if (h.roseTick <= 0 && h.roseT > .25) { h.roseTick = .055 * (h.roseTk || 1); const k = (h.roseN++) & 1, a = h.roseA + k * Math.PI + (Math.random() - .5) * .5, dir = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), from = muzzle(k);
     from.y = Math.max(.9, Math.min(1.8, from.y)); flash(k); shell(from); G.gunN.spray++; if (h.roseN % 2) Snd.gun(from, { rate: 1.1, vol: .7 });
-    lineShot(from, dir, { dmg: h.roseD.base * 1.0 * h.roseD.mul, range: 9.5, color: 0xff9ac8, trail: 0xff6aa8 }); }
+    lineShot(from, dir, { dmg: h.roseD.base * 1.0 * h.roseD.mul, range: stat.range(), color: 0xff9ac8, trail: 0xff6aa8 }); }
   for (let i = 0; i < 2; i++) if (h.roseB[i] && el >= h.roseB[i]) { h.roseB[i] = 0; finisher(i ? 1 : 0); }
   if (h.roseT <= 0) { h.roseT = 0; play(h.ch, 'Idle', { fade: .2 }); }
 }
 function finisher(k) {
   const h = hero, c = h.g.position.clone(), from = muzzle(k), D = h.roseD, R = 4.6; flash(k, 2.4); G.shake = Math.max(G.shake, .45);
   for (const e of alive()) if (d2(e, c.x, c.z) <= R * R) hurt(e, D.base * 4.5 * D.mul, '#ff9ac8', true);
-  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + k * .2; lineShot(from.clone().setY(1.2), new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), { dmg: D.base * 1.2 * D.mul, range: 11, color: 0xffe0f0, trail: 0xff8ac0, w: 1.5, pierce: 2 }); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + k * .2; lineShot(from.clone().setY(1.2), new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), { dmg: D.base * 1.2 * D.mul, range: stat.range(), color: 0xffe0f0, trail: 0xff8ac0, w: 1.5, pierce: 2 }); }
   ringFx(c, R + 1, 0xff6aa8, .5); ringFx(c, R * .6, 0xffe0f0, .35); emit(P, c.x, 1.2, c.z, 70, 0xff8ac0, 9, .6, -4, 1.5); emit(PB, c.x, 1.2, c.z, 14, 0xff4a8a, 4, .5, 0, 1); petals(c, 26, 5);
   Snd.gun(from, { rate: .7, vol: 1.4, big: true }); Snd.play('boom', { pos: c, vol: .45, rate: 1.5 });
 }
@@ -91,7 +91,7 @@ export function rosebarrage(s, tg) {
   ringFx(h, 2.8, 0xff6aa8, .45); petals(h.clone(), 14, 3); Snd.play('draw', { pos: h, rate: 1.5, force: true });
   for (let v = 0; v < 3; v++) later(.12 + v * .22, () => { if (!hero || hero.dead > 0) return; hero.face = ang; G.shake = Math.max(G.shake, .2);
     for (let i = 0; i < 12; i++) { const k = i & 1, a = ang + (i / 11 - .5) * 1.3*(s.radius||1) + (v - 1) * .05, from = muzzle(k).setY(1.25); flash(k, 1.6);
-      lineShot(from, new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), { dmg, range: 13, pierce: 3, color: 0xff6aa8, trail: 0xff3a8a, w: 1.8, len: 1.4, txt: '#ff8ac0', spark: 0xff9ac8, big: v === 2,
+      lineShot(from, new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), { dmg, range: stat.range(), pierce: 3, color: 0xff6aa8, trail: 0xff3a8a, w: 1.8, len: 1.4, txt: '#ff8ac0', spark: 0xff9ac8, big: v === 2,
         onEnd: v === 2 && i === 5 ? p => bloom(p, s) : null, lsk: true }); }
     Snd.gun(muzzle(0), { rate: .85, vol: 1.2, big: true, skill: true }); Snd.gun(muzzle(1), { rate: .95, vol: 1 }); });
 }

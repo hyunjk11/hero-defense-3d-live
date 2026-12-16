@@ -81,6 +81,7 @@ export function runSupportAI(h, dt) {
         range: dragon ? FT.jpRange : stat.range(),
         minRange: dragon ? Math.min(FT.jpRange * 0.7, Math.max(4, stat.range() + 1.2)) : undefined,
         jp: FT.jpRange,
+        skillReach: h.cls === 'fighter' ? 15 : stat.range(),
         qSelf: h.adv?.skill === 'tigerquake' ? TQ.R * 0.85 : 0,
         skillReady: h.skillCd <= 0,
       },

@@ -28,7 +28,7 @@ function castSkill(at) {
     const k=hero.adv?.skill;
     hero.qPoseT=((!k&&(hero.cls==='archer'||hero.cls==='mage'))||['storm','snipe','meteors','glacier','sanct','dragonwave'].includes(k))?Math.max(0,hero.atkT||0):0;
     hero.qPoseTerrain=G.tiles;hero.ePoseT=0;
-    hero.autoSkillUntil = G.t + Math.max(.8, hero.atkT || 0);treeSkillUsed(hero,'q',G.t);const target=(at&&at.isVector3?at:mouseGround).clone(),p=hero.g.position;if(target.distanceTo(p)>16)target.sub(p).setLength(16).add(p);qFeedback(hero,target);}
+    hero.autoSkillUntil = G.t + Math.max(.8, hero.atkT || 0);treeSkillUsed(hero,'q',G.t);const target=(at&&at.isVector3?at:mouseGround).clone(),p=hero.g.position;const reach=hero.cls==='fighter'?16:stat.range();if(target.distanceTo(p)>reach)target.sub(p).setLength(reach).add(p);qFeedback(hero,target);}
   return result;
 } // 피해 미터: 스킬 피해로 집계. AUTO가 다음 스킬로 시전 동작을 끊지 않게 한다.
 function castSkill0(at) { // at: 목표 지점(Vector3, 던전 AI). 없으면(키·버튼) 마우스 지점
@@ -37,7 +37,7 @@ function castSkill0(at) { // at: 목표 지점(Vector3, 던전 AI). 없으면(�
   const mul = stat.skillMul()*(hero.treeMods?.qMul||1)*treeQBonus(hero,G.t), base = stat.dmg();
   if (hero.cls === 'fighter') { const t = at && at.isVector3 ? at : mouseGround.lengthSq() > 0 ? mouseGround : null; if (fighterSkill(t, mul)) { hero.skillCd = stat.skillCd(); } return; } // 격투가: 냥냥 진각 (도약 내려찍기)
   hero.skillCd = stat.skillCd();
-  const tgt = (at && at.isVector3 ? at : mouseGround).clone(); const hp = hero.g.position; if (hp.distanceTo(tgt) > 16) tgt.sub(hp).setLength(16).add(hp);
+  const tgt = (at && at.isVector3 ? at : mouseGround).clone(); const hp = hero.g.position; const reach = stat.range(); if (hp.distanceTo(tgt) > reach) tgt.sub(hp).setLength(reach).add(hp);
   if (hero.cls !== 'warrior') hero.face = Math.atan2(tgt.x - hp.x, tgt.z - hp.z);
   if (hero.adv && advSkill(tgt, mul, base)) { return; } // 전직 Q 변형 (advfx.js)
   if (hero.cls === 'archer') {

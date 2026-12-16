@@ -37,5 +37,5 @@ for(const key of ['expired','dead','E','map','town','over'])test(`E visual hold 
  r.env.update(1/60);assert.equal(r.h.ePoseT,0);if(key==='expired')assert.equal(r.log.at(-1).n,'Running_A');
 });
 test('E damage/projectile effect implementations remain identical to baseline apart from checkout line endings',()=>{
- for(const file of ['src/heroes/legend.js']){const before=read(file,'38c0a1a'),after=read(file);const body=s=>s.slice(s.indexOf('function pierce('),s.indexOf('function quake(')).replace(/\r\n/g,'\n');assert.equal(body(after),body(before));}
+ for(const file of ['src/heroes/legend.js']){const before=read(file,'38c0a1a'),after=read(file);const body=s=>s.slice(s.indexOf('function pierce('),s.indexOf('function quake(')).replace(/\r\n/g,'\n');const ranged=body(before).replace("aim(30, at)","aim(stat.range(), at)").replace("L = 30;","L = stat.range();").replace("aim(16, at)","aim(stat.range(), at)");assert.equal(body(after),ranged);}
 });

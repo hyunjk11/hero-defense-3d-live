@@ -55,7 +55,7 @@ export function useAutoSkill(h, { enemies, allowCast, priorityTarget } = {}) {
     if (t) { const cd0 = h.skillCd; castSkill(new THREE.Vector3(t.x, 0, t.z));
       if (h.skillCd > cd0) { record('Q', skill, t); return; } }
   }
-  const active=legendActive(), shape = active && !(h.lcd > 0) && legendShape(active.kind?active:heroEKey());
+  const active=legendActive(), shape = active && !(h.lcd > 0) && legendShape(active.kind?active:heroEKey(), stat.range());
   const t = aim('E', active, shape);
   if (t && castLegend(new THREE.Vector3(t.x, 0, t.z))) record('E', heroEKey(), t);
 }

@@ -23,7 +23,7 @@ for(const mobile of [false,true]) {
    const f=setup('gunner','thorn');if(awake)f.hero.awakeningLevel=0;
    Object.assign(f.hero,extra);
    const foe=f.target(6,0,targetType),behind=f.target(10,0,{boss:true}),off=f.target(3,3);
-   const skill=f.api.legendActive();assert.equal(skill.reach,24);assert.equal(skill.cast,1);assert.equal(skill.cd,13);
+   const skill=f.api.legendActive();assert.equal(skill.reach,10);assert.equal(skill.cast,1);assert.equal(skill.cd,13);
    assert.ok(f.api.castLegend(new f.THREE.Vector3(20,0,0)));
    assert.equal(f.api.castLegend(new f.THREE.Vector3(20,0,0)),false);
    const root=f.scene.children.find(o=>o.name==='advance-e:gunner_thorn');

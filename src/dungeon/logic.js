@@ -41,7 +41,7 @@ export function rolePlan(role, self, { lead = null, tank = null, enemies = [], b
     if (pool.length) { let ti = pool[0], td = Infinity; for (const i of pool) { const d = dist(E[i], self); if (d < td) { td = d; ti = i; } } out.focus = ti; if (td > self.range * .8) out.move = { x: E[ti].x, z: E[ti].z }; }
     else { const jp = self.jp || 10, f = E[near.i]; if (near.d > jp * .85) { const k = (near.d - jp * .6) / near.d; out.move = { x: self.x + (f.x - self.x) * k, z: self.z + (f.z - self.z) * k }; } }
     if (self.skillReady) { if (self.qSelf) { const n = E.filter(e => !e.fly && dist(e, self) <= self.qSelf).length; if (n >= 3) out.skill = { x: self.x, z: self.z }; } // 백호진천권: 제자리 광역 → 주변 지상 적 3+ 일 때만
-      else { const cl = bestCluster(E.filter(e => !e.fly), 3.5, self, 9); if (cl && cl.n >= 3) out.skill = { x: cl.x, z: cl.z }; } }
+      else { const cl = bestCluster(E.filter(e => !e.fly), 3.5, self, 10); if (cl && cl.n >= 3) out.skill = { x: cl.x, z: cl.z }; } }
     return out; }
   // ranged / caster: 너무 가까우면 탱커 쪽(없으면 반대쪽)으로 물러나고, 사거리 밖이면 다가감
   const e0 = E[near.i];
@@ -51,6 +51,6 @@ export function rolePlan(role, self, { lead = null, tank = null, enemies = [], b
     const L = Math.hypot(ax, az) || 1; out.move = { x: self.x + ax / L * 4, z: self.z + az / L * 4 }; }
   else if (near.d > self.range * .95) { const k = (near.d - self.range * .75) / near.d; out.move = { x: self.x + (e0.x - self.x) * k, z: self.z + (e0.z - self.z) * k }; }
   if (role === 'caster') { const cl = bestCluster(E, 2.2, self, self.range); if (cl && cl.n >= 2) { let bi = -1, bd = Infinity; E.forEach((e, i) => { const d = dist(e, cl); if (d < bd && dist(e, self) <= self.range) { bd = d; bi = i; } }); if (bi >= 0) out.focus = bi; } }
-  if (self.skillReady) { const cl = bestCluster(E, role === 'caster' ? 4.5 : 4, self, 15); if (cl && cl.n >= 3) out.skill = { x: cl.x, z: cl.z }; }
+  if (self.skillReady) { const cl = bestCluster(E, role === 'caster' ? 4.5 : 4, self, self.skillReach || 15); if (cl && cl.n >= 3) out.skill = { x: cl.x, z: cl.z }; }
   return out;
 }

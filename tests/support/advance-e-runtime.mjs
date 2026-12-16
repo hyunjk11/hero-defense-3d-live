@@ -10,7 +10,7 @@ import vm from 'node:vm';
 import * as THREE from '../../lib/three.module.js';
 import { LSK } from '../../src/account/equip.js';
 import {ARTILLERY,artilleryTargets,equipProc} from '../../src/data/gear-proc-pc.js';
-import { eSkillFor, eKeyFor, grantEShield } from '../../src/data/hero-e.js';
+import { eSkillFor, eKeyFor, heroReachE, grantEShield } from '../../src/data/hero-e.js';
 import { procTargets } from '../../src/data/legend-procs.js';
 import {catFlight,stepCatFlight} from '../../src/data/cat-flight.js';
 const strip=s=>s.replace(/^import \{([^}]*)\} from '[^']*\/skill-fx\.js';.*$/gm,(_,n)=>'var '+n.split(',').map(x=>x.trim()).filter(Boolean).map(x=>x+'='+(x==='stickyZone'?"()=>{const g=typeof THREE!=='undefined'?new THREE.Group():{add(){},scale:{setScalar(){}},rotation:{y:0}};const m=()=>({material:{opacity:1},position:{y:0}});g.userData={disc:m(),rim:m(),hot:m(),wall:m(),halo:m()};return g;}":'()=>{}')).join(',')+';').replace(/^import .*;.*$/gm,'').replace(/\bexport (?=(?:const|function|let))/g,'');
@@ -25,7 +25,7 @@ export function fixture(cls='mage',branch='flame',level=50,advanceSource=null,le
   const hero={cls,C:{level},eq:{},lsk:null,adv:{k:branch},max:1000,hp:600,atkT:0,licd:0,lcd:0,dead:0,face:0,g:new THREE.Group(),ch:{acts:{}},path:[]};
   scene.add(hero.g);G.hero=hero;G.heroes=[hero];G.tiles=[];G.screen='game';const FX=[];
   const artilleryFx={mark:no,strike:no,update:no,clear:no};
-  const env=vm.createContext({mobileApp,awakeningESpec,ARTILLERY,artilleryTargets,equipProc,createGearArtilleryFx:()=>artilleryFx,abyssalStrike,ABYSSAL_PROC,skillAllowed,THREE,G,hero,scene,LSK,eSkillFor,eKeyFor,procTargets,treeESkill,treeCooldown,treeSkillUsed,QS:{get:()=>null},mulberry32:()=>()=>.1,addEventListener:no,
+  const env=vm.createContext({mobileApp,awakeningESpec,ARTILLERY,artilleryTargets,equipProc,createGearArtilleryFx:()=>artilleryFx,abyssalStrike,ABYSSAL_PROC,skillAllowed,THREE,G,hero,scene,LSK,eSkillFor,eKeyFor,heroReachE,procTargets,treeESkill,treeCooldown,treeSkillUsed,QS:{get:()=>null},mulberry32:()=>()=>.1,addEventListener:no,
     heroFx:()=>FX,asSkill:(f,...args)=>f(...args),later:(time,f)=>timers.push({time,f}),
     stat:{dmg:()=>100,skillMul:()=>1,range:()=>10},heroTip:()=>hero.g.position.clone(),mouseGround:new THREE.Vector3(),passAt:()=>true,groundY:()=>0,
     hurt0:(e,d)=>{if(e.dead)return;const loss=Math.min(e.hp,d*(1-(e.E.armor||0)));e.hp-=loss;hits.push({target:e.id,loss});if(e.hp<=0)e.dead=true;},

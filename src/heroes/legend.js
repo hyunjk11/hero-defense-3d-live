@@ -26,7 +26,7 @@ import { ARTILLERY, artilleryTargets, equipProc } from '../data/gear-proc-pc.js'
 import { createGearArtilleryFx } from '../render/gear-artillery.js';
 import { weaponProcFeed } from '../ui/weapon-proc-feed.js';
 import { mobileApp } from '../ui/mobile-mode.js';
-import { eSkillFor, eKeyFor } from '../data/hero-e.js';
+import { eSkillFor, eKeyFor, heroReachE } from '../data/hero-e.js';
 import { procTargets } from '../data/legend-procs.js';
 import { banner } from '../ui/hud.js';
 import { mouseGround } from '../ui/input.js';
@@ -46,7 +46,7 @@ const d2 = (e, x, z) => { const dx = e.g.position.x - x, dz = e.g.position.z - z
 const fade = (m, dur) => { scene.add(m); G.fxs.push({ m, t: 0, dur, kind: 'fade' }); };
 export const legendSkill = () => hero?.lsk ? equipProc(hero.lsk) : null;
 export const heroEKey = () => hero ? eKeyFor(hero.cls, hero.C.level || 1, hero.adv) : null;
-export const legendActive = () => {const s=hero?eSkillFor(hero.cls,hero.C.level||1,hero.adv):null;return awakeningESpec(hero,hero?.treeMods?treeESkill(s,hero.treeMods):s);};
+export const legendActive = () => {const s=hero?eSkillFor(hero.cls,hero.C.level||1,hero.adv):null;return heroReachE(awakeningESpec(hero,hero?.treeMods?treeESkill(s,hero.treeMods):s),hero?stat.range():0);};
 export const legendCd = () => { const s = legendActive(); if(!s)return 0;const base=s.cd*(1-Math.min(40,hero.eq?.cdr||0)/100);return hero.treeMods?.eCd?treeCooldown(base,s.cd,hero.treeMods.eCd):base; };
 
 // 목표 지점: 마우스는 커서 위치, 터치(버튼을 누름)는 영웅 근처 적이 가장 많이 모인 곳 → 없으면 바라보는 방향
@@ -190,21 +190,21 @@ function castLegend0(at) {
   const s = legendActive(); if (!s || !hero || hero.dead > 0 || hero.lcd > 0 || hero.eCastT > 0 || hero.leap || (hero.ft && hero.ft.leap) || (G.phase !== 'build' && G.phase !== 'wave')) { if (s && hero && hero.lcd > 0) Snd.play('error'); return false; }
   if (hero.warpT > 0) return false; hero.qPoseT=0;hero.ePoseT=0; hero.lcd = legendCd(); hero.spinT = 0; hero.roseT = 0; if (hero.swirl) hero.swirl.visible = false; const key = s.key; G.heroEN ||= {}; G.heroEN[key] = (G.heroEN[key] || 0) + 1;
   if (!s.kind) legendFeedback(hero,hero,s,[],FX,true);
-  if (s.kind) castAdvanceE(s, aim((s.reach*(s.reachMul||1)) || 1, at,s.awakening&&s.b==='dragon'), FX); else if (key === 'rosebarrage') rosebarrage(s, aim(14, at)); else if (key === 'tigerdash') tigerdash(s, aim(9, at)); else ({ pierce, meteorstorm, quake })[key](s, at);
+  if (s.kind) castAdvanceE(s, aim((s.reach*(s.reachMul||1)) || 1, at,s.awakening&&s.b==='dragon'), FX); else if (key === 'rosebarrage') rosebarrage(s, aim(stat.range(), at)); else if (key === 'tigerdash') tigerdash(s, aim(10, at)); else ({ pierce, meteorstorm, quake })[key](s, at);
   if(!s.kind&&(key==='pierce'||key==='meteorstorm')){hero.ePoseT=Math.max(0,hero.atkT||0);hero.ePoseTerrain=G.tiles;}
   G.Snd?.voice?.(hero.cls+'_e');if(s.awakening)awakenFormCast(hero); // 각성 변신 연출 (render/awaken-form.js)
   if(hero.treeMods?.weave||hero.treeMods?.pursuit||hero.treeMods?.pursuitRanged)treeSkillUsed(hero,'e',G.t);hero.autoSkillUntil = G.t + Math.max(.8, hero.atkT || 0); return true;
 }
 // 관통샷: 충전 → 일직선 모든 적 관통하는 황금 화살 + 큰 잔상
 function pierce(s, at) {
-  const tg = aim(30, at), h = hero.g.position, ang = hero.face = Math.atan2(tg.x - h.x, tg.z - h.z), CC = 0xffe07a; hero.path = []; banner('관통샷!', '#ffd86a', 800);
+  const tg = aim(stat.range(), at), h = hero.g.position, ang = hero.face = Math.atan2(tg.x - h.x, tg.z - h.z), CC = 0xffe07a; hero.path = []; banner('관통샷!', '#ffd86a', 800);
   play(hero.ch, hero.ch.acts.Ranged_Skill ? 'Ranged_Skill' : '2H_Ranged_Shoot', { once: true, force: true, speed: .9 }); hero.atkT = .9;
   const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(.25, 1), glow(CC, 6)); scene.add(orb); ringFx(h, 2.6, 0xffd86a, .45);
   Snd.play('draw', { pos: h, rate: .7, force: true }); Snd.whoosh(h, .45, 200, 3000, .4); let ch = 0;
   FX.push(dt => { ch += dt; hero.face = ang; const tip = heroTip(); orb.position.copy(tip); orb.scale.setScalar(1 + ch * 6); const a = Math.random() * 6.28; emit(P, tip.x + Math.cos(a) * 1.4, tip.y + Math.sin(a) * .8, tip.z + Math.sin(a) * 1.4, 2, 0xffe07a, -2.5, .3, 0, 0);
     if (ch < .4) return true; scene.remove(orb); disposeOwned(orb); fire(tip); return false; });
   const fire = from => {
-    const dir = new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang)), dmg = stat.dmg() * s.mul * stat.skillMul(), m = makeArrow(CC), hit = new Set(), L = 30; let dist = 0;
+    const dir = new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang)), dmg = stat.dmg() * s.mul * stat.skillMul(), m = makeArrow(CC), hit = new Set(), L = stat.range(); let dist = 0;
     m.scale.set(3.2*(s.radius||1), 3.2*(s.radius||1), 2.4); m.position.copy(from).setY(1.3); m.rotation.y = ang; scene.add(m); const start = m.position.clone();
     Snd.play('bolt', { pos: from, rate: .55, force: true }); Snd.play('boom', { pos: from, vol: .4, rate: 1.6 }); Snd.whoosh(from, .6, 600, 4000, .5); G.shake = Math.max(G.shake || 0, .3); emit(PB, from.x, 1.3, from.z, 8, 0xffd86a, 4, .4, 0, .5);
     FX.push(dt => { const st = 60 * dt, px = m.position.x, pz = m.position.z; m.position.addScaledVector(dir, st); dist += st; const p = m.position;
@@ -221,7 +221,7 @@ function pierce(s, at) {
 }
 // 메테오 스톰: 거대 운석 6개
 function meteorstorm(s, at) {
-  const tg = aim(16, at), h = hero.g.position, dmg = stat.dmg() * s.mul * stat.skillMul(); hero.face = Math.atan2(tg.x - h.x, tg.z - h.z); hero.path = [];
+  const tg = aim(stat.range(), at), h = hero.g.position, dmg = stat.dmg() * s.mul * stat.skillMul(); hero.face = Math.atan2(tg.x - h.x, tg.z - h.z); hero.path = [];
   banner('메테오 스톰!', '#ff7a3a', 1000); play(hero.ch, 'Spellcast_Summon', { once: true, force: true }) || play(hero.ch, 'Spellcast_Long', { once: true, force: true, speed: 1.2 }); hero.atkT = 1.2;
   const warn = new THREE.Mesh(new THREE.CircleGeometry(5.2*(s.radius||1), 48), ADD(0xff3a1a)); warn.rotation.x = -Math.PI / 2; warn.position.set(tg.x, .25, tg.z); warn.material.opacity = .25; scene.add(warn); ringFx(tg, 6*(s.radius||1), 0xff5a2a, 1.6); ringFx(tg, 4*(s.radius||1), 0xffa04a, 1.2);
   emit(PB, h.x, 2.4, h.z, 10, 0xff6a2a, 3, .8, 3, 1); Snd.play('meteorCast', { pos: h, rate: .65, force: true }); Snd.whoosh(tg, 2, 120, 700, .6);

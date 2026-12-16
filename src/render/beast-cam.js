@@ -2,7 +2,7 @@
 // 카메라 값을 바꾸지 않고 그리기 직전에만 더했다가 바로 되돌린다 → 도중에 확대·회전해도 원래 시점이 어긋나지 않음.
 import { cam } from './scene.js';
 import { G } from '../core/state.js';
-import { bossCamScale } from './boss-cam.js';
+import { bossCamScale, bossZoomOn } from './boss-cam.js';
 
 const IN = 0.16,
   HOLD = 0.34,
@@ -12,7 +12,7 @@ let st = null;
 const ease = k => k * k * (3 - 2 * k);
 
 export function startBeastCam(hero, form) {
-  if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  if (!bossZoomOn()) return; // 설정 "보스·변신 카메라 줌" 하나로 같이 켜고 끔
   st = { hero, form, t: 0 };
 }
 // main.js loop: updateCam() 바로 앞에서 부르고, 돌려받은 함수를 바로 뒤에 부름
@@ -20,7 +20,7 @@ export function beastCam(raw) {
   if (!st) return null;
   st.t += Math.min(raw, 0.1);
   const { hero, t } = st;
-  if (t >= IN + HOLD + OUT || !hero.g?.parent || (G.phase !== 'build' && G.phase !== 'wave') || bossCamScale() !== 1) {
+  if (!bossZoomOn() || t >= IN + HOLD + OUT || !hero.g?.parent || (G.phase !== 'build' && G.phase !== 'wave') || bossCamScale() !== 1) {
     st = null;
     return null;
   }

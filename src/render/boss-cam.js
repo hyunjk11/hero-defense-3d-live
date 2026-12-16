@@ -1,4 +1,4 @@
-// 보스 등장·처치 카메라 (PC·어플 공통 · 설정 "보스 등장·처치 카메라"로 켜고 끔, 기본 켜짐)
+// 보스 등장·처치 카메라 (PC·어플 공통 · 설정 "보스·변신 카메라 줌"으로 켜고 끔, 기본 켜짐)
 // 등장: 보스 쪽으로 다가갔다가 잠깐 머문 뒤 원래 자리로. 처치: 마지막 일격에 멈칫 → 느린 화면으로 쓰러지는 모습.
 // 머무는 동안은 게임 시간을 늦춰서, 화면이 딴 데를 보는 사이 손해 보지 않게 한다. 피해·보상 등 수치는 건드리지 않음.
 import { G } from '../core/state.js';
@@ -59,7 +59,7 @@ export const bossCamScale = () => {
 // main.js loop: 실제 시간(raw)으로 진행. 판이 끝나거나 화면이 바뀌면 즉시 원래대로.
 export function updBossCam(raw) {
   if (!st) return;
-  if (G.phase !== 'wave' && G.phase !== 'build') {
+  if (!bossZoomOn() || (G.phase !== 'wave' && G.phase !== 'build')) {
     restore();
     st = null;
     return;
@@ -85,7 +85,8 @@ export function updBossCam(raw) {
   }
 }
 // 설정 칸 (메뉴 stBossZoom · 전투 sndBossZoom — ui/settings.js 가 만든다)
-if (typeof document !== 'undefined') {
+// 이 파일은 변신 연출을 거쳐 설정 칸보다 먼저 읽히므로, main.js 가 칸이 만들어진 뒤에 부른다.
+export function bindZoomOption() {
   const boxes = ['stBossZoom', 'sndBossZoom'].map(id => document.getElementById(id)).filter(Boolean);
   const sync = () => {
     for (const b of boxes) b.checked = on;

@@ -7,7 +7,7 @@ import { updateStormDeco } from './render/storm-environment.js';
 import './ui/saveconflict.js';
 import './ui/settings.js'; // Q-11b 설정 칸 DOM (다른 UI 모듈보다 먼저)
 import { beastCam } from './render/beast-cam.js';
-import { updBossKill } from './render/boss-kill.js'; import { bossCamScale, updBossCam } from './render/boss-cam.js'; // 설정 칸이 만들어진 뒤에 평가돼야 함
+import { updBossKill } from './render/boss-kill.js'; import { bossCamScale, updBossCam, bindZoomOption } from './render/boss-cam.js';
 import { updatePractice, practiceSpawnAllowed } from './ui/practice.js';
 import { initQFeedback, updateQFeedback } from './render/q-feedback.js';
 import { updateHardParty } from './heroes/hard-party.js';
@@ -99,6 +99,7 @@ function updLighting(dt) {
   sun.color.setHSL(LIGHT.sunH, .6 - n * .3, .88 - n * .2); bloom.strength = (.32 + n * .22) * LIGHT.bloomK; portalLight.intensity = 20 + n * 60 + Math.sin(G.t * 6) * 8; coreLight.intensity = 3 + n * 5;
 }
 initQFeedback(scene,groundY,()=>G,()=>Q.perf);
+bindZoomOption();
 const heroRange = createHeroRange(scene);
 if (mobileApp) { document.body.classList.add('mobileApp'); G.startZoom = 28; }
 let refreshTouch=null;

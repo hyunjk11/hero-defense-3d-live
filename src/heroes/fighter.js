@@ -422,8 +422,8 @@ function pawBolt(origin, dir, y, dmg, i) {
     return dist >= FT.jpRange ? done() : true;
   });
 }
-// 맹호 돌진 (active): 목표 방향 최대 9 돌진, 지나가는 모든 적 300% + 밀쳐내기
-export function tigerdash(s, tg) { const h = hero, from = h.g.position.clone(); let to = tg.clone().setY(0); if (to.distanceTo(from) > 9) to.sub(from).setY(0).setLength(9).add(from);
+// 맹호 돌진 (active): 목표 방향 최대 10 돌진, 지나가는 모든 적 300% + 밀쳐내기
+export function tigerdash(s, tg) { const h = hero, from = h.g.position.clone(); let to = tg.clone().setY(0); if (to.distanceTo(from) > 10) to.sub(from).setY(0).setLength(10).add(from);
   const n = 18; let ok = from.clone(); for (let k = 1; k <= n; k++) { const q = from.clone().lerp(to, k / n); if (!passAt(q.x, q.z)) break; ok = q; } to = ok; ftStop();
   if (to.distanceTo(from) > .3) faceTo(to); h.path = []; h.ft.leap = { kind: 'dash', t: 0, dur: .32, from, to, s, hit: new Set() }; G.ftN.dash++;
   const ang = Math.atan2(tg.x - from.x, tg.z - from.z), R = 2.6 * (s.radius || 1); streak(from, to.distanceTo(from) > .5 ? to : from.clone().add(new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang)).multiplyScalar(2)), 0xff7a10, { w: 1.4, dur: .6, y: 1 });

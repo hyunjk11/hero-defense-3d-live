@@ -6,7 +6,7 @@ const read=f=>fs.readFileSync(new URL('../src/heroes/'+f,import.meta.url),'utf8'
 const build=(h,b,cs)=>{let t={};for(const [l,c]of Object.entries(cs))t=changeTree(t,h,b,50,0,+l,c);return treeBuild(t,h,b,50);};
 test('actual Q consumes weave once only after a successful cast, with gear and tree damage applied once',()=>{
  const calls=[],hero={cls:'mage',skillCd:0,dead:0,treeMods:treeMods(build('mage','flame',{20:'dense',40:'assault',50:'weave'})),adv:{},g:new THREE.Group()},G={t:10,phase:'wave',focus:2};
- const env=vm.createContext({qFeedback:()=>{},skillAllowed,THREE,hero,G,treeQBonus,treeSkillUsed,asSkill:(f,...a)=>f(...a),stat:{dmg:()=>200,skillMul:()=>1.5,skillCd:()=>20},advSkill:(_t,m,b)=>{calls.push({m,b});return true;},mouseGround:new THREE.Vector3(0,0,3)});
+ const env=vm.createContext({qFeedback:()=>{},skillAllowed,THREE,hero,G,treeQBonus,treeSkillUsed,asSkill:(f,...a)=>f(...a),stat:{dmg:()=>200,skillMul:()=>1.5,range:()=>10,skillCd:()=>20},advSkill:(_t,m,b)=>{calls.push({m,b});return true;},mouseGround:new THREE.Vector3(0,0,3)});
  vm.runInContext(strip(read('skills.js'))+';this.cast=castSkill',env);treeSkillUsed(hero,'e',10);
  hero.dead=1;env.cast();assert.equal(hero.treeWeaveUntil,16);assert.equal(calls.length,0);hero.dead=0;env.cast();
  assert.ok(Math.abs(calls[0].m-1.5*1.2*1.08*1.25)<1e-10);assert.equal(calls[0].b,200);assert.equal(hero.treeWeaveUntil,0);env.cast();assert.equal(calls.length,1);
@@ -29,7 +29,7 @@ test('actual fighter E damage/width/expiry and resource ownership for both branc
 test('actual gunner E bloom and fan specialize damage/radius without proc recursion; twenty casts drain all effects',()=>{
  for(const choice of ['fan','beam']){
   const no=()=>{},FX=[],timers=[],scene=new THREE.Scene(),G={t:0,enemies:[],legendDmg:0},hero={g:new THREE.Group(),ch:{},dead:0,path:[]},hits=[];
-  const env=vm.createContext({THREE,G,hero,scene,heroFx:()=>FX,later:(t,f)=>timers.push({t,f}),stat:{dmg:()=>100,skillMul:()=>1.5},hurt0:(e,d)=>{e.hp-=d;hits.push(d);},P:{},PB:{},emit:no,ringFx:no,banner:no,play:no,Snd:{play:no,gun:no,whoosh:no}});
+  const env=vm.createContext({THREE,G,hero,scene,heroFx:()=>FX,later:(t,f)=>timers.push({t,f}),stat:{dmg:()=>100,skillMul:()=>1.5,range:()=>10},hurt0:(e,d)=>{e.hp-=d;hits.push(d);},P:{},PB:{},emit:no,ringFx:no,banner:no,play:no,Snd:{play:no,gun:no,whoosh:no}});
   vm.runInContext(strip(read('gunner.js'))+';this.api={rosebarrage,bloom,updGun}',env);
   const s=treeESkill(eSkillFor('gunner',50),treeMods(build('gunner','duel',{30:choice}))),target=x=>{const e={hp:1e6,dead:false,E:{},g:new THREE.Group()};e.g.position.set(x,0,0);G.enemies.push(e);return e;};
   const center=target(0),edge=target(3.8);env.api.bloom(new THREE.Vector3(),s);assert.ok(Math.abs(1e6-center.hp-100*s.mul*2*1.5)<1e-7);assert.equal(edge.hp<1e6,choice==='fan');

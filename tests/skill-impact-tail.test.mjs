@@ -4,7 +4,7 @@ import * as THREE from '../lib/three.module.js';
 import {fixture,createSkillCues} from './support/advance-e-runtime.mjs';
 
 for(const [cls,branch] of [['archer','hawk'],['gunner','thorn']])
- for(const distance of [5,15,20,23]) for(const fps of [30,60])
+ for(const distance of [3,5,7,9]) for(const fps of [30,60])
  test(`${branch}: ${distance} range at ${fps}fps retains impact after final projectile`,()=>{
   const f=fixture(cls,branch),dt=1/fps;
   f.target(0,distance);assert.equal(f.api.castLegend(new THREE.Vector3(0,0,distance)),true);

@@ -11,8 +11,8 @@ const BY_HERO = Object.fromEntries(Object.values(HERO_E).map(s => [s.h, s.key]))
 const variant=(h,b,n,icon,kind,cd,mul,params,d)=>({key:`${h}_${b}`,h,b,n,icon,kind,cd,mul,...params,type:'active',d:`[E] ${d} · 재사용 ${cd}초`});
 export const ADV_E = {
  archer: {
-  wind:variant('archer','wind','질풍 삼연시','🍃','fan',8,1.8,{reach:24,width:.8,spread:.3,cast:.35},'3갈래 화살 · 적마다 180% 1회 · 거리 24'),
-  hawk:variant('archer','hawk','매의 심판','🦅','line',12,6,{reach:30,width:.8,cast:.7},'0.7초 조준 후 첫 적 600% · 거리 30'),
+  wind:variant('archer','wind','질풍 삼연시','🍃','fan',8,1.8,{reach:24,width:.8,spread:.3,cast:.35},'3갈래 화살 · 적마다 180% 1회 · 영웅 사거리까지'),
+  hawk:variant('archer','hawk','매의 심판','🦅','line',12,6,{reach:30,width:.8,cast:.7},'0.7초 조준 후 첫 적 600% · 영웅 사거리까지'),
  },
  mage: {
   flame:variant('mage','flame','업화 기둥','🔥','field',12,2.0,{reach:16,area:4.2,duration:3,ticks:6,burnDps:1,burnDuration:2,cast:.6},'반경 4.2 · 3초간 6회 각 200% · 지상·공중 · 적중 시 2초 화상(초당 100%, 재적중 갱신·중첩 불가)'),
@@ -23,8 +23,8 @@ export const ADV_E = {
   berserk:variant('warrior','berserk','혈전참','💢','cone',12,2.5,{reach:5,area:5,arc:1.1,ticks:2,interval:.25,ground:true,cast:.2},'전방 반경 5 · 지상 250%씩 2연격'),
  },
  gunner: {
-  duel:variant('gunner','duel','장미 추격전','🌹','volley',11,1.5,{reach:13,area:3,ticks:6,interval:.18,cast:.15},'목표 주변 반경 3의 적을 골라 6발 · 각 150% · 사거리 13'),
-  thorn:variant('gunner','thorn','장미 절명탄','🎯','line',13,8,{reach:24,width:.6,cast:1},'1초 조준 후 첫 적 800% · 거리 24'),
+  duel:variant('gunner','duel','장미 추격전','🌹','volley',11,1.5,{reach:13,area:3,ticks:6,interval:.18,cast:.15},'목표 주변 반경 3의 적을 골라 6발 · 각 150% · 영웅 사거리까지'),
+  thorn:variant('gunner','thorn','장미 절명탄','🎯','line',13,8,{reach:24,width:.6,cast:1},'1초 조준 후 첫 적 800% · 영웅 사거리까지'),
  },
  fighter: {
   tiger:variant('fighter','tiger','백호연격','🐯','cone',10,.9,{reach:3.5,area:3.5,arc:1.2,ticks:3,interval:.18,ground:true,knockBase:1.6,cast:.15},'전방 반경 3.5 · 지상 90%씩 3연격 · 끝에 밀치기'),
@@ -36,16 +36,18 @@ export const eInfoFor = (cls,adv) => ADV_E[cls]?.[branchKey(adv)] || HERO_E[BY_H
 export const eSkillFor = (cls,level,adv) => Number.isFinite(level)&&level>=E_LEVEL?eInfoFor(cls,adv):null;
 export const eKeyFor = (cls,level,adv) => eSkillFor(cls,level,adv)?.key||null;
 export const advanceEByKey = key => Object.values(ADV_E).flatMap(x=>Object.values(x)).find(x=>x.key===key)||null;
+// 원거리 영웅 E 의 시전·비행 거리 = 그 영웅의 지금 사거리. 격투가와 제자리 기술(cone·shield)은 자기 값 그대로
+export const heroReachE=(s,range)=>s&&s.h!=='fighter'&&['fan','line','field','volley'].includes(s.kind)?{...s,reach:range,reachMul:1}:s;
 export function eDescription(s){
  if(s?.awakening)return s.n;
  if(!s?.kind)return s?.d||'';const n=x=>Math.round(x*100)/100,d=n(s.mul*100),r=n(s.area*(s.radius||1)),reach=n(s.reach*(s.reachMul||1));
  switch(s.kind){
-  case 'fan':return `3갈래 화살 · 적마다 ${d}% 1회 · 거리 ${reach}`;
-  case 'line':return `${s.cast}초 조준 후 첫 적 ${d}% · 거리 ${reach}`;
+  case 'fan':return `3갈래 화살 · 적마다 ${d}% 1회 · 영웅 사거리까지`;
+  case 'line':return `${s.cast}초 조준 후 첫 적 ${d}% · 영웅 사거리까지`;
   case 'field':return `반경 ${r} · ${s.duration}초간 ${s.ticks}회 각 ${d}%`+(s.burnDps?` · 지상·공중 · 적중 시 ${s.burnDuration}초 화상(초당 ${n(s.burnDps*(s.damageMul||1)*100)}%, 재적중 갱신·중첩 불가)`:s.ground?' · 지상':` · 둔화 ${n(s.slow*100)}%(보스 ${n(s.bossSlow*100)}%) · 끝에 빙결 ${n(s.freeze*(s.cc||1))}초(보스 ${n(s.bossFreeze*(s.cc||1))}초)`);
   case 'shield':return `최대 체력 ${n(Math.min(.5,s.shield*(s.shieldMul||1))*100)}% 보호막 ${n(Math.min(8,s.duration*(s.durationMul||1)))}초(중첩 불가) · 반경 ${r} 지상 ${d}%`;
   case 'cone':return `전방 반경 ${r} · 지상 ${d}%씩 ${s.ticks}연격`+(s.knockBase?` · 끝에 ${n(s.knockBase*(s.knock||1))}m 밀치기(보스 제외)`:'');
-  case 'volley':return `목표 주변 반경 ${r}에서 재탐색 · ${s.ticks}발 각 ${d}% · 사거리 ${reach}`;
+  case 'volley':return `목표 주변 반경 ${r}에서 재탐색 · ${s.ticks}발 각 ${d}% · 영웅 사거리까지`;
   case 'paw':return `고양이가 전방 적을 추적 · ${d}%씩 최대 ${s.pierce*s.ticks}타(적마다 ${s.ticks}타) · 비행 거리 ${reach} · 공중 타격`;
  }
 }

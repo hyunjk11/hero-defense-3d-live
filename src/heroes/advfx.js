@@ -96,8 +96,8 @@ export function rifleShot(t) { const A = hero.adv, a = A.atk, from = muzzle(0), 
   tracer(f2, end, 0xfff0f4, .09); tracer(f2, end, A.col, .2); emit(P, from.x, from.y, from.z, 6, 0xffe0b0, 3, .2); emit(P, from.x, from.y, from.z, 3, 0xff6a9a, 1.5, .5, 1, .2);
   if (!hero.awForm?.on) { Snd.gun(from, { rate: .62, vol: 1.25, big: true }); if (crit) Snd.gun(from, { rate: 1.5, vol: .35, ping: true }); } } // 각성 변신 중엔 변신 동작에 맞춰 냄 (render/awaken-form.js)
 // 관통 저격 (Q): 0.6초 조준(레이저 조준선) → 직선 위 모든 적 600% (보스 포함, 감쇠 없음) — 굵은 장미빛 빔 + 총구 섬광 + 꽃잎
-const SNIPE_AIM = .6, SNIPE_LEN = 32; const GLACIER_T = 1.6;
-function pierceShot(tgt, mul, base) { const A = hero.adv, hp = hero.g.position, dir = new THREE.Vector3(tgt.x - hp.x, 0, tgt.z - hp.z); if (dir.lengthSq() < .01) dir.set(Math.sin(hero.face), 0, Math.cos(hero.face)); dir.normalize();
+const SNIPE_AIM = .6; const GLACIER_T = 1.6;
+function pierceShot(tgt, mul, base) { const SNIPE_LEN = stat.range(), A = hero.adv, hp = hero.g.position, dir = new THREE.Vector3(tgt.x - hp.x, 0, tgt.z - hp.z); if (dir.lengthSq() < .01) dir.set(Math.sin(hero.face), 0, Math.cos(hero.face)); dir.normalize();
   const ang = hero.face = Math.atan2(dir.x, dir.z), id = (hero.snipeId || 0) + 1; hero.snipeId = id; hero.snipeA = ang; hero.snipeT = SNIPE_AIM + .3; hero.gunT = SNIPE_AIM + .35; hero.path = []; G.gunN.skill++;
   banner('관통 저격!', A.c, 1000); play(hero.ch, 'ShootStand', { force: true }); ringFx(hp, 1.8, A.col, SNIPE_AIM); Snd.play('draw', { pos: hp, rate: .8, force: true }); Snd.whoosh(hp, SNIPE_AIM, 200, 1800, .3);
   // 조준선: 총구에서 앞으로 가는 가는 붉은 선 (깜빡이며 굵어짐)
@@ -108,7 +108,7 @@ function pierceShot(tgt, mul, base) { const A = hero.adv, hp = hero.g.position, 
     let n = 0; for (const e of rifleLine(hero.g.position, dir, SNIPE_LEN, 1.1, 0)) { hit(e, d, '#ffe08a', true); n++; cnt('snipeHit'); const q = e.g.position; emit(P, q.x, 1.2, q.z, 12, 0xff6a9a, 5, .4, -3, .6); }
     const end = from.clone().addScaledVector(dir, SNIPE_LEN); end.y = from.y; flash(0, 3); hero.ch.recoil = 1.6; G.shake = Math.max(G.shake || 0, .45); cnt('pierceshot');
     tracer(from, end, 0xffffff, .16); tracer(from, end, A.col, .4); beam(from, end, A.col); streak(from, end, 0xff2a6a, { w: .9, dur: .5 }); ringFx(from, 2.4, A.col, .35); emit(PB, from.x, from.y, from.z, 18, A.col, 6, .45, 0, .6);
-    for (let i = 0; i < 6; i++) petals(from.clone().addScaledVector(dir, 3 + i * 4.5).setY(.3), 5, 2.5); petals(from.clone().setY(.2), 10, 3);
+    for (let i = 0; i < 6; i++) petals(from.clone().addScaledVector(dir, SNIPE_LEN * (i + 1) / 7).setY(.3), 5, 2.5); petals(from.clone().setY(.2), 10, 3);
     Snd.gun(from, { rate: .45, vol: 1.6, big: true, skill: true }); Snd.play('boom', { pos: from, vol: .35, rate: 1.7 }); Snd.whoosh(from, .5, 600, 4200, .6); G.advN.snipeN = n; });
   return true; }
 function beam(a, b, col) { const L = a.distanceTo(b), m = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, 1, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), ADD(col, .85)); m.position.copy(a); m.lookAt(b); m.scale.set(1, 1, L); scene.add(m); let t = 0;
@@ -122,13 +122,13 @@ export function advSkill(tgt, mul, base) { const A = hero.adv, k = A && A.skill;
       const m = makeArrow(A.col); m.position.copy(p); m.rotation.x = Math.PI / 2; scene.add(m); G.projs.push({ h:G.curHero, mk:1, kind: 'rain', m, dest: p.clone().setY(0), dmg: base * 3.4 * mul, spd: 40, slowT: 1, slowAmt: .3 }); }); // 발당 130→340%: 넓어진 반경 때문에 대상당 피해가 기본 화살비보다 낮던 문제
     Snd.play('draw', { pos: hp }); Snd.whoosh(tgt, 1.1, 300, 3400, .4); for (let j = 1; j < 9; j++) Snd.play('arrow', { pos: tgt, delay: j * .12, force: true, vol: .7 }); return true; }
   if (k === 'snipe') { // 일섬 저격: 직선 관통 600% (방어 무시, 공중 포함)
-    const dir = new THREE.Vector3(tgt.x - hp.x, 0, tgt.z - hp.z); if (dir.lengthSq() < .01) dir.set(Math.sin(hero.face), 0, Math.cos(hero.face)); dir.normalize(); hero.face = Math.atan2(dir.x, dir.z);
+    const dir = new THREE.Vector3(tgt.x - hp.x, 0, tgt.z - hp.z); if (dir.lengthSq() < .01) dir.set(Math.sin(hero.face), 0, Math.cos(hero.face)); dir.normalize(); hero.face = Math.atan2(dir.x, dir.z); const len = stat.range();
     banner('일섬 저격!', A.c, 900); play(hero.ch, '2H_Ranged_Shoot', { once: true, force: true, speed: .9 }); hero.atkT = .7; G.shake = Math.max(G.shake || 0, .3);
-    streak(hp.clone().setY(1.3), hp.clone().addScaledVector(dir, 14), 0xff6a1a, { w: .12, dur: .25, y: 1.3 }); // 조준선
+    streak(hp.clone().setY(1.3), hp.clone().addScaledVector(dir, len), 0xff6a1a, { w: .12, dur: .25, y: 1.3 }); // 조준선
     later(.25, () => { if (!hero || hero.dead > 0) return; const from = hp.clone().setY(1.4), m = makeArrow(A.col); m.scale.set(3, 3, 3.2); m.position.copy(from); m.lookAt(from.clone().add(dir)); scene.add(m);
-      G.projs.push({ h: G.curHero, mk:1, kind: 'pierce', m, dir, left: 32, spd: 75, dmg: base * 6 * mul, hit: new Set(), tw: null, air: true, col: A.col, txt: '#ffe08a', onHit: e => { G.advDmg += base * 6 * mul; cnt('snipeHit'); } });
+      G.projs.push({ h: G.curHero, mk:1, kind: 'pierce', m, dir, left: len, spd: 75, dmg: base * 6 * mul, hit: new Set(), tw: null, air: true, col: A.col, txt: '#ffe08a', onHit: e => { G.advDmg += base * 6 * mul; cnt('snipeHit'); } });
       ringFx(from, 2.2, A.col, .3); emit(PB, from.x, from.y, from.z, 20, A.col, 6, .4, 0, .5); Snd.play('bolt', { pos: from, rate: .6, force: true });
-      streak(from, from.clone().addScaledVector(dir, 32), 0xffb21a, { w: .8, dur: .5, y: 1.3 }); groundMark(hp, 2.4, 0xffb21a, .35); /* 일섬: 금빛 궤적 (잘 보이게) */ Snd.whoosh(from, .5, 600, 4000, .6); }); return true; }
+      streak(from, from.clone().addScaledVector(dir, len), 0xffb21a, { w: .8, dur: .5, y: 1.3 }); groundMark(hp, 2.4, 0xffb21a, .35); /* 일섬: 금빛 궤적 (잘 보이게) */ Snd.whoosh(from, .5, 600, 4000, .6); }); return true; }
   if (k === 'meteors') { // 유성우: 메테오 3개 (각 ×7, 0.3초 간격, 반경 3 산포)
     banner('유성우!', A.c, 900); play(hero.ch, 'Spellcast_Long', { once: true, force: true, speed: 1.4 }); hero.atkT = 1; ringFx(tgt, 5.5*qr, 0xff6a2a, 1.2);
     for (let i = 0; i < 3; i++) later(i * .3, () => { const a = hero.face + i * 2.094, rr = i ? 2.4*qr : 0, d = new THREE.Vector3(tgt.x + Math.sin(a) * rr, 0, tgt.z + Math.cos(a) * rr);
