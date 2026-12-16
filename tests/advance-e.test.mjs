@@ -35,7 +35,7 @@ test('shield absorbs after armor, expires, replaces without healing, caps amount
 test('ground-only, air, boss CC, target death and no recursive proc',()=>{
  for(const [h,b] of branches){const f=fixture(h,b),s=ADV_E[h][b],e=f.target(0,2,{fly:true,boss:true});cast(f);f.tick(5);assert.equal(damage(f)>0,!s.ground);if(b==='frost'){assert.equal(e.slowAmt,.2);assert.equal(e.stunT,.2);}}
  const f=fixture('mage','frost');f.hero.treeMods={eCC:99};const e=f.target(0,2,{boss:true});cast(f);f.tick(5);assert.equal(e.stunT,.25);
- const d=fixture('gunner','duel'),a=d.target(),b=d.target(0,2.5);a.hp=1;cast(d);d.tick(3);assert.equal(a.dead,true);assert.ok(b.hp<10000);assert.equal(d.hits.length,6);
+ const d=fixture('gunner','duel'),a=d.target(),b=d.target(0,2.5);a.hp=1;cast(d);d.tick(3);assert.equal(a.dead,true);assert.ok(b.hp<10000);assert.equal(d.hits.length,7);/* 6발 + 첫 발의 장미 폭발이 옆 적에게 1번 */
 });
 
 test('range/target caps, one fan hit per enemy and first-hit sniper',()=>{

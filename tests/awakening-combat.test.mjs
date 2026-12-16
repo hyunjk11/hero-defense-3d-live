@@ -32,11 +32,11 @@ for(const mobile of [false,true]) {
    assert.equal(behind.hp,10000);assert.equal(off.hp,10000);assert.equal(f.hits.length,1);
    return {damage:10000-foe.hp,name:skill.n};
   };
-  assert.deepEqual(run({boss:true}),{damage:1080,name:'장미 심판'});
-  assert.deepEqual(run({elite:true,fly:true}),{damage:1080,name:'장미 심판'});
-  assert.equal(run({}).damage,800);
-  assert.deepEqual(run({boss:true},false),{damage:800,name:'장미 절명탄'});
-  assert.deepEqual(run({elite:true},true,{awakeningUseE:false}),{damage:800,name:'장미 절명탄'});
+  assert.deepEqual(run({boss:true}),{damage:2700,name:'장미 심판'});
+  assert.deepEqual(run({elite:true,fly:true}),{damage:2700,name:'장미 심판'});
+  assert.equal(run({}).damage,2000);
+  assert.deepEqual(run({boss:true},false),{damage:2000,name:'장미 절명탄'});
+  assert.deepEqual(run({elite:true},true,{awakeningUseE:false}),{damage:2000,name:'장미 절명탄'});
  });
  test(mode+' actual Paladin shares nearest living hero only, not core; ally shield cleans on map exit',()=>{
   const f=setup('warrior','paladin');f.hero.awakeningLevel=0;
