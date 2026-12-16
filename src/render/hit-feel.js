@@ -1,4 +1,5 @@
-// 타격감 (PC 전용 · 순수 연출, 피해·판정 변화 없음)
+// 타격감 (순수 연출, 피해·판정 변화 없음)
+// 찌그러짐·히트스톱·보스 구간은 PC·어플 공통(어플은 히트스톱이 조금 짧음), 겹소리·연속 처치·숫자 합치기는 PC 전용
 // - 맞은 적이 순간 찌그러졌다 튕겨 돌아옴 (세게 맞을수록 크게)
 // - 영웅의 치명타·강타·정예 처치에 아주 짧은 히트스톱 + 약한 화면 흔들림
 // - 치명타 숫자는 더 크게 튀어 오름 (style.css .dmg.crit)
@@ -15,12 +16,13 @@ export const formMuted = () => {
   if (G.mTw) return false;
   return formSoundHero(G.mWho === undefined ? G.curHero : G.mWho);
 };
-const PUNCH_T = 0.16;
+const PUNCH_T = 0.16,
+  STOP_K = mobileApp ? 0.7 : 1;
 let stopCool = 0;
 
 // hurt0 안에서 실제로 깎인 피해만큼 호출 (monsters/enemy.js)
 export function hitFeel(e, dmg, big, killed) {
-  if (!hitFeelEnabled() || !e?.g) return;
+  if (!e?.g) return;
   const k = Math.min(1, 0.35 + (dmg / Math.max(1, e.max)) * 3 + (big ? 0.35 : 0));
   if (!(e.punchT > 0) || k >= (e.punchK || 0)) {
     e.punchK = k;
@@ -37,9 +39,9 @@ export function hitFeel(e, dmg, big, killed) {
 }
 
 export function hitStop(sec, shake = 0) {
-  if (!hitFeelEnabled() || G.t < stopCool) return;
+  if (G.t < stopCool) return;
   stopCool = G.t + 0.25; // 연속 치명타로 화면이 계속 멈추지 않게
-  G.hitStop = Math.max(G.hitStop || 0, sec);
+  G.hitStop = Math.max(G.hitStop || 0, sec * STOP_K);
   if (shake) G.shake = Math.max(G.shake || 0, shake);
 }
 
@@ -52,7 +54,6 @@ export function hitStopScale(raw) {
 
 // 게임 시간 기준 (main.js step)
 export function updateHitFeel(dt) {
-  if (!hitFeelEnabled()) return;
   for (const e of G.enemies || []) {
     if (!(e.punchT > 0)) continue;
     e.punchT -= dt;
@@ -146,11 +147,12 @@ export const mergeDmgNumbers = () => hitFeelEnabled();
 
 // hurt0 끝에서 (실제 피해·사망 여부가 정해진 뒤) 소리·연속 처치·보스 구간
 export function hitAftermath(e, big, killed, Snd) {
-  if (!hitFeelEnabled() || !e?.g) return;
+  if (!e?.g) return;
+  if (e.E?.boss && !killed) bossPhase(e);
+  if (!hitFeelEnabled()) return;
   const tower = G.mTw,
     own = G.mWho === undefined ? G.curHero : G.mWho;
   if (own && !tower && !formSoundHero(own)) hitSound(e, own, big, Snd);
-  if (e.E?.boss && !killed) bossPhase(e);
   if (killed && !G.practiceSandbox) comboKill(Snd);
 }
 

@@ -1332,3 +1332,18 @@ body.drawn-game-icons .hcard .heroBadge.level svg path{opacity:0}
 
 .cxKinds{margin:0 0 8px}.cxKinds .ftab small{opacity:.8;margin-left:4px}.advBookNote{font-size:13px;color:#ffe9a8;margin:2px 0 6px}.advBookIn{color:#fff}
 .itile .newTag{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);padding:0 5px;border-radius:999px;background:#ff4d6d;color:#fff;font-size:10px;font-weight:900;line-height:14px;white-space:nowrap;box-shadow:0 1px 3px #000a;pointer-events:none;z-index:2}.itile .newTag.first{background:linear-gradient(#ffe27a,#ffb02e);color:#3a2200}.arrival{margin-top:6px;font-size:13px;color:#cfd6ea;text-align:center}.arrival.first{color:#ffe27a;font-weight:900;font-size:15px;text-shadow:0 0 8px #ffb02e}
+/* 보스 체력바가 위 가운데에 있을 때 배너가 그 밑에 깔리지 않게 (낮은 화면) */
+body:not(.practiceSandbox):not(.mobileApp):has(#bossHud:not(.hidden)) #banner{top:max(22%,calc(150px + env(safe-area-inset-top)))}
+body:not(.practiceSandbox):not(.mobileApp):has(#bossHud:not(.hidden)) #note{top:max(calc(22% + 34px),calc(184px + env(safe-area-inset-top)))}
+/* 보스 처치 연출 (render/boss-kill.js): 섬광 + 장 보스 이름 자막 */
+#bossFell{position:fixed;inset:0;z-index:var(--z-toast);pointer-events:none;text-align:center;--bf:#fff}
+#bossFell i{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 50% 50%,#fff 0,var(--bf) 26%,transparent 72%)}
+#bossFell.flash i{animation:bossFellFlash .4s ease-out}#bossFell.flash.strong i{animation:bossFellFlash2 .7s ease-out}
+#bossFell b,#bossFell span{position:absolute;left:0;right:0;opacity:0;color:#fff;font-weight:900;text-shadow:0 0 22px var(--bf),0 0 6px var(--bf),0 3px 0 #000}
+#bossFell b{top:24%;font-size:clamp(28px,5.2vw,64px);letter-spacing:.06em}
+#bossFell span{top:calc(24% + clamp(40px,7vw,86px));font-size:clamp(14px,1.8vw,22px);letter-spacing:.5em;text-indent:.5em}
+#bossFell.name b{animation:bossFellName 2.1s cubic-bezier(.2,.9,.3,1)}#bossFell.name span{animation:bossFellSub 2.1s ease-out}
+@keyframes bossFellFlash{0%{opacity:.42}100%{opacity:0}}@keyframes bossFellFlash2{0%{opacity:.6}100%{opacity:0}}
+@keyframes bossFellName{0%{opacity:0;transform:scale(1.9);filter:blur(8px)}14%{opacity:1;transform:scale(1);filter:none}78%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(1.06)}}
+@keyframes bossFellSub{0%,16%{opacity:0;letter-spacing:1.2em}34%,78%{opacity:1;letter-spacing:.5em}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#bossFell i{display:none}}

@@ -91,7 +91,7 @@ function killEnemy(e) {
   e.dead = true; G.onEnemyKilled?.(e); if (e.E.ab || e.E.swamp || e.E.desert || e.E.storm || e.E.machine || e.E.endgame) onKilled(e); e.hb.show(false); const p = enemyAim(e);
   emit(P, p.x, p.y, p.z, e.E.boss ? 160 : 22, e.E.deathColor || (e.E.fly ? 0xb08aff : 0xe8e0d0), e.E.boss ? 10 : 5, .8, -10, 1.5); emit(P, p.x, p.y, p.z, 10, 0xffe066, 4, .6);
   if (!e.E.fly) debris(p.x, p.y, p.z, e.E.boss ? 30 : 5, e.E.deathDebris || [0xf0ead8, 0xd8d0c0], 5);
-  if (e.E.boss) { G.shake = 1.1; emit(PB, p.x, p.y, p.z, 60, 0xff8a3a, 12, 1.2, -3, 3); banner(`${e.E.n} 처치!`, '#ffd23a'); Snd.play('boom', { pos: p, force: true }); later(.6, () => Snd.play('victory', { force: true, exact: true })); }
+  if (e.E.boss) { G.bossFinish?.(e, p); G.shake = 1.1; emit(PB, p.x, p.y, p.z, 60, 0xff8a3a, 12, 1.2, -3, 3); banner(`${e.E.n} 처치!`, '#ffd23a'); Snd.play('boom', { pos: p, force: true }); later(.6, () => Snd.play('victory', { force: true, exact: true })); }
   if (e.E.boss && G.perm && !G.practiceSandbox) (G.runBossKills ||= []).push(G.wave);
   if (e.E.boss && G.perm && !G.practiceSandbox && G.hero && !(Acc.A.user && Acc.A.sb?.serverEconomy) && !G.dungeon && !G.stage?.hard && (G.forceDrop || Math.random() < BOSS_DROP)) { const it = randomItem(G.hero.cls, bossOdds(G.wave), Math.random, undefined, G.dropCh); /* 스테이지 = 그 챕터 세트, 도전 모드 = 열린 챕터 무작위 */ (G.runDrops ||= []).push(it); lootFx(p, it.g); // 보스 장비 드롭 (마을 출정 때만 · 던전 원정 제외: 던전 보상은 5단계 던전 메달)
     later(1.2, () => { banner(`✦ ${GRADES[it.g].n} 장비 획득: ${it.n} ✦`, GRADES[it.g].c, 2600); Snd.play('levelUp', { force: true }); Snd.play('coins', { force: true }); }); }
