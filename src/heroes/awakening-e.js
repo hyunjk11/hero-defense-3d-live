@@ -10,7 +10,7 @@ const AWAKENED_E = {
   berserk: s => ({ ticks: s.ticks + 1, radius: (s.radius || 1) * 1.15 }), // 혈마 난무: 3연격 · 범위 +15%
   flame: s => ({ radius: (s.radius || 1) * 1.25, mul: s.mul * 1.15 }), // 겁화 강림: 범위 +25% · 피해 +15%
   tiger: s => ({ ticks: s.ticks + 1, knockBase: (s.knockBase || 0) * 1.3 }), // 백호 난무: 4연격 · 밀치기 +30%
-  duel: s => ({ ticks: s.ticks + 3 }), // 장미 폭풍: 9발
+  duel: s => ({ ticks: s.ticks + 3, radius: (s.radius || 1) * 1.15 }), // 장미 폭풍: 꽃잎 9회 · 범위 +15%
   hawk: s => ({ mul: s.mul * 1.3, width: s.width * 1.6 }), // 천공의 심판: 피해 +30% · 판정 폭 +60%
   wind: s => ({ mul: s.mul * 1.3, width: s.width * 1.4 }), // 폭풍 질풍시: 피해 +30% · 폭 +40% (거리 = 영웅 사거리)
 };

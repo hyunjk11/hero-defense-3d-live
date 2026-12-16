@@ -17,10 +17,11 @@ test('단일 전문 전직만 보스 추가 피해를 가진다', () => {
   const src = fs.readFileSync(new URL('../src/monsters/enemy.js', import.meta.url), 'utf8');
   assert.ok(src.includes('if (own && !tw && e.E.boss) dmg *= own.adv?.atk?.bossDmg || 1;'));
 });
-test('결투가 E 는 무리를 때리고 설명에 나온다', () => {
+test('결투가 E 는 범위 안 모든 적을 때리는 새 스킬이고 설명이 수치와 같다', () => {
   const s = ADV_E.gunner.duel;
-  assert.ok(s.splash > 2 && s.splashK > 0.5);
-  assert.match(eDescription(s), /터지는 장미가 반경 2\.6에 294%/);
-  assert.ok(s.d.includes('420%'));
+  assert.equal(s.kind, 'bloom');
+  assert.equal(s.n, '천 송이 장미');
+  assert.match(eDescription(s), /반경 4\.2의 모든 적을 꽃잎 폭풍으로 6회 각 300% · 끝에 만개 폭발 750%/);
+  assert.ok(s.d.includes('6회 각 300%') && s.d.includes('750%'));
 });
 test('서윤 공격력 = 23.4 하향의 절반만 되돌림', () => assert.equal(CLASSES.fighter.dmg, 24.7));

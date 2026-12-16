@@ -35,7 +35,7 @@ export function skillShape(cls, skill, range = 8) {
 }
 // 전설 무기의 수동 E 스킬. 기본 공격 확률 발동형은 대상에서 제외한다.
 export function legendShape(skill, range = 8) {
-  const e=typeof skill==='string'?advanceEByKey(skill):skill;if(e?.kind){const r=e.radius||1,reach=e.reach*(e.reachMul||1);if(e.kind==='shield')return {kind:'self',r:e.area*r*.9,ground:true};if(e.kind==='cone')return {kind:'line',len:e.area*r,w:e.area*r*.6,reach:e.area*r,ground:true};if(e.kind==='field'||e.kind==='volley')return {kind:'ground',r:e.area*r*.9,reach,ground:!!e.ground};return {kind:'line',len:reach,w:(e.width||1)*r,reach};}
+  const e=typeof skill==='string'?advanceEByKey(skill):skill;if(e?.kind){const r=e.radius||1,reach=e.reach*(e.reachMul||1);if(e.kind==='shield')return {kind:'self',r:e.area*r*.9,ground:true};if(e.kind==='cone')return {kind:'line',len:e.area*r,w:e.area*r*.6,reach:e.area*r,ground:true};if(e.kind==='field'||e.kind==='bloom')return {kind:'ground',r:e.area*r*.9,reach,ground:!!e.ground};return {kind:'line',len:reach,w:(e.width||1)*r,reach};}
   switch (skill) {
     case 'pierce': return { kind: 'line', len: range, w: 1.1, reach: range };
     case 'meteorstorm': return { kind: 'ground', r: 4, reach: range };

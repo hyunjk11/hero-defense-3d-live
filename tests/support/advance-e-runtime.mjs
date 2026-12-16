@@ -38,7 +38,8 @@ export function fixture(cls='mage',branch='flame',level=50,advanceSource=null,le
   const cats=vm.createContext({THREE});vm.runInContext(strip(fs.readFileSync(new URL('../../src/render/cat-spirit.js',import.meta.url),'utf8'))+';this.api={createCatSpirit,animateCatSpirit};',cats);
   const aura=vm.createContext({THREE});
   vm.runInContext(strip(fs.readFileSync(new URL('../../src/render/awakening-aura.js',import.meta.url),'utf8'))+';this.api={addAwakeningAura,updateAwakeningAura,pulseAwakeningAura};',aura);
-  const adv=vm.createContext({mobileApp,...aura.api,awakeningCatHits,AWAKENING_CAT_LIMIT,shareAwakeningShield,createHellfireBurn,createSkillCues,THREE,G,hero,scene,catFlight,stepCatFlight,...cats.api,disposeOwned:toon.dispose,groundY:()=>0,hurt:env.hurt0,grantEShield,stat:env.stat,play:env.play,Snd:env.Snd,banner:no,knock:(e,x,z,d)=>{e.knock=d;}});
+  const roses=vm.createContext({THREE});vm.runInContext(strip(fs.readFileSync(new URL('../../src/render/rose-bloom.js',import.meta.url),'utf8'))+';this.create=createRoseBloom;',roses);
+  const adv=vm.createContext({createRoseBloom:roses.create,mobileApp,...aura.api,awakeningCatHits,AWAKENING_CAT_LIMIT,shareAwakeningShield,createHellfireBurn,createSkillCues,THREE,G,hero,scene,catFlight,stepCatFlight,...cats.api,disposeOwned:toon.dispose,groundY:()=>0,hurt:env.hurt0,grantEShield,stat:env.stat,play:env.play,Snd:env.Snd,banner:no,knock:(e,x,z,d)=>{e.knock=d;}});
   vm.runInContext(strip(advanceSource??fs.readFileSync(new URL('../../src/heroes/advance-e.js',import.meta.url),'utf8'))+';this.cast=castAdvanceE;this.cues=typeof skillCues===\'undefined\'?null:skillCues;',adv);env.castAdvanceE=adv.cast;
   const feed=createWeaponFeed(),rows=[],root={ownerDocument:{createElement:()=>({remove(){const i=rows.indexOf(this);if(i>=0)rows.splice(i,1);}})},appendChild:n=>rows.push(n)};
   Object.assign(env,{weaponProcFeed:feed,document:{getElementById:()=>root},performance:{now:()=>G.t*1000}});
