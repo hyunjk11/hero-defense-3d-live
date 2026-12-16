@@ -47,6 +47,15 @@ const ETYPES = {
               ab: { escort: { r: 12 }, shield: { every: 5, first: 1.5, r: 4.6, n: 3, pct: .3, cap: 160, dur: 8 } }, desc: '하늘을 날며 지상 몬스터를 따라다니고, 5초마다 주변 동료 3명에게 얼음 보호막(체력 30%)을 씌웁니다. 화살탑·마법탑·영웅만 맞힐 수 있어요.' },
   frostgolem: { n: '서리 골렘', icon: '⛄', model: 'sk_warrior', prop: 'ice', tint: 0x9ad8ff, eye: 0xbff4ff, h: 2.8, hp: 380, spd: 1.45, gold: 11, core: 3, dps: 48, walk: 'Walking_D_Skeletons', ws: .5, dig: '2H_Melee_Attack_Chop',
               ab: { crack: { armor: .6, at: .3, after: 0, spd: 1.25 } }, desc: '얼음 갑옷이 피해를 60% 막습니다. 체력의 30%만큼 맞으면 갑옷이 깨져 방어력이 사라지고 대신 빨라집니다.' },
+  // 1~4장 중간 보스 (2026-12-16: 해골 군주 대신 · 일반 난이도만, 하드는 ROSTERS.hardMini). 체력은 자동 플레이로 해골 군주(3200)와 같은 난이도가 되게 맞춤
+  mini_forest: { n: '늑대왕 펜로', icon: '🐺', proc: 'wolf', fur: 0x4a5a44, eye: 0x9aff5a, h: 3.5, hp: 3100, spd: 1.2, gold: 120, core: 10, dps: 170, ws: .3, armor: .2, boss: true,
+              ab: { rush: { every: 10, first: 5, windup: .9, dur: 1.5, k: 3 }, summon: { every: 14, first: 8, windup: 1.3, n: 2, type: 'wolf', hp: .7, r: 2.6, extra: 0, txt: '🐺 우두머리의 울음!' } }, desc: '숲늑대 무리의 우두머리. 몸을 낮춘 뒤 길을 따라 돌진하고, 울부짖어 늑대 2마리를 부릅니다 (보라 원 = 예고).' },
+  mini_snow:   { n: '대설인 우르간', icon: '❄', model: 'sk_warrior', prop: 'yeti', tint: 0xdcecff, eye: 0x6ac8ff, h: 4.9, hp: 3200, spd: 1.35, gold: 120, core: 10, dps: 170, walk: 'Walking_D_Skeletons', ws: .34, dig: '2H_Melee_Attack_Chop', armor: .2, boss: true,
+              ab: { slam: { every: 10, first: 5, windup: 1.5, r: 4.4, hero: 45, tower: 15, frost: 3, k: .5, c: 0x7ad4ff, txt: '❄ 얼음 내려찍기!' }, snowball: { every: 11, first: 9, windup: 1, range: 8, dur: 3, k: .5, nova: 2 } }, desc: '땅을 내려찍어 파란 원 안의 영웅에게 피해를 주고 타워를 얼립니다. 원이 차오르면 밖으로 피하세요. 눈덩이로 타워 2개도 얼립니다.' },
+  mini_fire:   { n: '용암 슬라임 왕', icon: '🌋', proc: 'slime', col: 0xff6a22, h: 4, hp: 2750, spd: 1.2, gold: 120, core: 10, dps: 170, ws: 1, armor: .2, boss: true,
+              ab: { lavapool: { every: 11, first: 5, windup: 1.5, range: 9, n: 1, dur: 4.5, dps: 14 }, split: { type: 'ember_s', n: 6 } }, desc: '가까운 타워 밑에 용암 웅덩이를 만들어 공격을 막습니다. 쓰러지면 불씨 슬라임 6마리로 터져 나오니 범위 공격을 준비하세요.' },
+  mini_ruins:  { n: '거석 수문장', icon: '🗿', model: 'sk_warrior', w: 'w_axe', prop: 'ice', crystal: [0x6a6478, 0x7a4aff], shell: '돌 갑옷', tint: 0x9a96a8, eye: 0xc07aff, h: 4.9, hp: 3150, spd: 1.4, gold: 120, core: 10, dps: 170, walk: 'Walking_D_Skeletons', ws: .34, dig: '2H_Melee_Attack_Chop', boss: true,
+              ab: { crack: { armor: .5, at: .3, after: .1, spd: 1.15 }, perch: { every: 13, first: 7, windup: .7, dur: 2, mend: .3 }, slam: { every: 11, first: 5, windup: 1.6, r: 4.6, hero: 60, tower: 40, c: 0xb07aff, txt: '🗿 대지 강타!' } }, desc: '돌 갑옷이 피해를 50% 막고, 가끔 석상이 되어 2초간 무적입니다. 갑옷을 깨면 석상이 되지 못해요. 보라 원이 차오르면 내려찍으니 밖으로 피하세요.' },
   // 챕터 보스
   boss_forest: { n: '숲의 군주', icon: '👑', model: 'sk_warrior', w: 'w_axe', prop: 'treant', tint: 0xa8d07a, h: 5.4, hp: 3200, spd: 1.2, gold: 140, core: 10, dps: 170, walk: 'Walking_D_Skeletons', ws: .32, dig: '2H_Melee_Attack_Chop',
               armor: .2, boss: true, ab: { root: { every: 9, first: 4, windup: 1.5, r: 9, n: 3, dur: 3 }, heal: { every: 12, windup: 1, r: 5, pct: .08 } }, desc: '거대한 고목의 군주. 9초마다 타워 3개를 뿌리로 묶고, 주변 몬스터를 치유합니다.' },
@@ -101,10 +110,10 @@ const ROSTERS = {
   8: MACHINE_ROSTER,
   9: ABYSS_ROSTER,
   10: CITADEL_ROSTER,
-  1: { n: '숲', ready: true, boss: 'boss_forest', pool: [['goblin', 3, 1], ['grunt', 1.2, 1], ['imp', .8, 1], ['wolf', 1.6, 2], ['digger', 1.2, 2], ['slime', 1.3, 3], ['mushroom', .9, 4], ['bat', .5, 5], ['treant', .6, 6], ['golem', .35, 9]] },
-  2: { n: '설원', ready: true, boss: 'boss_snow', pool: [['icewolf', .45, 1], ['grunt', 1.2, 1], ['charger', 1.2, 2], ['yeti', .8, 3], ['shield', .9, 3], ['wisp', .7, 4], ['frostgolem', .7, 5], ['bat', .4, 6], ['bomber', .5, 8]] },
-  3: { n: '화산', ready: true, boss: 'boss_fire', pool: [['ember_slime', 1.3, 1], ['imp', 1, 1], ['grunt', .8, 1], ['firebomber', 1.2, 2], ['lavahound', 1.2, 2], ['siege', .8, 3], ['magmagolem', .8, 4], ['bat', .5, 5]] },
-  4: { n: '폐허', ready: true, boss: 'boss_ruins', pool: [['grunt', 1.1, 1], ['shield', 1, 1], ['gargoyle', .9, 2], ['digger', .8, 3], ['wraith', .8, 3], ['ruinroot', .6, 4], ['siege', .7, 5]] },
+  1: { n: '숲', ready: true, boss: 'boss_forest', miniboss: 'mini_forest', hardMini: 'boss', pool: [['goblin', 3, 1], ['grunt', 1.2, 1], ['imp', .8, 1], ['wolf', 1.6, 2], ['digger', 1.2, 2], ['slime', 1.3, 3], ['mushroom', .9, 4], ['bat', .5, 5], ['treant', .6, 6], ['golem', .35, 9]] },
+  2: { n: '설원', ready: true, boss: 'boss_snow', miniboss: 'mini_snow', hardMini: 'boss', pool: [['icewolf', .45, 1], ['grunt', 1.2, 1], ['charger', 1.2, 2], ['yeti', .8, 3], ['shield', .9, 3], ['wisp', .7, 4], ['frostgolem', .7, 5], ['bat', .4, 6], ['bomber', .5, 8]] },
+  3: { n: '화산', ready: true, boss: 'boss_fire', miniboss: 'mini_fire', hardMini: 'boss', pool: [['ember_slime', 1.3, 1], ['imp', 1, 1], ['grunt', .8, 1], ['firebomber', 1.2, 2], ['lavahound', 1.2, 2], ['siege', .8, 3], ['magmagolem', .8, 4], ['bat', .5, 5]] },
+  4: { n: '폐허', ready: true, boss: 'boss_ruins', miniboss: 'mini_ruins', hardMini: 'boss', pool: [['grunt', 1.1, 1], ['shield', 1, 1], ['gargoyle', .9, 2], ['digger', .8, 3], ['wraith', .8, 3], ['ruinroot', .6, 4], ['siege', .7, 5]] },
 };
 for (const [ch, extra] of Object.entries(REACTIVE_POOL)) ROSTERS[ch].pool.push(...extra); // 5~10장 반응형 몬스터 (data/chapters/reactive.js)
 // 도전 모드: 웨이브가 오를수록 챕터 구성이 섞임 (ch, 시작 웨이브, 레벨 보정)

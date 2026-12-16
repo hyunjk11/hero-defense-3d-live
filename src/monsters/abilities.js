@@ -20,6 +20,8 @@ import { initStorm, stormTick, stormKilled, updateStorm, clearStorm } from './st
 //  curse   망국의 왕: every초마다 사거리 안 가장 가까운 타워 + 반경 r 안 타워(최대 max개)에 보라 고리 예고 → dur초 봉인(공격 정지)
 //  dread   망국의 왕: 체력 at 이하 1회, windup초 동안 넓어지는 보라 고리 예고 → 반경 r 타워 tower 피해 + stun초 봉인, 영웅 hero 피해, 자신에게 어둠 보호막(최대 체력 shield) → 2페이즈(능력 주기 ×cd)
 //  crack   서리 골렘·빙결의 군주: 방어력 armor, 받은 피해(방어 전)가 최대 체력 at 이상이면 깨짐 → 방어력 after, 속도 ×spd (regen초 뒤 재생)
+//  slam    1~4장 중간 보스: every초마다 제자리에서 windup초 동안 원이 차오름 → 반경 r 영웅 hero 피해, 타워 tower 피해 + frost초 공격속도 ×k
+//  rush    늑대왕: every초마다 windup초 웅크림 → dur초 동안 속도 ×k
 import * as THREE from 'three';
 import { Snd } from '../audio/audio.js';
 import { G } from '../core/state.js';
@@ -47,7 +49,7 @@ initMachine({ spawnEnemy, damageTower });
 initEndgame({ spawnEnemy, damageTower });
 import { initSwamp, swampTick, swampKilled, updateSwamp, clearSwamp } from './swamp.js';
 initSwamp({ spawnEnemy, damageTower });
-const TIMED = ['poison', 'heal', 'root', 'snowball', 'shield', 'lavapool', 'meteor', 'perch', 'phase', 'summon', 'curse'];
+const TIMED = ['poison', 'heal', 'root', 'snowball', 'shield', 'lavapool', 'meteor', 'perch', 'phase', 'summon', 'curse', 'slam', 'rush'];
 const PURPLE = 0xa050ff, DARK = 0x8a3aff;
 
 const alive = () => G.enemies.filter(e => !e.dead && e.dying === undefined);
@@ -78,6 +80,7 @@ function abilityTick(e, dt) {
   if (A.dread && !e.dreaded && !e.cast && e.hp > 0 && e.hp < e.max * A.dread.at) { e.dreaded = true; const p = g.position; e.cast = { k: 'dread', S: A.dread, t: A.dread.windup, mark: dreadMark(p, A.dread.r) }; e.castT = A.dread.windup;
     play(e.m, 'Taunt', { speed: .8 }); Snd.roar(p); G.shake = Math.max(G.shake || 0, .4); banner(`💀 ${e.E.n}: 어둠의 파동! — 보라 고리 안의 타워·영웅이 곧 피해를 입어요`, '#c08aff', 2600); txt(p.x, e.E.h + 1.2, p.z, '💀 어둠의 파동', '#d0a0ff', true); }
   if (A.enrage) { if (!e.enraged && e.hp > 0 && e.hp < e.max * A.enrage.at) enrage(e, A.enrage); if (e.enraged) { spdK *= A.enrage.spd; if (rand() < dt * 18) emit(P, g.position.x + (rand() - .5) * 2, e.E.h * (.3 + rand() * .6), g.position.z + (rand() - .5) * 2, 1, 0xff7a2a, 1.5, .6, 3, .4); } }
+  if (e.rushT > 0) { e.rushT -= dt; spdK *= A.rush.k; emit(P, g.position.x, .4, g.position.z, 2, 0xb8a888, 2.5, .45, 1, 1.2); }
   { const rk = reactiveTick(e, A, dt); if (rk === 'stay') { e.spdK = 0; return true; } spdK *= rk; }
   e.spdK = spdK;
   // 예고 → 발동
@@ -114,7 +117,10 @@ function begin(e, k, S) {
   if (k === 'phase') { return { k, S, t: S.windup }; }
   if (k === 'summon') { const n = S.n + (e.phase2 ? S.extra : 0), pts = []; for (let i = 0; i < n; i++) { const a = g.rotation.y + (i - (n - 1) / 2) * .95, q = new THREE.Vector3(p.x + Math.sin(a) * S.r, 0, p.z + Math.cos(a) * S.r);
       const [c, r] = toTile(q.x, q.z); if (!inGrid(c, r)) { q.set(p.x, 0, p.z); } pts.push({ q, mark: dreadMark(q, .9, true) }); }
-    play(e.m, 'Cheer', { speed: 1.1 }); Snd.play('magic', { pos: p, rate: .45 }); txt(p.x, e.E.h + 1, p.z, '💀 근위병 소환!', '#d0a0ff', true); return { k, S, t: S.windup, pts }; }
+    play(e.m, 'Cheer', { speed: 1.1 }); Snd.play('magic', { pos: p, rate: .45 }); txt(p.x, e.E.h + 1, p.z, S.txt || '💀 근위병 소환!', '#d0a0ff', true); return { k, S, t: S.windup, pts }; }
+  if (k === 'slam') { const h = nearestHero(party(), p.x, p.z), hd = h && h.dead <= 0 ? h.g.position.distanceTo(p) : 99; if (hd > S.r + .5 && !towersNear(p, S.r, 1, () => false).length) return null;
+    const mark = meteorMark(p, S.r, S.c); play(e.m, 'Taunt', { speed: 1.2 }); Snd.play('meteorCast', { pos: p, rate: .45, vol: .7 }); txt(p.x, e.E.h + 1, p.z, S.txt, '#e4f0ff', true); return { k, S, t: S.windup, mark }; }
+  if (k === 'rush') { ringFx(p, 2.2, 0xd8ff9a, S.windup); txt(p.x, e.E.h + 1, p.z, '💨 돌진!', '#e6ffb0', true); Snd.roar(p); return { k, S, t: S.windup }; }
   if (k === 'curse') { const first = towersNear(p, S.range, 1, tw => tw.curseT > 0 || tw.warnT > 0)[0]; if (!first) return null; const c0 = twPos(first);
     const tws = towersNear(c0, S.r, S.max, tw => tw.curseT > 0 || tw.warnT > 0); for (const tw of tws) { tw.warnT = S.windup; tw.warnC = PURPLE; }
     ringFx(c0, S.r, PURPLE, S.windup); play(e.m, 'Taunt', { speed: 1.2 }); Snd.play('meteorCast', { pos: p, rate: .4, vol: .6 }); txt(c0.x, 3.6, c0.z, '💀 저주 예고', '#d0a0ff', true); return { k, S, t: S.windup, tws }; }
@@ -125,10 +131,11 @@ function enrage(e, S) { e.enraged = true; bump('enrages'); const p = e.g.positio
   G.shake = Math.max(G.shake || 0, .6); ringFx(p, 6, 0xff5a1a, .9); emit(PB, p.x, e.E.h * .5, p.z, 40, 0xff6a1a, 7, .9, -3, 2.5); banner(`🔥 ${e.E.n} 분노! — 더 빠르고 운석이 늘어납니다`, '#ff7a3a', 2600);
   Snd.roar(p); if (!e.m.enrRing) e.m.enrRing = groundRing(e.g, 2.4, 0xff5a1a, .55); }
 const meteors = []; let _mg, _mm, _rg, _dg;
-function meteorMark(q, r) { const g = new THREE.Group(); g.position.set(q.x, .14, q.z);
+function meteorMark(q, r, col) { const g = new THREE.Group(); g.position.set(q.x, .14, q.z);
   const ring = new THREE.Mesh(_rg ||= new THREE.RingGeometry(.86, 1, 40), new THREE.MeshBasicMaterial({ color: 0xff3a1a, transparent: true, opacity: .9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   const disc = new THREE.Mesh(_dg ||= new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: 0xff2a0a, transparent: true, opacity: .2, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  ring.rotation.x = disc.rotation.x = -Math.PI / 2; g.add(ring, disc); g.scale.setScalar(r); g.userData = { ring, disc }; scene.add(g); return g; }
+  ring.rotation.x = disc.rotation.x = -Math.PI / 2; if (col) { ring.material.color.setHex(col); disc.material.color.setHex(col); }
+  g.add(ring, disc); g.scale.setScalar(r); g.userData = { ring, disc, dread: col ? 1 : 0 }; scene.add(g); return g; }
 function updMeteors(dt) { for (let i = meteors.length - 1; i >= 0; i--) { const o = meteors[i], S = o.S; o.t += dt; const q = o.q;
   if (o.mark) { const u = o.mark.userData, k = Math.min(1, Math.max(0, (o.t + S.windup) / (S.windup + S.fall))); u.disc.material.opacity = .14 + .22 * k + .1 * Math.abs(Math.sin(G.t * 12)); u.ring.scale.setScalar(1.25 - .25 * k); }
   if (o.t >= 0 && !o.m) { o.m = mk(_mg ||= new THREE.SphereGeometry(.6, 14, 10), _mm ||= glow(0xff7a2a, 1.3), q.x + 4, 20, q.z - 3, scene, .03); Snd.whoosh(q, .5, 200, 900, .5); }
@@ -148,6 +155,8 @@ function castFx(e, c) { const p = e.g.position;
   if (c.k === 'perch' && rand() < .6) emit(P, p.x + (rand() - .5) * 1.4, e.E.h * rand(), p.z + (rand() - .5) * 1.4, 1, 0xb0a8c8, 1, .5, -2, .3);
   if (c.k === 'curse' && rand() < .7) for (const tw of c.tws) emit(P, tileX(tw.c) + (rand() - .5) * 1.4, 3 + rand(), tileZ(tw.r) + (rand() - .5) * 1.4, 1, PURPLE, 1, .6, -1, .3);
   if (c.k === 'summon') for (const o of c.pts) { o.mark.userData.disc.material.opacity = .2 + .25 * (1 - c.t / c.S.windup); if (rand() < .4) emit(P, o.q.x, .3, o.q.z, 1, 0x6affe8, 1.5, .6, 3, .4); }
+  if (c.k === 'slam') { const f = 1 - c.t / c.S.windup, u = c.mark.userData; u.disc.scale.setScalar(Math.max(.05, f)); u.disc.material.opacity = .25 + .25 * f; if (rand() < .6) emit(P, p.x + (rand() - .5) * 3, .2, p.z + (rand() - .5) * 3, 1, c.S.c, 2.5, .5, 4, .4);
+    if (!c.sw && c.t < .45) { c.sw = 1; play(e.m, '2H_Melee_Attack_Chop', { once: true, force: true, speed: 1.4, fade: .08 }); } }
   if (c.k === 'dread') { const f = 1 - c.t / c.S.windup, u = c.mark.userData; c.mark.scale.setScalar(c.S.r * (.25 + .75 * f)); u.disc.material.opacity = .1 + .2 * f + .08 * Math.abs(Math.sin(G.t * 10)); if (rand() < .8) emit(P, p.x + (rand() - .5) * 3, e.E.h * .7, p.z + (rand() - .5) * 3, 2, DARK, 3, .6, 1, .6); }
   if ((c.k === 'lavapool' || c.k === 'meteor') && rand() < .5) emit(P, p.x, e.E.h * .8, p.z, 2, 0xff8a3a, 2.5, .5, 2, .8);
 }
@@ -172,6 +181,11 @@ function fire(e, c) {
   if (c.k === 'phase') { phased(e, true, S.dur); bump('phases'); }
   if (c.k === 'summon') { for (const o of c.pts) { scene.remove(o.mark); const [cc, rr] = toTile(o.q.x, o.q.z), ch = spawnEnemy(S.type, (G.hpMul || 1) * S.hp, { x: o.q.x, z: o.q.z, tile: inGrid(cc, rr) ? [cc, rr] : e.tile.slice() });
       ch.stunT = .6; ch.kup = { t: 0, dur: .6, h: 1.2 }; emit(PB, o.q.x, .5, o.q.z, 16, DARK, 4, .6, -3, 1); emit(P, o.q.x, .4, o.q.z, 12, 0x6affe8, 3, .5, 2, .8); bump('summons'); } Snd.play('bones', { pos: p, rate: .7 }); }
+  if (c.k === 'slam') { scene.remove(c.mark); bump('slams'); ringFx(p, S.r, S.c, .45); ringFx(p, S.r * .6, 0xffffff, .3); emit(PB, p.x, .6, p.z, 36, S.c, 8, .7, -5, 2.5); debris(p.x, .4, p.z, 16, e.E.deathDebris || [S.c, 0x8a849a, 0xe8f0ff], 7);
+    G.shake = Math.max(G.shake || 0, .6); Snd.play('boom', { pos: p, rate: .8, force: true }); Snd.play('breakRock', { pos: p, rate: .8 });
+    for (const tw of G.towers) if (!tw.dead && Math.hypot(tileX(tw.c) - p.x, tileZ(tw.r) - p.z) <= S.r) { if (S.frost) { tw.frostT = S.frost; tw.frostK = S.k; } damageTower(tw, S.tower, { x: p.x, z: p.z, kind: S.frost ? 'snow' : 'rock' }); bump('slamHits'); }
+    if (G.heroDamage) for (const h of heroesWithin(party(), p.x, p.z, S.r)) { G.heroDamage(S.hero, h); bump('slamHero'); } }
+  if (c.k === 'rush') { e.rushT = S.dur; bump('rushes'); Snd.whoosh(p, .5, 300, 1600, .5); emit(PB, p.x, .5, p.z, 18, 0xb8a888, 5, .6, -2, 2); }
   if (c.k === 'curse') { for (const tw of c.tws) { if (tw.dead) continue; tw.curseT = S.dur; tw.warnT = 0; const q = twPos(tw); bump('curses');
       emit(PB, q.x, 1.5, q.z, 16, DARK, 3, .7, 2, 1.2); txt(q.x, 3.6, q.z, '💀 봉인!', '#d0a0ff', true); } Snd.play('glass', { pos: p, rate: .5, vol: .5 }); }
   if (c.k === 'dread') { scene.remove(c.mark); e.phase2 = true; bump('dreads'); for (const k of TIMED) if (e.abT[k] !== undefined) e.abT[k] = Math.min(e.abT[k], 3);

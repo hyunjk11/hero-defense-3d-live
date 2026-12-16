@@ -23,7 +23,7 @@ for (let s = 1; s <= 6; s++) {
 }
 assert.equal(waveBoss(STAGES['5-6'], 15), 'boss_swamp');
 assert.equal(waveBoss(STAGES['5-1'], 5), 'swamp_guardian');
-assert.equal(waveBoss(STAGES['4-1'], 5), 'boss');
+assert.equal(waveBoss(STAGES['4-1'], 5), 'mini_ruins');
 const mothShare = id => previewWave(STAGES[id], 6).list.find(e => e.t === 'swamp_moth').share;
 assert.ok(mothShare('5-5') > mothShare('5-4') * 2);
 const nestQueue = stageWave(STAGES['5-5'], 6, 10000, R(12));

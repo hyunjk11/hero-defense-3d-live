@@ -55,7 +55,31 @@ function packRing(g, r, color = 0x6ad0ff) {
   return m;
 }
 
-// ---- 늑대 (숲늑대/서리늑대/용암 사냥개) ----
+// 중간 보스 왕관 (해골 보스 왕관과 같은 금빛)
+function beastCrown(parent, y, z, k, mats) {
+  const g = new THREE.Group(),
+    gold = glow(0xffc828, 0.7);
+  gold.side = THREE.DoubleSide;
+  gold.userData.e = gold.emissive.clone();
+  mats.push(gold);
+  mk(
+    geo('bcBand', () => new THREE.CylinderGeometry(0.2, 0.18, 0.12, 12, 1, true)),
+    gold,
+    0,
+    0,
+    0,
+    g,
+    0.01,
+  );
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * 6.28;
+    mk(CONE(0.045, 0.15, 6), gold, Math.cos(a) * 0.19, 0.12, Math.sin(a) * 0.19, g, 0.008);
+  }
+  g.position.set(0, y, z);
+  g.scale.setScalar(k);
+  parent.add(g);
+}
+// ---- 늑대 (숲늑대/서리늑대/용암 사냥개/늑대왕) ----
 export function makeWolf(E) {
   const g = new THREE.Group(),
     inner = new THREE.Group();
@@ -100,6 +124,28 @@ export function makeWolf(E) {
       );
       c.rotation.x = -0.5;
     }
+  // 늑대왕: 솟은 갈기 + 등의 이끼 가시 + 송곳니 + 왕관
+  if (E.boss && E.proc === 'wolf') {
+    const maneM = tm(fur.clone().multiplyScalar(0.3).getHex()),
+      tusk = tm(0xf4ecd8),
+      spine = glow(E.eye, 0.9);
+    spine.userData.e = spine.emissive.clone();
+    mats.push(spine);
+    for (let k = 0; k < 11; k++) {
+      const a = (k / 10 - 0.5) * 3.9,
+        c = mk(CONE(0.11, 0.46, 6), maneM, Math.sin(a) * 0.36, 0.92 + Math.cos(a) * 0.34, 0.3, inner, 0.02);
+      c.rotation.set(-0.75, 0, -a);
+    }
+    for (let k = 0; k < 5; k++) {
+      const c = mk(CONE(0.06, 0.34 - k * 0.03, 6), spine, 0, 1.1 - k * 0.03, 0.06 - k * 0.15, inner, 0.015);
+      c.rotation.x = -0.45;
+    }
+    for (const sx of [-1, 1]) {
+      const f = mk(CONE(0.025, 0.14, 6), tusk, sx * 0.08, -0.17, 0.4, head, 0.008);
+      f.rotation.x = Math.PI;
+    }
+    beastCrown(head, 0.28, -0.02, 0.95, mats);
+  }
   const tail = new THREE.Group();
   tail.position.set(0, 0.86, -0.58);
   inner.add(tail);
@@ -150,6 +196,13 @@ export function makeWolf(E) {
       head.rotation.x = Math.sin(m.ph * 2) * 0.05;
       inner.rotation.x = 0;
     }
+    // 늑대왕: 울부짖기(고개를 젖힘) · 돌진 준비(웅크림)
+    if (E.boss && e.cast) {
+      const howl = e.cast.k === 'summon';
+      head.rotation.x = howl ? -0.95 + Math.sin(G_t() * 30) * 0.04 : 0.35;
+      inner.rotation.x = howl ? -0.16 : 0.2;
+      if (!howl) inner.position.y = -0.14 * s + Math.sin(G_t() * 40) * 0.02;
+    } else if (E.boss && e.rushT > 0) inner.rotation.x = 0.1;
     if (m.ring) {
       m.ring.visible = !!e.packOn;
       if (e.packOn) {
@@ -186,6 +239,20 @@ export function makeSlime(E) {
     mk(SPH(0.03, 8, 6), shine, sx * 0.15, 0.65, 0.51, inner, 0);
   }
   mk(SPH(0.05, 8, 6), tm(0xff8aa0), 0, 0.45, 0.52, inner, 0).scale.set(1.6, 0.5, 0.5); // 입
+  if (E.boss) {
+    // 용암 슬라임 왕: 굳은 용암 조각 + 왕관
+    const crust = tm(0x3a2420, { emissive: new THREE.Color(0xff3a0a), emissiveIntensity: 0.25 });
+    for (let k = 0; k < 9; k++) {
+      const a = k * 2.4,
+        y = 0.28 + ((k * 0.37) % 1) * 0.5,
+        rr = Math.sqrt(Math.max(0.05, 0.27 - (y - 0.5) ** 2)) * 1.04;
+      if (Math.cos(a) > 0.55 && y > 0.4) continue;
+      const c = mk(OCT(0.16), crust, Math.sin(a) * rr, y, Math.cos(a) * rr, inner, 0.015);
+      c.scale.set(1, 0.8, 0.55);
+      c.rotation.y = a;
+    }
+    beastCrown(inner, 1.02, 0, 1.5, mats);
+  }
   inner.scale.setScalar(r / 0.5);
   const m = { g, inner, blob, mats, mixer: null, acts: null, v: 0, ph: Math.random() * 6, proc: 'slime' };
   m.anim = (e, dt) => {
@@ -202,7 +269,8 @@ export function makeSlime(E) {
     const h = Math.abs(Math.sin(m.ph)),
       sq = e.digging ? Math.sin(m.ph) * 0.15 : (h < 0.25 ? (0.25 - h) * 0.9 : -h * 0.08) * Math.max(a, 0.3);
     inner.scale.set(k * (1 + sq * 0.6), k * (1 - sq), k * (1 + sq * 0.6));
-    inner.position.y = e.digging ? 0 : h * 0.35 * a * k;
+    if (E.boss && e.cast) inner.scale.set(k * 1.14, k * (0.8 + Math.sin(G_t() * 26) * 0.05), k * 1.14);
+    inner.position.y = e.digging ? 0 : h * (E.boss ? 0.18 : 0.35) * a * k;
     inner.rotation.x = e.digging ? Math.sin(m.ph) * 0.2 : 0;
   };
   return m;
