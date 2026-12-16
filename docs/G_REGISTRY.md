@@ -50,7 +50,9 @@
 | `carve` | main.js | 1 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `carved` | world/terrain.js | 4 |  |
 | `castLegend` | main.js | 2 | 함수 훅 (다른 모듈·테스트가 호출) |
+| `castleHpK` | world/castle-skill.js | 0 |  |
 | `castleResearch` | core/state.js · ui/flow.js | 0 | 기본 상태 (state.js 초기값) |
+| `castleSkill` | world/castle-skill.js | 0 |  |
 | `castSkill` | main.js | 9 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `cheerVoice` | heroes/cheer-voice.js | 0 |  |
 | `choose` | main.js | 51 | main.js 가 노출하는 값/함수 |
@@ -65,7 +67,7 @@
 | `computeDist` | main.js | 5 | main.js 가 노출하는 값/함수 |
 | `CORE` | main.js | 22 | main.js 가 노출하는 값/함수 |
 | `coreHb` | world/terrain.js | 0 |  |
-| `coreHp` | core/state.js · monsters/enemy.js · world/adventure.js | 34 | 기본 상태 (state.js 초기값) |
+| `coreHp` | core/state.js · monsters/enemy.js · world/adventure.js · world/castle-skill.js | 34 | 기본 상태 (state.js 초기값) |
 | `coreMax` | core/state.js · world/adventure.js | 15 | 기본 상태 (state.js 초기값) |
 | `curHero` | heroes/hero.js | 0 |  |
 | `D` | core/state.js · world/pathfinding.js | 0 | 기본 상태 (state.js 초기값) |
@@ -156,7 +158,7 @@
 | `mK` | combat/projectiles.js · core/state.js · dungeon/run.js · heroes/hero.js | 0 | 기본 상태 (state.js 초기값) |
 | `mouseGround` | main.js | 24 | main.js 가 노출하는 값/함수 |
 | `mTw` | combat/projectiles.js · world/towers.js | 0 |  |
-| `mWho` | combat/projectiles.js · dungeon/run.js · world/towers.js | 3 |  |
+| `mWho` | combat/projectiles.js · dungeon/run.js · world/castle-skill.js · world/towers.js | 3 |  |
 | `navigating` | ui/flow.js | 0 | 페이지 이동 전 저장 대기: 시뮬레이션과 게임 키 입력을 멈춤 |
 | `nextStep` | main.js | 1 | main.js 가 노출하는 값/함수 |
 | `night` | core/state.js · main.js | 1 | 기본 상태 (state.js 초기값) |
@@ -218,7 +220,7 @@
 | `setPaused` | ui/speed.js | 9 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `setSpeed` | ui/speed.js | 7 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `setTool` | main.js | 5 | 함수 훅 (다른 모듈·테스트가 호출) |
-| `shake` | combat/projectiles.js · core/state.js · dungeon/boss.js · dungeon/run.js · heroes/advance-e.js · heroes/advfx.js · heroes/fighter.js · heroes/gunner.js · heroes/hero.js · heroes/legend.js · main.js · monsters/abilities.js · monsters/ai.js · monsters/enemy.js · monsters/reactive.js · render/awaken-form.js · render/boss-kill.js · render/hit-feel.js · render/spin-fx.js · render/wave-mood.js · world/adventure.js · world/growth.js · world/terrain.js · world/towers.js | 1 | 기본 상태 (state.js 초기값) |
+| `shake` | combat/projectiles.js · core/state.js · dungeon/boss.js · dungeon/run.js · heroes/advance-e.js · heroes/advfx.js · heroes/fighter.js · heroes/gunner.js · heroes/hero.js · heroes/legend.js · main.js · monsters/abilities.js · monsters/ai.js · monsters/enemy.js · monsters/reactive.js · render/awaken-form.js · render/boss-kill.js · render/hit-feel.js · render/spin-fx.js · render/wave-mood.js · world/adventure.js · world/castle-skill.js · world/growth.js · world/terrain.js · world/towers.js | 1 | 기본 상태 (state.js 초기값) |
 | `shop` | ui/shop.js | 80 |  |
 | `sim` | main.js | 476 | main.js 가 노출하는 값/함수 |
 | `slowF` | heroes/fighter.js · render/awaken-form.js | 0 |  |

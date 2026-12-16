@@ -22,6 +22,7 @@ const isFinal = () =>
 // waves.js startWave 끝에서 부른다
 G.waveTune = () => {
   G.spawnGap = 1;
+  G.hpMul *= G.castleHpK?.() || 1;
   const id = STAGE && !G.classic && !G.practiceSandbox ? waveTheme(STAGE, G.wave) : null;
   G.waveThemeId = id;
   if (id) {

@@ -234,3 +234,8 @@ body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
 .mobileBattle #hud #tinfo>button:disabled{opacity:.45}
 /* 2026-12-13: 자동 진행 표시줄은 화면 한가운데 대신 아래쪽(조이스틱과 영웅 칸 사이)에 */
 .mobileBattle #hud>#repeatControl{left:calc(var(--ml) + var(--stick) + 14px);right:auto;top:auto;bottom:calc(var(--mb) + 4px);transform:none;gap:6px;padding:3px 4px 3px 9px;font-size:12px}
+.mobileBattle #castleBox{left:calc(var(--ml) + 56px);bottom:calc(var(--mb) + var(--stick) + 4px);z-index:8}
+.mobileBattle #castleBtn{width:50px;height:50px;touch-action:manipulation}
+.mobileBattle #castleBtn small,.mobileBattle #castleMenu small{display:none}
+.mobileBattle #castleMenu{position:absolute;left:58px;bottom:-40px}
+.mobileBattle #castleMenu button{width:214px;min-height:44px;padding:5px 10px;touch-action:manipulation}

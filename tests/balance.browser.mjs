@@ -81,5 +81,5 @@ export async function run({ hero = 'archer', k = 1, seed = 1, on = null, card = 
     if (G.phase === 'wave') break;
     await new Promise(r => setTimeout(r, 0));
   }
-  return { id: STAGE.no, hero, k, core: G.coreHp, max, wave: G.wave, of: STAGE.waves, log, bossLeft: [...bosses.values()].map(v => +v.toFixed(2)) };
+  return { id: STAGE.no, hero, k, core: G.coreHp, max, wave: G.wave, of: STAGE.waves, log, casts: G.stats.castleCasts || 0, bossLeft: [...bosses.values()].map(v => +v.toFixed(2)) };
 }
