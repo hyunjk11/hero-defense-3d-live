@@ -2,7 +2,7 @@ import { grantEShield } from '../data/hero-e.js';
 import { awakeningSkillName, validAwakeningLevel } from '../data/awakening.js';
 export const AWAKENING_SHARE_RADIUS = 7,
   AWAKENING_CAT_LIMIT = 8,
-  AWAKENING_FORM_CD_MUL = 3; // 변신 쿨타임 = 각성 E 쿨타임의 3배. E 공격 쿨은 그대로 (render/awaken-form.js)
+  AWAKENING_FORM_CD_MUL = 3; // 변신 쿨타임 = 기본 E 쿨타임의 3배 고정. E 공격 쿨은 따로 (render/awaken-form.js)
 // 분기별 각성 E: 원래 E 를 한 단계 강하게 (모양은 같은 E 그대로)
 const AWAKENED_E = {
   dragon: () => ({ width: 1.65 }),

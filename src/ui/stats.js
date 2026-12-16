@@ -19,15 +19,15 @@ import { equippedSetsHtml } from './setview.js';
 import * as AD from '../data/advance.js';
 import { NOM, breakdown, finalStats, heroCP, effectsOf, heroEEffect, critMul, CP_TXT } from '../data/herostats.js';
 import { meterDps, skillShare } from '../combat/meter.js';
-import { awakeningESpec, AWAKENING_FORM_CD_MUL } from '../heroes/awakening-e.js';
+import { awakeningESpec } from '../heroes/awakening-e.js';
 import { awakeningLevel } from '../data/awakening.js';
 import { eInfoFor } from '../data/hero-e.js';
 
 const r1 = v => Math.round(v * 10) / 10, int = v => Math.round(v).toLocaleString('ko-KR');
 const big = v => v >= 1e6 ? `${r1(v / 1e6)}M` : v >= 1e4 ? `${r1(v / 1e3)}k` : int(v);
-// 각성 E 를 쓰는 영웅은 각성 이름과 변신 쿨타임(E 의 3배)을 함께 적음
+// 각성 E 를 쓰는 영웅은 각성 이름으로 적음
 const eEffect = (cls, level, cdr, adv, mods, aw) => { const a = awakeningESpec(aw, eInfoFor(cls, adv)); if (!a?.awakening) return heroEEffect(cls, level, cdr, adv, mods);
-  return heroEEffect(cls, level, cdr, adv, mods).map(x => ({ ...x, n: a.n, tag: x.tag.replace(/재사용 ([\d.]+)초/, (m, n) => `${m} · 변신 ${r1(n * AWAKENING_FORM_CD_MUL)}초`) })); };
+  return heroEEffect(cls, level, cdr, adv, mods).map(x => ({ ...x, n: a.n })); };
 const DPS_TXT = '예상 DPS = 공격력 × 공격 속도 × (1 + 치명타 확률 × (치명타 피해 − 100%)) · 기본 공격 기준 (스킬·조건부 특성 제외)';
 const st = { tab:'stats', town: false, cls: null, ov: false, idx: -1, timer: 0, tabsKey: '' };
 

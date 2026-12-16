@@ -7,6 +7,7 @@ import { P, emit } from './vfx.js';
 import { startBeastCam } from './beast-cam.js';
 import { mobileApp } from '../ui/mobile-mode.js';
 import { AWAKENING_FORM_CD_MUL } from '../heroes/awakening-e.js';
+import { eInfoFor } from '../data/hero-e.js';
 
 export const AWAKEN_FORM_SECONDS = 22.5; // 2026-12-16: 15초 → 22.5초
 // 전직 분기 → 각성 형태
@@ -146,7 +147,7 @@ export function awakenFormCast(hero) {
     }
     return;
   } // 필살 연출은 9초에 한 번까지 (E 쿨이 짧으면 필살만 이어짐) // 변신 중 다시 쓰면 필살 연출만 (쿨 감소가 크면 E 쿨 < 변신 시간이 될 수 있어, 시간을 되돌리면 영영 안 풀림)
-  st.cd = (hero.lcd || 0) * AWAKENING_FORM_CD_MUL; // 방금 걸린 E 쿨(쿨 감소 반영)의 3배
+  st.cd = (eInfoFor(hero.cls, hero.adv)?.cd || 0) * AWAKENING_FORM_CD_MUL; // 기본 E 쿨의 3배로 고정 (장비·특성·축복의 쿨 감소를 받지 않음)
   st.wantAt = G.t; // 아직 불러오는 중이면 준비되는 대로 (3초 안에) 변신
 }
 
