@@ -53,8 +53,8 @@ EXP = {  # 분기 → (스탯 확인 JS, 기대)
   ('archer', 'wind'): "Math.abs(G.hero.C.rate-2.5)<1e-6", ('archer', 'hawk'): "Math.abs(G.hero.C.range-14.3)<1e-6 && Math.abs(G.hero.C.dmg-24*1.7)<1e-6",
   ('mage', 'flame'): "G.hero.C.aoe===3", ('mage', 'frost'): "Math.abs(G.hero.C.rate-.95*1.1)<1e-6",
   ('warrior', 'paladin'): "G.hero.C.hp===1250 && G.hero.C.armor===.55", ('warrior', 'berserk'): "G.hero.C.armor===.25 && Math.abs(G.hero.C.rate-1.69)<1e-6",
-  ('fighter', 'tiger'): "Math.abs(G.hero.C.dmg-26*.9)<1e-6 && Math.abs(G.hero.C.rate-2.08*1.2)<1e-6 && G.hero.C.hp===760 && G.hero.ft.o.fin===.35 && G.hero.ft.o.jpFull===1.2",
-  ('fighter', 'dragon'): "Math.abs(G.hero.C.dmg-26*1.2)<1e-6 && Math.abs(G.hero.C.rate-2.08*.9)<1e-6 && G.hero.ft.o.jpFull===.8 && G.hero.ft.o.jpFullMul===3 && Math.abs(G.hero.ft.o.jpW-1.56)<1e-6",
+  ('fighter', 'tiger'): "Math.abs(G.hero.C.dmg-23.4*.9)<1e-6 && Math.abs(G.hero.C.rate-2.08*1.2)<1e-6 && G.hero.C.hp===760 && G.hero.ft.o.fin===.35 && G.hero.ft.o.jpFull===1.2",
+  ('fighter', 'dragon'): "Math.abs(G.hero.C.dmg-23.4*1.2)<1e-6 && Math.abs(G.hero.C.rate-2.08*.9)<1e-6 && G.hero.ft.o.jpFull===.8 && G.hero.ft.o.jpFullMul===3 && Math.abs(G.hero.ft.o.jpW-1.56)<1e-6",
   ('gunner', 'duel'): "Math.abs(G.hero.C.rate-4.2*1.2)<1e-6", ('gunner', 'thorn'): "Math.abs(G.hero.C.dmg-13*2.5)<1e-6 && Math.abs(G.hero.C.rate-4.2*.45)<1e-6 && Math.abs(G.hero.C.range-8.5*1.4)<1e-6 && G.hero.ch.key==='rose_rifle_meshy'",
 }
 ATK = { 'wind': "G.advN.multi>0", 'hawk': "G.advN.ap>0", 'flame': "G.advN.burn>0 && G.advN.burnTick>0", 'frost': "G.advN.freeze>0",
