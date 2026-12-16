@@ -134,6 +134,8 @@ export function awakenFormCast(hero) {
   if (!awakenFormEnabled()) return;
   const st = prepareAwakenForm(hero);
   if (!st || st.failed) return;
+  if (st.id === 'beastdragon')
+    st.rush = { root: scene.children.findLast(o => o.userData.awakening === 'dragon' && o.name.startsWith('advance-e:')) };
   if (st.on) {
     if (G.t - (st.lastSp ?? -99) >= 9) {
       st.queue = 'special';
@@ -216,6 +218,8 @@ function end(st, burst = true) {
   st.on = false;
   st.queue = null;
   st.snd = null;
+  if (st.rush?.cat) st.rush.cat.visible = true;
+  st.rush = null;
   st.hidden.forEach(o => {
     o.visible = true;
   });
@@ -244,9 +248,18 @@ function beastHooks(f) {
   const snd = (n, o) => G.Snd?.play?.(n, { pos: me(), force: true, ...o });
   H.burst = (p, n) => emit(P, p.x, p.y, p.z, mobileApp ? Math.ceil(n * 0.6) : n, f.color, 5, 0.32, -6, 1.4);
   H.whoosh = () => snd('sword', { rate: 1.7 + Math.random() * 0.3, vol: 0.45 });
-  H.shot = big => {
-    G.shake = Math.max(G.shake || 0, big ? 0.14 : 0.075); // 연사할 때 화면이 살짝 떨림
-    snd('bolt', { rate: (big ? 1.05 : 1.6) + Math.random() * 0.2, vol: big ? 0.6 : 0.28 });
+  // 연사: 한 발마다 떨림과 음이 조금씩 올라가고, 마지막 강타에서 크게
+  H.shot = (big, i = 0) => {
+    G.shake = Math.max(G.shake || 0, big ? 0.24 : 0.05 + i * 0.011);
+    snd('bolt', { rate: big ? 0.8 : 1.45 + i * 0.07, vol: big ? 0.75 : 0.26 });
+    if (big) snd('hitHeavy', { rate: 1.2, vol: 0.7 });
+  };
+  H.hush = () => G.Snd?.whoosh?.(me(), 0.3, 300, 3600, 0.5);
+  H.quake = k => (G.shake = Math.max(G.shake || 0, k));
+  H.unfurl = p => {
+    G.shake = Math.max(G.shake || 0, 0.28);
+    G.Snd?.whoosh?.(p, 0.4, 500, 3200, 0.6);
+    snd('magic', { pos: p, rate: 1.5, vol: 0.8 });
   };
   H.boom = (p, shake) => {
     G.shake = Math.max(G.shake || 0, shake);
@@ -288,7 +301,7 @@ function beginBeast(st) {
     G.slowF = SLOW_F;
     G.slowT = SLOW_SEC * SLOW_F * (G.speed || 1);
   }
-  startBeastCam(h);
+  startBeastCam(h, st.f);
 }
 // 떠 있는 서윤의 실제 장풍(heroes/fighter.js)이 손 높이에서 나와 아래로 내려꽂히게: 높이만 바꿈 (판정은 x·z 만 씀)
 const lifts = [];
@@ -312,6 +325,17 @@ function beastFrame(st) {
     t = J?.tgt;
   st.f.setCharge(J ? Math.min(1, J.t / (h.ft.o?.jpFull || 1)) : 0, t?.g && !t.dead ? foePoint(t) : null);
   if (h.hb && st.hbY != null) h.hb.y = st.hbY + st.f.hoverY();
+  // 묘왕파의 고양이 모양만 감추고 그 위치(= 실제 판정)에 맹수 파도를 그림
+  const W = st.rush;
+  if (!W) return;
+  if (!W.root?.parent) st.rush = null;
+  else {
+    W.cat ||= W.root.getObjectByName('cat-spirit');
+    if (W.cat && st.f.rush) {
+      W.cat.visible = false;
+      st.f.rush(W.cat.position, W.cat.rotation.y, W);
+    }
+  }
 }
 function drop(st) {
   end(st, false);

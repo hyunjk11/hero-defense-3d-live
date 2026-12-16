@@ -11,9 +11,9 @@ const IN = 0.16,
 let st = null;
 const ease = k => k * k * (3 - 2 * k);
 
-export function startBeastCam(hero) {
+export function startBeastCam(hero, form) {
   if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-  st = { hero, t: 0 };
+  st = { hero, form, t: 0 };
 }
 // main.js loop: updateCam() 바로 앞에서 부르고, 돌려받은 함수를 바로 뒤에 부름
 export function beastCam(raw) {
@@ -28,7 +28,7 @@ export function beastCam(raw) {
     p = hero.g.position,
     { x, y, z } = cam.target,
     r = cam.r;
-  cam.target.set(x + (p.x - x) * k, y + (p.y + 1.6 - y) * k, z + (p.z - z) * k);
+  cam.target.set(x + (p.x - x) * k, y + (p.y + 1.6 + (st.form?.hoverY?.() || 0) * 0.8 - y) * k, z + (p.z - z) * k);
   cam.r = r + (Math.min(r, Math.max(12, r * NEAR)) - r) * k;
   return () => {
     cam.target.set(x, y, z);
