@@ -19,7 +19,9 @@ const VOL = { hitSlash: .2, hitHeavy: .24, hitPierce: .22, hitMagic: .1, hitCrit
   breakDirt: .7, breakWood: .75, breakRock: .8, coin: .45, coins: .7, build: .8, upgrade: .7, sell: .7, ui: .5, select: .5, error: .5, place: .6, coreHit: .9, glass: .5, meteorCast: .6, meteor: 1,
   stomp: .9, ram: .8, towerHit: .45, towerBreak: .9, repair: .7, block: .4, waveClear: .7, gameOver: .8, victory: .8, levelUp: .5, confirm: .6 };
 const GAP = { hitSlash: .05, hitHeavy: .05, hitPierce: .05, hitMagic: .06, hitCrit: .08, arrow: .05, hit: .04, hitArmor: .05, dig: .07, digSoft: .07, digWood: .07, coin: .06, bones: .06, magic: .06, zap: .08, cannon: .06, sword: .05, towerHit: .08, block: .06, ram: .1 };
-const BGM = { build: 'audio/bgm/town.mp3', wave: 'audio/bgm/battle.mp3', boss: 'audio/bgm/boss.mp3' }, BGMV = { build: .55, wave: .5, boss: .55 };
+const BGM = { build: 'audio/bgm/town.mp3', wave: 'audio/bgm/battle.mp3', boss: 'audio/bgm/boss.mp3' }, BGMV = { build: .55, wave: .5, boss: .55, chief: .55 };
+// 장별 전투곡·장 보스곡 (audio/bgm/chN.mp3 · chN_boss.mp3 — 출처는 audio/bgm/CREDITS.md). 지금 판의 장 것만 받는다. 못 받으면 예전 공용 곡으로.
+const chapterBgm = (ch, chief) => { BGMV.wave = .66; BGMV.chief = .68; BGM.wave = `audio/bgm/ch${ch}.mp3`; if (chief) BGM.chief = `audio/bgm/ch${ch}_boss.mp3`; }, BGM_OLD = { wave: BGM.wave, chief: BGM.boss };
 
 const store = (() => { try { return Object.assign({ bgm: .6, sfx: .8, bgmOn: true, sfxOn: true, bgMute: true }, JSON.parse(localStorage.getItem('hd3d_live_audio') || '{}')); } catch (e) { return { bgm: .6, sfx: .8, bgmOn: true, sfxOn: true, bgMute: true }; } })();
 const raw = {}; // 미리 받아둔 ArrayBuffer (AudioContext는 첫 입력 때 생성)
@@ -39,7 +41,7 @@ export const Snd = {
     const len = c.sampleRate; this.noise = c.createBuffer(1, len, c.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     for (const f in raw) raw[f].then(ab => ab && c.decodeAudioData(ab.slice(0)).then(b => this.buf[f] = b).catch(() => {}));
     for (const f in rawVoice) rawVoice[f].then(ab => ab && c.decodeAudioData(ab.slice(0)).then(b => this.vbuf[f] = b).catch(() => {}));
-    for (const k in BGM) { const a = new Audio(BGM[k]); a.loop = true; a.preload = 'auto'; const src = c.createMediaElementSource(a), g = c.createGain(); g.gain.value = 0; src.connect(g); g.connect(this.bgmG); this.tracks[k] = { a, g, on: false }; }
+    for (const k in BGM) { const a = new Audio(BGM[k]); a.loop = true; a.preload = 'auto'; if (BGM_OLD[k] && BGM_OLD[k] !== BGM[k]) a.addEventListener('error', () => { a.src = BGM_OLD[k]; if (this.want === k) a.play().catch(() => {}); }, { once: true }); const src = c.createMediaElementSource(a), g = c.createGain(); g.gain.value = 0; src.connect(g); g.connect(this.bgmG); this.tracks[k] = { a, g, on: false }; }
     this.setMusic(this.want, true);
   },
   sfxOff() { return !this.cfg.sfxOn || this.bg.muted; }, // 백그라운드 음소거 중에는 효과음 노드를 만들지 않음 (돌아왔을 때 몰아서 울리지 않게)
@@ -56,10 +58,12 @@ export const Snd = {
   },
   save() { try { localStorage.setItem('hd3d_live_audio', JSON.stringify(this.cfg)); } catch (e) {} },
   apply() { if (!this.ctx) return; const t = this.ctx.currentTime; this.sfxG.gain.setTargetAtTime(this.cfg.sfxOn ? this.cfg.sfx : 0, t, .05); this.bgmG.gain.setTargetAtTime(this.cfg.bgmOn ? this.cfg.bgm * .8 : 0, t, .1); },
+  setChapter(ch, chief) { if (ch >= 1 && ch <= 10 && !this.ctx) chapterBgm(ch, chief); }, // 소리를 켜기 전(첫 입력 전)에 main.js 가 한 번 부름
   setMusic(k, force) {
+    if (k === 'chief' && !BGM.chief) k = 'boss';
     if (this.want === k && !force) return; this.want = k; if (!this.ctx) return; const t = this.ctx.currentTime;
     for (const n in this.tracks) { const tr = this.tracks[n], on = n === k;
-      if (on) { if (!tr.on) { if (n !== 'build' || tr.a.ended) tr.a.currentTime = 0; const p = tr.a.play(); if (p) p.catch(() => {}); } tr.g.gain.cancelScheduledValues(t); tr.g.gain.setTargetAtTime(BGMV[n], t, k === 'boss' ? .3 : .9); }
+      if (on) { if (!tr.on) { if ((n !== 'build' && n !== 'wave') || tr.a.ended) tr.a.currentTime = 0; const p = tr.a.play(); if (p) p.catch(() => {}); } tr.g.gain.cancelScheduledValues(t); tr.g.gain.setTargetAtTime(BGMV[n], t, k === 'boss' || k === 'chief' ? .3 : .9); }
       else if (tr.on) { tr.g.gain.cancelScheduledValues(t); tr.g.gain.setTargetAtTime(0, t, .5); const a = tr.a; setTimeout(() => { if (this.want !== n) a.pause(); }, 2600); }
       tr.on = on; }
   },

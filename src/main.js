@@ -100,6 +100,12 @@ function updLighting(dt) {
 }
 initQFeedback(scene,groundY,()=>G,()=>Q.perf);
 bindZoomOption();
+if (STAGE) Snd.setChapter(STAGE.ch, !!STAGE.boss);
+const bossMusic = () => {
+  let k = 'wave';
+  for (const e of G.enemies) if (e.E.boss && !e.dead) { if (STAGE?.boss && e.type === ROSTERS[STAGE.ch]?.boss) return 'chief'; k = 'boss'; }
+  return k;
+};
 const heroRange = createHeroRange(scene);
 if (mobileApp) { document.body.classList.add('mobileApp'); G.startZoom = 28; }
 let refreshTouch=null;
@@ -182,7 +188,7 @@ function step(dt) {
   if (G.practiceSandbox) updatePracticeMeter(G);
   G.distT -= dt; if (G.distDirty && G.distT <= 0) { computeDist(); G.distT = .35; }
   for (const t of G.dirty) { refreshTile(t); if (t.shk > 0) t.shk -= dt; else G.dirty.delete(t); }
-  updFlow(dt); updAdventure(dt); updCastleSkill(dt); updLoot(dt); updPreview(dt); updFx(dt); updateAwakenForms(dt); updateHitFeel(dt); updateGearArtillery(dt); updateQFeedback(dt); updParticles(P, dt); updParticles(PB, dt); updVolcano(dt); updRuins(dt); updateSwampDeco(G.t); updateStormDeco(G.t); updateMachineDeco(G.t); updDebris(dt); updCoins(dt); updLighting(dt); updWaveMood(dt); updRoute(); updBars(dt); updBossBar(dt); Snd.listener = cam.target; if (G.screenMusic) Snd.setMusic(G.screenMusic); else if (G.phase !== 'over') Snd.setMusic(G.phase === 'wave' ? (G.enemies.some(e => e.E.boss && !e.dead) ? 'boss' : 'wave') : 'build');
+  updFlow(dt); updAdventure(dt); updCastleSkill(dt); updLoot(dt); updPreview(dt); updFx(dt); updateAwakenForms(dt); updateHitFeel(dt); updateGearArtillery(dt); updateQFeedback(dt); updParticles(P, dt); updParticles(PB, dt); updVolcano(dt); updRuins(dt); updateSwampDeco(G.t); updateStormDeco(G.t); updateMachineDeco(G.t); updDebris(dt); updCoins(dt); updLighting(dt); updWaveMood(dt); updRoute(); updBars(dt); updBossBar(dt); Snd.listener = cam.target; if (G.screenMusic) Snd.setMusic(G.screenMusic); else if (G.phase !== 'over') Snd.setMusic(G.phase === 'wave' ? bossMusic() : 'build');
   portalDisk.rotation.z -= dt * 2.5; if (rand() < .6) emit(P, portal.position.x + rnd(-.3, .3), rnd(.6, 3.2), portal.position.z + rnd(-1.4, 1.4), 1, 0xc07aff, 1.5, .8, 2, .3);
   crystal.rotation.y += dt * 1.2; crystal.position.y = 3.6 + Math.sin(G.t * 2) * .2; coreRings.forEach((r, k) => r.rotation.z += dt * (k ? -1.5 : 1));
   if (moveMark.visible) { moveMark.scale.multiplyScalar(1 - dt * 3); moveMark.material.opacity = moveMark.scale.x; if (moveMark.scale.x < .2) moveMark.visible = false; }
