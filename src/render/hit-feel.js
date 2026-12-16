@@ -161,8 +161,9 @@ function updFormRing() {
   const btn = document.getElementById('legBtn');
   if (!btn) return;
   const st = G.hero?.awForm,
-    on = !!st?.on;
-  if (on && !ringEl?.isConnected) {
+    on = !!st?.on,
+    wait = !on && st?.cd > 0;
+  if ((on || wait) && !ringEl?.isConnected) {
     ringEl = document.createElement('i');
     ringEl.className = 'awRing';
     leftEl = document.createElement('i');
@@ -170,7 +171,12 @@ function updFormRing() {
     btn.append(ringEl, leftEl);
   }
   btn.classList.toggle('aw-on', on);
+  btn.classList.toggle('aw-wait', wait); // 변신 쿨타임: E 는 나가지만 변신은 아직
   if (!ringEl) return;
+  if (wait) {
+    const s = '변신 ' + Math.ceil(st.cd);
+    if (leftEl.textContent !== s) leftEl.textContent = s;
+  }
   if (on) {
     ringEl.style.setProperty('--aw', Math.max(0, st.left / AWAKEN_FORM_SECONDS).toFixed(3));
     ringEl.style.setProperty('--awc', '#' + (st.f?.color ?? 0xffe07a).toString(16).padStart(6, '0'));

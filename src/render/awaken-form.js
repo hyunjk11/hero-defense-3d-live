@@ -6,6 +6,7 @@ import { scene, renderer } from './scene.js';
 import { P, emit } from './vfx.js';
 import { startBeastCam } from './beast-cam.js';
 import { mobileApp } from '../ui/mobile-mode.js';
+import { AWAKENING_FORM_CD_MUL } from '../heroes/awakening-e.js';
 
 export const AWAKEN_FORM_SECONDS = 22.5; // 2026-12-16: 15초 → 22.5초
 // 전직 분기 → 각성 형태
@@ -57,6 +58,7 @@ export function prepareAwakenForm(hero) {
     fx: null,
     on: false,
     left: 0,
+    cd: 0, // 변신 쿨타임 남은 시간 (E 공격 쿨과 따로)
     queue: null,
     prevCd: 0,
     last: null,
@@ -134,6 +136,7 @@ export function awakenFormCast(hero) {
   if (!awakenFormEnabled()) return;
   const st = prepareAwakenForm(hero);
   if (!st || st.failed) return;
+  if (!st.on && st.cd > 0.2) return; // 0.2초 = E 쿨과 프레임 차이 여유 · 변신 쿨타임이 남음 → E 공격만 나감
   if (st.id === 'beastdragon')
     st.rush = { root: scene.children.findLast(o => o.userData.awakening === 'dragon' && o.name.startsWith('advance-e:')) };
   if (st.on) {
@@ -143,6 +146,7 @@ export function awakenFormCast(hero) {
     }
     return;
   } // 필살 연출은 9초에 한 번까지 (E 쿨이 짧으면 필살만 이어짐) // 변신 중 다시 쓰면 필살 연출만 (쿨 감소가 크면 E 쿨 < 변신 시간이 될 수 있어, 시간을 되돌리면 영영 안 풀림)
+  st.cd = (hero.lcd || 0) * AWAKENING_FORM_CD_MUL; // 방금 걸린 E 쿨(쿨 감소 반영)의 3배
   st.wantAt = G.t; // 아직 불러오는 중이면 준비되는 대로 (3초 안에) 변신
 }
 
@@ -360,9 +364,11 @@ export function updateAwakenForms(dt) {
       drop(st);
       continue;
     } // 판이 끝나 영웅이 사라짐
+    st.cd = Math.max(0, st.cd - dt);
     if (!st.f) continue;
     if (!st.on && st.wantAt >= 0) {
       if (G.t - st.wantAt <= 3 && h.dead <= 0 && fightable()) begin(st);
+      else st.cd = 0; // 변신하지 못했으면 쿨타임도 돌려줌
       st.wantAt = -1;
     }
     if (st.on) {
@@ -455,6 +461,7 @@ export const awakenFormState = hero =>
         id: hero.awForm.id,
         on: hero.awForm.on,
         left: hero.awForm.left,
+        cd: hero.awForm.cd,
         loaded: !!hero.awForm.f,
         failed: hero.awForm.failed,
       }

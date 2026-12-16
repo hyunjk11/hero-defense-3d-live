@@ -1288,6 +1288,7 @@ body.drawn-game-icons .hcard .heroBadge.level svg path{opacity:0}
 /* ===== PC 전투 연출 (src/render/hit-feel.js) ===== */
 #legBtn .awRing{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:conic-gradient(var(--awc,#7ae8ff) calc(var(--aw,0)*1turn),rgba(255,255,255,.08) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));filter:drop-shadow(0 0 4px var(--awc,#7ae8ff));display:none}
 #legBtn.aw-on .awRing,#legBtn.aw-on .awLeft{display:block}
+#legBtn.aw-wait .awLeft{display:block;white-space:nowrap;padding:0 4px;border-color:#8a93a8;color:#c8d0e0;font-size:9px}
 #legBtn.aw-on{box-shadow:0 0 22px var(--gold-glow,#ffb02a),0 0 10px #fff8 inset}
 #legBtn .awLeft{display:none;pointer-events:none;font-style:normal;z-index:2;position:absolute;left:50%;bottom:4px;transform:translateX(-50%);min-width:20px;height:16px;border-radius:8px;background:#101828e6;border:1px solid var(--awc,#7ae8ff);color:#fff;font-size:10px;line-height:14px;text-align:center}
 /* 연속 처치: 오른쪽 강화 패널(줄 수에 따라 아래로 길어짐)·다음 웨이브 패널과 겹치지 않게 패널 왼쪽 위에 */

@@ -5,11 +5,11 @@ import { awakeningESpec } from '../src/heroes/awakening-e.js';
 import { awakeningMods } from '../src/data/awakening.js';
 import { legendShape } from '../src/core/autoskill.js';
 import { absorbEShield,eSkillFor,eDescription } from '../src/data/hero-e.js';
-test('Lv0 uses awakened names, tripled cooldown, same key and no stat increase; opted out restores original E',()=>{
+test('Lv0 uses awakened names, identical base cooldown/key and no stat increase; opted out restores original E',()=>{
  assert.deepEqual(awakeningMods(0),{dmg:1,hp:1});assert.deepEqual(awakeningMods(50),{dmg:1.3,hp:1.2});
  for(const [cls,b,name] of [['warrior','paladin','쌍성 방벽'],['mage','frost','빙결 수렴'],['fighter','dragon','묘왕파'],['gunner','thorn','장미 심판']]){
   const s=eSkillFor(cls,50,b),a=awakeningESpec({awakeningLevel:0},s);
-  assert.equal(eDescription(a),name);assert.equal(a.key,s.key);assert.equal(a.cd,s.cd*3);
+  assert.equal(eDescription(a),name);assert.equal(a.key,s.key);assert.equal(a.cd,s.cd);
   assert.equal(awakeningESpec({awakeningLevel:null},s),s);
   assert.equal(awakeningESpec({awakeningLevel:50,awakeningUseE:false},s),s);
   if(b==='dragon')assert.equal(legendShape(a).w,1.65);
@@ -18,12 +18,12 @@ test('Lv0 uses awakened names, tripled cooldown, same key and no stat increase; 
 for(const mobile of [false,true]) {
  const mode=mobile?'mobile':'desktop';
  const setup=(hero,branch)=>fixture(hero,branch,50,null,null,mobile);
- test(mode+' Rose Judgment boosts only an elite or boss hit; keeps first collision and reach (cooldown x3)',()=>{
+ test(mode+' Rose Judgment boosts only an elite or boss hit; keeps first collision, reach and cooldown',()=>{
   const run=(targetType,awake=true,extra={})=>{
    const f=setup('gunner','thorn');if(awake)f.hero.awakeningLevel=0;
    Object.assign(f.hero,extra);
    const foe=f.target(6,0,targetType),behind=f.target(10,0,{boss:true}),off=f.target(3,3);
-   const skill=f.api.legendActive();assert.equal(skill.reach,24);assert.equal(skill.cast,1);assert.equal(skill.cd,skill.awakening?39:13);
+   const skill=f.api.legendActive();assert.equal(skill.reach,24);assert.equal(skill.cast,1);assert.equal(skill.cd,13);
    assert.ok(f.api.castLegend(new f.THREE.Vector3(20,0,0)));
    assert.equal(f.api.castLegend(new f.THREE.Vector3(20,0,0)),false);
    const root=f.scene.children.find(o=>o.name==='advance-e:gunner_thorn');

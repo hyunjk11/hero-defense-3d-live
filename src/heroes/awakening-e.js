@@ -2,7 +2,7 @@ import { grantEShield } from '../data/hero-e.js';
 import { awakeningSkillName, validAwakeningLevel } from '../data/awakening.js';
 export const AWAKENING_SHARE_RADIUS = 7,
   AWAKENING_CAT_LIMIT = 8,
-  AWAKENING_CD_MUL = 3; // 각성 E = 변신 → 재사용 시간 3배 (2026-12-16)
+  AWAKENING_FORM_CD_MUL = 3; // 변신 쿨타임 = 각성 E 쿨타임의 3배. E 공격 쿨은 그대로 (render/awaken-form.js)
 // 분기별 각성 E: 원래 E 를 한 단계 강하게 (모양은 같은 E 그대로)
 const AWAKENED_E = {
   dragon: () => ({ width: 1.65 }),
@@ -18,7 +18,7 @@ export function awakeningESpec(hero, skill) {
   if (!skill || !validAwakeningLevel(hero?.awakeningLevel) || hero.awakeningUseE === false) return skill;
   const n = awakeningSkillName(skill.h, skill.b);
   if (!n) return skill;
-  return { ...skill, n, awakening: true, cd: skill.cd * AWAKENING_CD_MUL, ...(AWAKENED_E[skill.b]?.(skill) || {}) };
+  return { ...skill, n, awakening: true, ...(AWAKENED_E[skill.b]?.(skill) || {}) };
 }
 export function nearestAwakeningAlly(caster, team, radius = AWAKENING_SHARE_RADIUS) {
   let chosen = null,
