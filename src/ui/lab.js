@@ -9,6 +9,7 @@ import * as Acc from '../account/account.js';
 import * as P from '../account/progress.js';
 import { hardOpen } from '../data/hard.js';
 import { castleIcon } from './castle-icon.js';
+import { castleSkillBonus } from '../data/castle-defense.js';
 import * as SX from '../account/steel.js';
 import * as AD from '../data/advance.js';
 import * as Sh from '../account/shop.js';
@@ -86,7 +87,11 @@ function renderEndgame(s, isCastle = false) {
         effect('타워·영웅 받는 피해', n => n ? '−' + number.format(n) + '%' : '0%'),
         effect('영웅 공격 피해', n => '+' + number.format(n / 2) + '%'),
         effect('타워 수리비', n => n >= 5 ? '−10%' : '0%'),
-        effect('웨이브 종료 수리 · 1기', n => n >= CASTLE_RESEARCH_MAX ? '+15%' : '0%')
+        effect('웨이브 종료 수리 · 1기', n => n >= CASTLE_RESEARCH_MAX ? '+15%' : '0%'),
+        effect('성 스킬 충전 속도', n => '+' + number.format(Math.round(castleSkillBonus(n).charge * 100 - 100)) + '%'),
+        effect('성벽 포격 피해', n => '+' + number.format(Math.round(castleSkillBonus(n).shell * 100 - 100)) + '%'),
+        effect('수호의 종 멈춤', n => '+' + number.format(castleSkillBonus(n).stun) + '초'),
+        effect('긴급 수리 회복', n => '+' + number.format(castleSkillBonus(n).repair * 100) + '%p')
       ].join('<br>'));
     } else setH(row.querySelector('.lrD'), q.next == null || max || locked ? `<b>${value(rank)}</b>` : `${value(rank)} → <b>${value(q.next)}</b>`);
     row.classList.toggle('max', max);

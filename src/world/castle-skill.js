@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { $ } from '../core/util.js';
 import { STAGE } from '../core/grid.js';
+import { castleRank, castleSkillBonus } from '../data/castle-defense.js';
 import { hurt } from '../monsters/enemy.js';
 import { applyTowerSlow } from '../combat/tower-slow.js';
 import { core } from './terrain.js';
@@ -25,10 +26,22 @@ export const CASTLE = {
 };
 const ICON = { shell: '☄', bell: '🔔', repair: '🔧' };
 export const CASTLE_SKILLS = [
-  ['shell', '성벽 포격', '적이 몰린 곳에 포탄을 퍼부어요'],
-  ['bell', '수호의 종', `모든 적을 ${CASTLE.bell.stun}초 멈추고 느리게 해요`],
-  ['repair', '긴급 수리', `모든 타워 체력 +${CASTLE.repair.tower * 100}% · 코어 +${CASTLE.repair.core}`],
+  ['shell', '성벽 포격'],
+  ['bell', '수호의 종'],
+  ['repair', '긴급 수리'],
 ];
+const round = x => Math.round(x * 100) / 100;
+// 성 강화(하드 연구) 단계만큼 성 스킬이 세지고 빨리 찬다
+const bonus = () => castleSkillBonus(castleRank(G));
+function describe(id) {
+  const b = bonus();
+  if (id === 'shell')
+    return b.shell > 1
+      ? `적이 몰린 곳에 포격 · 피해 +${round(b.shell * 100 - 100)}%`
+      : '적이 몰린 곳에 포탄을 퍼부어요';
+  if (id === 'bell') return `모든 적을 ${round(CASTLE.bell.stun + b.stun)}초 멈추고 느리게 해요`;
+  return `모든 타워 체력 +${round((CASTLE.repair.tower + b.repair) * 100)}% · 코어 +${CASTLE.repair.core}`;
+}
 const S = { e: 0, wave: 0, kills: 0, shells: [], open: false, seen: -1 };
 const usable = () =>
   !!STAGE &&
@@ -50,8 +63,7 @@ function crowd() {
     score = 0;
   for (const a of list) {
     let n = 0;
-    for (const b of list)
-      if (a.g.position.distanceToSquared(b.g.position) < 12) n += b.E.boss ? 5 : 1;
+    for (const b of list) if (a.g.position.distanceToSquared(b.g.position) < 12) n += b.E.boss ? 5 : 1;
     if (n > score) {
       score = n;
       best = a;
@@ -102,7 +114,8 @@ function updShells(dt) {
     disposeObj(o.ball);
     S.shells.splice(i, 1);
     const p = new THREE.Vector3(x, 0, z),
-      C = CASTLE.shell;
+      C = CASTLE.shell,
+      dmg = C.dmg * bonus().shell * G.hpMul;
     ringFx(p, C.r, 0xffb04a, 0.35);
     emit(PB, x, 0.8, z, 18, 0xff7a3a, 7, 0.6, -3, 2);
     debris(x, 0.4, z, 6, [0x8a7a6a, 0x5a4a44], 6);
@@ -112,15 +125,16 @@ function updShells(dt) {
     G.mWho = null; // 피해 기록은 영웅이 아니라 공용 칸
     for (const e of [...G.enemies])
       if (alive(e) && Math.hypot(e.g.position.x - x, e.g.position.z - z) < C.r)
-        hurt(e, C.dmg * G.hpMul * (e.E.boss ? C.boss : 1), '#ffc07a', true);
+        hurt(e, dmg * (e.E.boss ? C.boss : 1), '#ffc07a', true);
     G.mWho = who;
   }
 }
 function bell() {
   const list = G.enemies.filter(alive);
   if (!list.length) return false;
+  const more = bonus().stun;
   for (const e of list) {
-    e.stunT = Math.max(e.stunT || 0, e.E.boss ? CASTLE.bell.boss : CASTLE.bell.stun);
+    e.stunT = Math.max(e.stunT || 0, e.E.boss ? CASTLE.bell.boss + more / 2 : CASTLE.bell.stun + more);
     applyTowerSlow(e, CASTLE.bell.slow, CASTLE.bell.slowT);
     emit(P, e.g.position.x, 1.4, e.g.position.z, 6, 0xffe9a0, 3, 0.6);
   }
@@ -137,8 +151,9 @@ function bell() {
 function repair() {
   const hurtTowers = G.towers.filter(t => !t.dead && (t.hp < t.max || t.rootT > 0 || t.meltT > 0 || t.frostT > 0));
   if (!hurtTowers.length && G.coreHp >= G.coreMax) return false;
+  const share = CASTLE.repair.tower + bonus().repair;
   for (const tw of hurtTowers) {
-    tw.hp = Math.min(tw.max, tw.hp + tw.max * CASTLE.repair.tower);
+    tw.hp = Math.min(tw.max, tw.hp + tw.max * share);
     tw.hb.set(tw.hp / tw.max);
     tw.rootT = tw.meltT = tw.frostT = tw.poisonT = 0;
     const p = tw.anchor.position;
@@ -169,6 +184,9 @@ export function castCastle(id) {
 let box = null;
 function toggle(on) {
   S.open = on;
+  if (on)
+    for (const b of box?.querySelectorAll('[data-c]') || [])
+      b.querySelector('span').textContent = describe(b.dataset.c);
   box?.classList.toggle('open', on);
   box?.querySelector('#castleBtn').setAttribute('aria-expanded', String(on));
 }
@@ -177,7 +195,7 @@ function mount() {
   if (box || !hud) return;
   box = document.createElement('div');
   box.id = 'castleBox';
-  box.innerHTML = `<button type="button" id="castleBtn" aria-label="성 스킬" aria-expanded="false" title="성 스킬 (G)"><i></i><span>🏰</span><small>G</small></button><div id="castleMenu" role="group" aria-label="성 스킬 고르기">${CASTLE_SKILLS.map(([id, n, d], i) => `<button type="button" data-c="${id}"><b>${ICON[id]} ${n}</b><span>${d}</span><small>${i + 1}</small></button>`).join('')}</div>`;
+  box.innerHTML = `<button type="button" id="castleBtn" aria-label="성 스킬" aria-expanded="false" title="성 스킬 (G)"><i></i><span>🏰</span><small>G</small></button><div id="castleMenu" role="group" aria-label="성 스킬 고르기">${CASTLE_SKILLS.map(([id, n], i) => `<button type="button" data-c="${id}"><b>${ICON[id]} ${n}</b><span></span><small>${i + 1}</small></button>`).join('')}</div>`;
   box.addEventListener('pointerdown', e => e.stopPropagation());
   box.addEventListener('click', e => {
     e.stopPropagation();
@@ -238,7 +256,8 @@ export function updCastleSkill(dt) {
   if (G.wave < S.wave) ((S.e = 0), (S.kills = 0)); // 새 판
   S.wave = G.wave;
   const k = killCount();
-  if (G.phase === 'wave') S.e = Math.min(100, S.e + dt * CASTLE.perSec + Math.max(0, k - S.kills) * CASTLE.perKill);
+  if (G.phase === 'wave')
+    S.e = Math.min(100, S.e + (dt * CASTLE.perSec + Math.max(0, k - S.kills) * CASTLE.perKill) * bonus().charge);
   S.kills = k;
   updShells(dt);
   if (G.autoSkill && S.e >= 100 && G.phase === 'wave' && (autoT -= dt) <= 0) {

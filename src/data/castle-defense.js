@@ -5,6 +5,15 @@ export function castleRank(G) {
     ? Math.max(0, Math.min(10, G.castleResearch))
     : 0;
 }
+// 성 강화 단계 → 성 스킬 보너스 (2026-12-16). 0단계·일반 난이도면 모두 기본값 그대로
+export function castleSkillBonus(rank) {
+  return {
+    charge: 1 + 0.03 * rank, // 힘 차는 속도
+    shell: 1 + 0.05 * rank, // 성벽 포격 피해
+    stun: 0.05 * rank, // 수호의 종 멈춤 시간(초), 보스는 절반
+    repair: 0.025 * rank, // 긴급 수리 타워 체력 비율
+  };
+}
 export function inCastleRing(c, r, core) {
   if (!core) return false;
   const distance = Math.max(Math.abs(c - core[0]), Math.abs(r - core[1]));
