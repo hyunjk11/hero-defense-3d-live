@@ -1067,7 +1067,8 @@ export function updAdventure(dt) {
     if (A) end();
     return;
   }
-  if (!A || A.heroRef !== hero || G.wave < A.wave) {
+  // 새 판 = 처음 영웅이 파티에 없을 때. 하드에서 조종 영웅만 바꾼 것은 같은 판 (카드·강화·물체 유지)
+  if (!A || !G.heroes.includes(A.heroRef) || G.wave < A.wave) {
     end();
     R = mulberry32((Math.random() * 2 ** 32) >>> 0);
     A = fresh();

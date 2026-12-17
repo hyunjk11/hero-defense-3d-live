@@ -50,6 +50,7 @@ export function makePowers() {
     hp = null,
     coreHp = G.coreHp,
     skillCd = 0,
+    who = hero,
     echo = null,
     spirit = null,
     spiritT = 0,
@@ -203,6 +204,7 @@ export function makePowers() {
     on,
     add(id) {
       on.add(id);
+      who = hero;
       hp = hero.hp;
       coreHp = G.coreHp;
       skillCd = hero.skillCd || 0;
@@ -212,6 +214,12 @@ export function makePowers() {
     rate: () => 1 + heat,
     tick(dt) {
       if (!on.size) return;
+      // 조종 영웅이 바뀌면 체력·쿨타임 기준을 새 영웅으로 (두 영웅의 차이를 피해·스킬 사용으로 착각하지 않게)
+      if (who !== hero) {
+        who = hero;
+        hp = null;
+        skillCd = hero.skillCd || 0;
+      }
       const up = !(hero.dead > 0),
         p = up ? hero.g.position : null,
         fallen = G.enemies.filter(e => e.dead && e.hp <= 0 && !dead.has(e));
