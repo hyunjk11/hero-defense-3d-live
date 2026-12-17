@@ -18,6 +18,7 @@ export const BEAST = {
   },
   beastdragon: {
     name: '수인 각성 · 천기',
+    model: 'seoyun_hoodoff', // 후드를 뒤로 젖힌 몸 (뼈대·동작은 seoyun_meshy 와 같음)
     color: 0x2a9cff,
     ghost: 0x0a50e0,
     colors: [0x0416a0, 0x0660f4, 0x8fdcff],
@@ -478,7 +479,7 @@ export async function buildBeast(id, fx, { lite = false } = {}) {
   const D = BEAST[id],
     R = D.ranged,
     H = 2.05;
-  const actor = await makeActor('seoyun_meshy', H, null, { deblush: true });
+  const actor = await makeActor(D.model || 'seoyun_meshy', H, null, { deblush: true });
   const root = new THREE.Group(),
     body = actor.holder; // 몸은 영웅 자리(root)에서 떨어져 순간이동·부양
   root.add(body);
