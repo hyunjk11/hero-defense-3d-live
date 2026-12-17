@@ -5,6 +5,43 @@ import { G } from '../core/state.js';
 import { CLASSES, heroLabel } from '../data/heroes.js';
 import { floorLabel } from '../data/spire.js';
 import { BLESS_BY, dungeonReward, ULT_MAX, jointReady } from '../data/dungeon.js';
+import { mobileApp } from './mobile-mode.js';
+const CAM_ICON =
+  '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 7h11a2 2 0 0 1 2 2v1.6L21 8v8l-5-2.6V15a2 2 0 0 1-2 2H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/></svg>';
+// 폰 앱: 전장이 보이게 던전 HUD 를 위 한 줄 · 아래 한 줄로 모은다 (배치는 mobile-battle.css 의 '던전 HUD')
+function arrangeMobile() {
+  const hud = $('hud');
+  let dock = $('dgDock');
+  if (!dock) {
+    dock = document.createElement('div');
+    dock.id = 'dgDock';
+    hud.appendChild(dock);
+  }
+  dock.append($('dgBar'), $('dgJoint'), $('dgAuto'));
+  // 카메라 버튼 7개는 버튼 하나로 여닫는다
+  let camera = $('dgCamBtn');
+  if (!camera) {
+    camera = document.createElement('button');
+    camera.id = 'dgCamBtn';
+    camera.type = 'button';
+    camera.innerHTML = CAM_ICON;
+    camera.setAttribute('aria-label', '카메라 버튼 여닫기');
+    camera.setAttribute('aria-controls', 'camTop');
+    camera.setAttribute('aria-expanded', 'false');
+    camera.onclick = e => {
+      e.stopPropagation();
+      camera.setAttribute('aria-expanded', String(document.body.classList.toggle('dgCamOpen')));
+    };
+    hud.appendChild(camera);
+  }
+  // 귀환은 ☰ 안으로. 강화·웨이브 탭은 던전에 없으니 설정 탭만 쓴다
+  const shelf = $('mobileBattleTools');
+  if (shelf) {
+    shelf.querySelectorAll('.dgGiveUp').forEach(b => b.remove());
+    shelf.append($('dgGiveUp'));
+    shelf.querySelector('[data-tab="set"]')?.click();
+  }
+}
 // 원정 상태 D = G.dg (dungeon/run.js 가 만듦 — 이 모듈이 먼저 평가되므로 함수 안에서 읽음)
 export function refreshTop() {
   const D = G.dg;
@@ -20,7 +57,7 @@ export function refreshAuto() {
   for (const id of ['dgAuto', 'dgBlessAuto']) {
     const b = $(id);
     if (!b) continue;
-    b.textContent = `자동 진행 ${D.auto ? 'ON' : 'OFF'}`;
+    b.innerHTML = `자동<span class="dgLong"> 진행</span> ${D.auto ? 'ON' : 'OFF'}`;
     b.classList.toggle('on', D.auto);
     b.setAttribute('aria-pressed', String(D.auto));
     b.disabled = D.over;
@@ -84,7 +121,8 @@ export function buildHud({ pick, joint, toggleAuto, giveUp }) {
   }
   jb.className = 'dgJoint';
   jb.title = '합동 공격 (Space)';
-  jb.innerHTML = '<span class="dgJf"></span><span class="dgJt">⚡ 합동 공격</span><small id="dgJp"></small>';
+  jb.innerHTML =
+    '<span class="dgJf"></span><span class="dgJt">⚡ 합동<span class="dgLong"> 공격</span></span><small id="dgJp"></small>';
   jb.onpointerdown = e => e.stopPropagation();
   jb.onclick = e => {
     e.stopPropagation();
@@ -109,6 +147,7 @@ export function buildHud({ pick, joint, toggleAuto, giveUp }) {
     f.id = 'dgFlash';
     $('stageClear').parentNode.appendChild(f);
   }
+  if (mobileApp) arrangeMobile();
   refreshBar();
   refreshTop();
   refreshAuto();
@@ -134,7 +173,7 @@ export function refreshBar() {
     jb.disabled = !rd;
     jb.style.setProperty('--p', Math.round(m) + '%');
     const jp = $('dgJp');
-    if (jp) jp.textContent = rd ? 'Space' : Math.floor(m) + '%';
+    if (jp) jp.textContent = rd ? (mobileApp ? '발동!' : 'Space') : Math.floor(m) + '%';
   }
   document.querySelectorAll('#dgBar .dgP').forEach(b => {
     const h = G.heroes[+b.dataset.i];

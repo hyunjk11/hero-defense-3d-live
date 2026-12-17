@@ -21,12 +21,6 @@
 .mobileBattle #hud #hardPartyBar button{height:44px;min-height:44px}
 .mobileBattle #hud #tinfo{top:auto;bottom:calc(var(--mb) + 65px);right:var(--mr);left:auto;width:min(190px,50vw);max-height:calc(100dvh - 150px);overflow:auto}
 .mobileBattle #hud #statOv{top:calc(var(--mt) + 50px);bottom:auto;right:var(--mr);left:auto;max-width:calc(100vw - var(--ml) - var(--mr));max-height:calc(100dvh - 68px);overflow:auto}
-.mobileBattle.dungeonRun #hud #dgBar{left:var(--ml);bottom:calc(var(--mb) + var(--stick) + 8px);max-width:calc(100vw - 16px);gap:3px}
-.mobileBattle.dungeonRun #dgBar .dgP{width:48px;height:44px;padding:1px;overflow:hidden;box-sizing:border-box}.mobileBattle.dungeonRun .dgP .dgIc{font-size:16px}.mobileBattle.dungeonRun .dgP .dgNm{font-size:10px}
-.mobileBattle.dungeonRun .dgP .dgHp,.mobileBattle.dungeonRun .dgP .dgUlt{width:34px}
-.mobileBattle.dungeonRun #hud #dgJoint{left:calc(var(--ml) + var(--stick) + 8px);bottom:var(--mb);min-width:44px;width:auto;max-width:110px;padding:4px;min-height:44px;font-size:11px}
-.mobileBattle.dungeonRun #hud #dgAuto{left:calc(var(--ml) + var(--stick) + 8px);bottom:calc(var(--mb) + 48px);min-height:40px;font-size:11px}
-.mobileBattle.dungeonRun #hud #heroEffects{bottom:calc(var(--mb) + 64px);max-width:35vw;left:auto;right:var(--mr);transform:none}
 .mobileBattle.dungeonRun #mobileBattleTools [data-tool="barricade"],.mobileBattle.dungeonRun #mobileBattleTools #retreat{display:none!important}
 @media(max-width:540px){.mobileBattle #bottom #heroBox{flex:0 0 100%;max-width:105px}.mobileBattle #hud #bottom{max-width:55vw}.mobileBattle #hud #hardPartyBar{top:calc(var(--mt) + 69px)}}
 @media(max-height:440px){.mobileBattle #hud #top .pill{padding:3px 5px}.mobileBattle #bossHud{top:48px;max-width:40vw}.mobileBattle #hud #bottom{gap:2px}.mobileBattle #bottom .heroEffect{max-height:20px}}
@@ -47,7 +41,6 @@
 }
 .mobileBattle #hud #top{max-width:calc(100% - var(--ml) - var(--mr) - var(--status-space))}
 .mobileBattle #hud #top .pill{gap:4px;line-height:1.15}
-/* 던전 상단 바: 좁은 폰(갤럭시 S25 엣지 등)에서 영혼석·귀환이 카메라 버튼 밑으로 밀려나지 않게 두 줄로 접는다 */.mobileBattle.dungeonRun #hud #top .dgTop{flex-wrap:wrap;max-width:100%;box-sizing:border-box;height:auto;row-gap:3px;padding-top:4px;padding-bottom:4px}.mobileBattle.dungeonRun #hud #top .dgTop .lbl{display:none}.mobileBattle.dungeonRun #hud #top .dgTop #dgFloor{flex:1 1 100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mobileBattle.dungeonRun #hud #top .dgTop .dgGiveUp{margin-left:auto}
 .mobileBattle #hud #top .pill b{font-size:14px}
 .mobileBattle #hud #top .pill .lbl{font-size:11px}
 .mobileBattle #hud #camTop{
@@ -196,7 +189,6 @@ body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
 .mobileBattle #hud #bottom #skillName{white-space:normal;word-break:keep-all;font-size:11px}
 .mobileBattle #hud #bottom #heroBox{right:148px;bottom:0;width:118px;min-width:0;max-width:none;box-sizing:border-box}
 .mobileBattle #hud #cam{right:calc(var(--mr) + 12px);gap:8px}
-.mobileBattle.dungeonRun #hud #heroEffects{bottom:calc(var(--mb) + 150px)}
 @media(max-width:540px){.mobileBattle #hud{--quick-bottom:calc(var(--mb) + 146px)}.mobileBattle #hud #bottom{max-width:none}.mobileBattle #bottom #heroBox{flex:none}}
 /* 음소거 표시는 아이콘에만 (글자 줄까지 흐려져 눌리지 않는 버튼처럼 보였다) */
 .mobileBattle #hud #mobileBattleTools>#sndBtn.muted{opacity:1;text-decoration:none}
@@ -243,3 +235,51 @@ body.mobileBattle{--stick:clamp(120px,32vmin,160px)}
 .mobileBattle #castleBtn small,.mobileBattle #castleMenu small{display:none}
 .mobileBattle #castleMenu{position:absolute;left:58px;bottom:-40px}
 .mobileBattle #castleMenu button{width:214px;min-height:44px;padding:5px 10px;touch-action:manipulation}
+
+/* 2026-12-18: 던전 HUD — 위 한 줄(층·축복·영혼석 | 배속·카메라·메뉴)과 아래 한 줄(조이스틱 | 영웅·합동·자동 | 스킬)만 쓰고 가운데 전장은 비운다 */
+.mobileBattle.dungeonRun .dgLong{display:none}
+.mobileBattle.dungeonRun #hud #top{max-width:calc(100% - var(--ml) - var(--mr) - 152px)}
+.mobileBattle.dungeonRun #hud #top .dgTop{flex-wrap:wrap;gap:2px 8px;box-sizing:border-box;max-width:100%;min-height:30px;padding:4px 10px;background:#120e22cc}
+.mobileBattle.dungeonRun #hud #top .dgTop .lbl{display:none}
+.mobileBattle.dungeonRun #hud #top .dgTop b{font-size:13px;white-space:nowrap}
+.mobileBattle.dungeonRun #hud #top .dgBl{font-size:12px}
+.mobileBattle.dungeonRun #hud #top .dgBl:empty{display:none}
+.mobileBattle.dungeonRun #hud #top .dgBl sub{font-size:10px}
+.mobileBattle.dungeonRun #hud #cam,.mobileBattle.dungeonRun #hud:has(#heroEffects:not([hidden])) #cam{top:var(--mt);bottom:auto;right:calc(var(--mr) + 96px)}
+.mobileBattle #dgCamBtn{position:absolute;right:calc(var(--mr) + 48px);top:var(--mt);width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid #c9a24a;border-radius:12px;background:#17142ae8;color:#fff2c6;z-index:9;pointer-events:auto;touch-action:manipulation}
+.mobileBattle #dgCamBtn[aria-expanded="true"]{background:linear-gradient(#6b5320,#3d2f12);border-color:#ffd97a}
+body.mobileBattle:not(.dungeonRun) :is(#dgCamBtn,#dgDock){display:none}
+.mobileBattle.dungeonRun #hud #camTop{top:calc(var(--mt) + 49px);right:var(--mr)}
+.mobileBattle.dungeonRun:not(.dgCamOpen) #hud #camTop{display:none}
+.mobileBattle.dungeonRun #hud #bottom{width:146px}
+.mobileBattle.dungeonRun #hud #bottom #autoSkillBtn{right:11px;bottom:80px}
+.mobileBattle #dgDock{position:absolute;left:calc(var(--ml) + var(--stick) + 10px);right:calc(var(--mr) + 148px);bottom:var(--mb);display:flex;align-items:flex-end;gap:5px;pointer-events:none;z-index:7}
+.mobileBattle.dungeonRun #hud #dgDock>*{position:relative;left:auto;right:auto;top:auto;bottom:auto;margin:0;pointer-events:auto}
+.mobileBattle.dungeonRun #hud #dgBar{display:flex;flex:0 1 auto;min-width:0;gap:4px}
+.mobileBattle.dungeonRun #dgBar .dgP{flex:0 1 52px;width:52px;min-width:40px;height:48px;padding:1px;overflow:hidden;box-sizing:border-box;border-radius:10px}
+.mobileBattle.dungeonRun #dgBar .dgP.ctl{transform:none}
+.mobileBattle.dungeonRun .dgP .dgIc{font-size:15px}
+.mobileBattle.dungeonRun .dgP .dgNm{font-size:10px}
+.mobileBattle.dungeonRun .dgP .dgKey{display:none}
+.mobileBattle.dungeonRun .dgP :is(.dgHp,.dgUlt){width:80%}
+.mobileBattle.dungeonRun #hud #dgDock>:is(#dgJoint,#dgAuto){flex:0 0 58px;width:58px;min-width:0;height:48px;min-height:48px;box-sizing:border-box;padding:2px;border-radius:10px;font-size:12px;line-height:1.25;white-space:normal;word-break:keep-all}
+.mobileBattle.dungeonRun #hud #dgJoint{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.mobileBattle.dungeonRun #hud #dgJoint small{font-size:12px}
+/* 영웅 효과: 정보 줄 바로 아래에 작은 아이콘 한 줄. 보스가 나오면 체력바가 그 자리를 쓰고 한 칸 내려간다 */
+.mobileBattle.dungeonRun #hud #heroEffects:not([hidden]){left:var(--ml);right:auto;top:calc(var(--mt) + var(--top-h,30px) + 5px);bottom:auto;transform:none;display:flex;flex-wrap:wrap;justify-content:flex-start;width:auto;max-width:min(240px,34vw);max-height:62px;gap:3px;padding:0;border:0;background:none;box-shadow:none}
+.mobileBattle.dungeonRun #hud #heroEffects .heroEffect{flex:0 0 28px;width:28px;height:28px;min-width:28px;min-height:28px;font-size:14px}
+body.mobileApp.mobileBattle.dungeonRun:not(.practiceSandbox) #bossHud{left:max(8px,env(safe-area-inset-left));top:calc(max(6px,env(safe-area-inset-top)) + var(--top-h,30px) + 5px)}
+.mobileBattle.dungeonRun:has(#bossHud:not(.hidden)) #hud #heroEffects:not([hidden]){top:calc(var(--mt) + var(--top-h,30px) + 58px);max-height:28px}
+/* 큰 알림과 피해 숫자는 전장을 가리지 않는 크기로 */
+.mobileBattle.dungeonRun #banner{top:76px;font-size:18px;max-width:min(46vw,420px);padding:3px 14px;border-radius:999px;background:#0d0a18b8;text-shadow:0 1px 0 #000}
+.mobileBattle.dungeonRun #banner.long{font-size:14px}
+.mobileBattle.dungeonRun .dmg{font-size:12px}
+.mobileBattle.dungeonRun .dmg.sum{font-size:13px}
+.mobileBattle.dungeonRun .dmg[style*="font-size"]{font-size:16px!important}
+/* ☰ 안: 던전에는 설정만 있다 */
+.mobileBattle.dungeonRun #hud #mobileBattleTools .mbtHead [data-tab]:not([data-tab="set"]){display:none}
+.mobileBattle.dungeonRun #hud #mobileBattleTools[data-tab="set"]>#dgGiveUp.dgGiveUp{display:flex!important;order:9;margin:0;min-height:48px;border-color:#c86a7a;color:#ffc8d0;font-size:15px}
+@media(max-width:600px){
+  .mobileBattle #dgDock{left:var(--ml);right:var(--mr);bottom:calc(var(--mb) + var(--stick) + 10px)}
+  .mobileBattle.dungeonRun #banner{top:128px;max-width:80vw}
+}
