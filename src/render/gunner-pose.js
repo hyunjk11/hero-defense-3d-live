@@ -60,6 +60,7 @@ export function gunPose(ch,rifle=null){
       const {gun,R}=rifle,pitch=-.18+(Math.min(.12,(ch.recoil||0)*.07)+.18)*e;
       const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-pitch,Math.PI/2,0,'XYZ'));
       const q0=q.clone();
+      if(R.carry)q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-R.carry*(1-e)));
       if(R.swing){const s=Math.min(1,ch.recoil||0),k=Math.sin(s*Math.PI*2)*s*R.swing;q.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(k*.35,k,-k*.5,'YXZ')));}
       const A=R.anchor||[-.08,1.38,.12],anchor=new THREE.Vector3(A[0],A[1]+.14*e,A[2]-(ch.recoil||0)*.035);
       gun.quaternion.copy(q);gun.position.copy(anchor).sub(new THREE.Vector3(...R.grip).multiplyScalar(R.s).applyQuaternion(q));

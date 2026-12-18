@@ -35,7 +35,7 @@ export async function buildRose(variant, fx) {
   hero.root.traverse(m => {
     if (m.isMesh && m.material?.map && !m.userData.ol) m.material.map = deblush(m.material.map);
   });
-  applyProp(hero, { Head: 1.32 }); // 서윤과 같은 3등신 비율로 머리 키움
+  applyProp(hero, { Head: 1.6 }); // 서윤과 같은 3등신 비율로 머리 키움
   {
     const { clips } = hero;
     // 골반 이동(루트 모션) 중 앞뒤·좌우는 제자리로
@@ -142,7 +142,9 @@ export async function buildRose(variant, fx) {
         [0, 0, 0],
         [0, 0, 0],
         0.75,
-        g => {
+        g0 => {
+          const g = grp(g0);
+          g.scale.setScalar(0.7);
           part(g, GEO.rbox(0.11, 0.2, 0.14, 0.03), mDark, { p: [0, -0.06, 0.02], ol: 0.008 });
           part(g, GEO.rbox(0.15, 0.16, 0.46, 0.04), mArmor, { p: [0, 0.04, 0.2], ol: 0.008 });
           part(g, GEO.rbox(0.1, 0.07, 0.36, 0.02), mDark, { p: [0, 0.14, 0.18], ol: 0.006 });
@@ -173,7 +175,7 @@ export async function buildRose(variant, fx) {
       W.pivot = arm;
       part(arm, GEO.rbox(0.09, 0.09, 0.3, 0.03), mArmor, { p: [-0.08, 0.06, 0.02], r: [0, 0, 0.6], ol: 0.008 });
       const gun0 = grp(arm, [-0.24, 0.24, 0.05]);
-      gun0.scale.setScalar(1.3);
+      gun0.scale.setScalar(0.95);
       const gun = grp(gun0);
       W.gun = gun;
       // 뒤쪽 동력부
@@ -286,6 +288,7 @@ export async function buildRose(variant, fx) {
   for (let i = 0; i < 4; i++) {
     const d = new THREE.Group();
     root.add(d);
+    d.scale.setScalar(0.6);
     part(d, GEO.box(0.11, 0.62, 0.07), mArmor, { ol: 0.01 });
     part(d, GEO.box(0.4, 0.11, 0.07), mArmor, { p: [0, 0.1, 0], ol: 0.01 });
     const r = part(d, GEO.tor(0.3, 0.012, 6, 32), mMain, { p: [0, 0.1, 0], ol: 0 });
@@ -678,12 +681,12 @@ export async function buildRose(variant, fx) {
       w.g.rotation.z = w.s * -spread;
       w.g.scale.setScalar(0.0001);
     }
-    const R = duel ? 0.95 : 0.85;
+    const R = duel ? 1.4 : 1.3;
     drones.forEach((d, i) => {
       const fast = state ? 2.6 : 0.9,
         a = d.a + time * fast,
-        y = 1.85 + Math.sin(time * 2 + i) * 0.1 + hover;
-      let pos = p.clone().add(new THREE.Vector3(Math.cos(a) * R, y, Math.sin(a) * R * 0.7 - 0.25));
+        y = 2.45 + Math.sin(time * 2 + i) * 0.1 + hover;
+      let pos = p.clone().add(new THREE.Vector3(Math.cos(a) * R, y, Math.sin(a) * R * 0.7 - 0.45));
       if (transform) {
         const k = easeOut(seg(transform.t, 1.6 + i * 0.12, 2.3 + i * 0.12));
         pos.lerp(p.clone().add(new THREE.Vector3(Math.cos(a) * 6, 4, Math.sin(a) * 6)), 1 - k);
