@@ -31,7 +31,7 @@ export async function buildRose(variant, fx) {
   const P = PAL[variant],
     duel = variant === 'duel';
   // Meshy로 새로 만든 미래 여전사 세라핌 (헤드셋 · 아머 슈트 · 제트팩은 모델에 포함)
-  const hero = await loadHero('rose_white', 2.2);
+  const hero = await loadHero(duel ? 'rose_white' : 'rose_reaper', 2.2); // 집행자 = 권총 든 갑옷 몸 · 사신 수녀 = 빈손 갑옷 몸(큰 낫은 아래에서 만든다)
   hero.root.traverse(m => {
     if (m.isMesh && m.material?.map && !m.userData.ol) {
       m.material.map = deblush(m.material.map);
@@ -283,6 +283,30 @@ export async function buildRose(variant, fx) {
         glows.push(ln);
         W.coils.push(c);
       }
+      // 사신 수녀 각성(2026-12-18): 어깨 대포는 그리지 않고 같은 자리에 큰 낫을 단다.
+      // 접히고 펴지는 움직임·총구 위치·반동 계산은 대포 것을 그대로 쓴다 (평소엔 등 뒤에 세워 메고, 공격 때 앞으로 내려와 휘두른다)
+      g.traverse(o => {
+        if (o.isMesh) o.scale.setScalar(0.0001);
+      });
+      const sc = grp(gun, [0, 0, 0]);
+      W.scythe = sc;
+      part(sc, GEO.cyl(0.035, 0.045, 3.1, 10), mDark, { p: [0, 0, 0.25], r: [Math.PI / 2, 0, 0], ol: 0.008 });
+      part(sc, GEO.oct(0.09), mMain, { p: [0, 0, -1.34], ol: 0 });
+      for (let i = 0; i < 3; i++) part(sc, GEO.tor(0.06, 0.016, 6, 16), mMain, { p: [0, 0, -0.6 + i * 0.9], ol: 0 });
+      const bs = new THREE.Shape();
+      bs.moveTo(0.14, 0.08);
+      bs.quadraticCurveTo(0.3, -1.0, -0.7, -1.75);
+      bs.quadraticCurveTo(-0.12, -0.9, -0.14, 0.02);
+      bs.closePath();
+      const bladeG = new THREE.ExtrudeGeometry(bs, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.02, bevelSegments: 1 });
+      bladeG.translate(0, 0, -0.02);
+      const blade = part(sc, bladeG, mArmor, { p: [0, 0, 1.72], r: [0, -Math.PI / 2, 0], ol: 0.01 });
+      const edge = part(sc, bladeG, glowMat(P.main, 0.45), { p: [0, -0.03, 1.74], r: [0, -Math.PI / 2, 0], ol: 0 });
+      edge.scale.set(1.06, 1.04, 2.2);
+      glows.push(edge);
+      W.blade = blade;
+      part(sc, GEO.box(0.1, 0.42, 0.07), mMain, { p: [0, 0.02, 1.72], ol: 0 });
+      part(sc, GEO.box(0.1, 0.1, 0.3), mMain, { p: [0, 0.08, 1.72], ol: 0 });
       const m = grp(gun, [0, 0, 1.72]);
       muzzles.push(m);
       part(m, GEO.plane(0.35, 0.35), glowMat(P.main, 0.5, { map: TEX.dot }), { ol: 0 });
@@ -746,6 +770,7 @@ export async function buildRose(variant, fx) {
       W.kick = (W.kick || 0) * Math.pow(0.004, dt);
       W.gun.position.z = -W.kick * 0.35;
       W.gun.rotation.x = -W.kick * 0.25;
+      if (W.scythe) W.gun.rotation.z = Math.min(1.6, W.kick) * 2.2; // 벨 때 낫이 자루를 축으로 크게 돈다
       W.flashK = (W.flashK || 0) * Math.pow(0.0005, dt);
       W.flash.scale.setScalar(Math.max(0.0001, W.flashK * (W.big ? 3 : 1.4)));
       W.flash.rotation.z += dt * 4;
@@ -777,7 +802,7 @@ export async function buildRose(variant, fx) {
     assemble: startTransform,
     height: 2.4,
     center: 1.2,
-    name: duel ? '트윈 블래스터' : '네온 레일건',
+    name: duel ? '성총 집행' : '사신의 대낫',
     color: P.main,
     busy: () => !!(state || transform),
   };
