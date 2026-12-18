@@ -32,7 +32,7 @@ test('legacy mobile ricochet announces the first actual bounce, not its roll, in
  f.env.equipProc=key=>LSK[key];
  const src=fs.readFileSync(new URL('../src/heroes/gunner.js',import.meta.url),'utf8');
  Object.assign(f.env,{tracer:()=>{},hurt:f.env.hurt0});
- f.env.ricochet=vm.runInContext('let lsk=false;('+src.slice(src.indexOf('export function ricochet')+7,src.indexOf('// 장미 탄막 (active)')).trim()+')', f.env);
+ f.env.ricochet=vm.runInContext('let lsk=false;('+src.slice(src.indexOf('export function ricochet')+7,src.indexOf('// 은빛 탄막 (active)')).trim()+')', f.env);
  f.api.legendProc(t); f.tick(.1);assert.equal(f.rows.length,0);assert.equal(f.hits.length,0);
  f.target(1,2);f.target(2,2);f.hero.licd=0;f.api.legendProc(t);
  assert.equal(f.rows.length,0);f.tick(.3);

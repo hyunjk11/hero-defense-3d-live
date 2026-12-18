@@ -1,7 +1,7 @@
 import * as HG from '../account/hero-growth.js';
 import { readSortieParty, writeSortieParty } from '../account/sortie-party.js';
 // ================= 마을 던전 건물 → 던전 원정 입장 화면 (파티 · 영웅별 장비/전직 요약 · 출발) =================
-// 로즈는 서버 소유 기록(account/shop.js heroOwned ← hd3d_owned)이 확인될 때만 파티에 들어감. 버들은 숨김 플래그로 제외 (data/dungeon.js dungeonParty)
+// 세라핌은 서버 소유 기록(account/shop.js heroOwned ← hd3d_owned)이 확인될 때만 파티에 들어감. 버들은 숨김 플래그로 제외 (data/dungeon.js dungeonParty)
 import { icon as itemIcon } from './itemview.js';
 import { Snd } from '../audio/audio.js';
 import { $, esc } from '../core/util.js';

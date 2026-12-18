@@ -1,4 +1,4 @@
-// 던전 순수 로직 단위 테스트: 파티 구성(로즈는 서버 소유만, 버들 제외) · 맵 · 웨이브 · 흐름장 · 어그로 · 역할 AI
+// 던전 순수 로직 단위 테스트: 파티 구성(세라핌은 서버 소유만, 버들 제외) · 맵 · 웨이브 · 흐름장 · 어그로 · 역할 AI
 import assert from 'node:assert/strict';
 import { dungeonParty, dungeonLayout, ENTRANCES, FLOORS, waveList, ROLE, DG_GW, DG_GH, DG_MAX, pickParty, togglePick, BLESS, BLESS_BY, blessChoices, blessMods, nextFloorHp, REVIVE_HP, dungeonReward, ultGain, jointReady, jointDamage, ULT_MAX, JOINT_K, DG_BOSS, DG_BOSS_TYPE, lanceTarget, segDist, lanceVictim, interceptPoint, circleSpots, inCircle, dodgePoint, summonDue } from '../src/data/dungeon.js';
 import { DG_MEDAL, dungeonMedals, DG_SHOP, DG_SHOP_BY, DG_TITLES, shopState, DG_REASON } from '../src/data/dungeon.js';
@@ -8,7 +8,7 @@ import { bfsField, downhill, aggroHero, bestCluster, rolePlan } from '../src/dun
 let ok = 0; const t = (name, fn) => { fn(); ok++; console.log('OK', name); };
 const H = (cls, x, z, dead = 0) => ({ cls, dead, g: { position: { x, z } } });
 t('파티: 무료 3명 고정', () => assert.deepEqual(dungeonParty(() => false), ['warrior', 'archer', 'mage']));
-t('파티: 로즈는 소유(true)일 때만', () => { assert.deepEqual(dungeonParty(c => c === 'gunner'), ['warrior', 'archer', 'mage', 'gunner']); assert.deepEqual(dungeonParty(c => 'yes'), ['warrior', 'archer', 'mage']); assert.deepEqual(dungeonParty(), ['warrior', 'archer', 'mage']); });
+t('파티: 세라핌은 소유(true)일 때만', () => { assert.deepEqual(dungeonParty(c => c === 'gunner'), ['warrior', 'archer', 'mage', 'gunner']); assert.deepEqual(dungeonParty(c => 'yes'), ['warrior', 'archer', 'mage']); assert.deepEqual(dungeonParty(), ['warrior', 'archer', 'mage']); });
 t('파티: 버들(숨김)은 소유해도 제외', () => assert.ok(!dungeonParty(() => true).includes('mechanic')));
 t('역할', () => { assert.equal(ROLE.warrior, 'tank'); assert.equal(ROLE.archer, 'ranged'); assert.equal(ROLE.gunner, 'ranged'); assert.equal(ROLE.mage, 'caster'); });
 t('맵: 테두리 벽 + 입구 4곳 + 모든 바닥 연결', () => { const g = dungeonLayout(); assert.equal(g.length, DG_GW); assert.equal(g[0].length, DG_GH);

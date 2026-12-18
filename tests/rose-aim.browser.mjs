@@ -1,4 +1,4 @@
-// 로컬 QA 전용: 로즈 변신(결투가·저격수)이 실전에서 어디를 겨누는지 측정
+// 로컬 QA 전용: 세라핌 변신(결투가·저격수)이 실전에서 어디를 겨누는지 측정
 import { G } from '/src/core/state.js';
 import * as Q from '/tests/awaken-form.browser.mjs';
 import * as W from '/src/core/waves.js';

@@ -19,8 +19,8 @@ const fmtD = s => { const d = new Date(s); return isNaN(d) ? '' : `${d.getFullYe
 const ST_N = { pending: '승인 대기', approved: '승인됨', rejected: '거절됨' };
 // 상품별 표시 정보 (상점 카드 · 미리보기 동작 · 색)
 const PROD = {
-  hero_gunner: { anim: 'Flourish', col: 0xff6aa8, icon: '🌹', stats: ['⚡ 공격 속도 <b>매우 빠름</b>', '🎯 사거리 <b>중간</b>', '❤ 체력 <b>{hp}</b>', '🔫 쌍권총 교차 연사'],
-    sk: '회전하며 사방으로 탄환 난사 + 두 번의 피니시 폭발', lg: '<b>✦ 전설 쌍권총</b> 포격 요청 · 장미 탄막' },
+  hero_gunner: { anim: 'Flourish', col: 0xe8eef8, icon: '🔫', stats: ['⚡ 공격 속도 <b>매우 빠름</b>', '🎯 사거리 <b>중간</b>', '❤ 체력 <b>{hp}</b>', '🔫 쌍권총 교차 연사'],
+    sk: '회전하며 사방으로 탄환 난사 + 두 번의 피니시 폭발', lg: '<b>✦ 전설 쌍권총</b> 포격 요청 · 은빛 탄막' },
   hero_fighter: { anim: 'Combat', col: 0xff9a3a, icon: '👊', stats: ['⚡ 주먹·주먹·돌려차기 <b>3연타</b>', '🐾 밀지 않아 <b>콤보 유지</b>', '❤ 체력 <b>{hp}</b>', '🔥 가까우면 주먹 · 멀면 <b>장풍</b>'],
     sk: '높이 뛰어올라 땅을 내려찍어 주변 400% 피해 + 1초 기절 · 땅이 갈라져요', lg: '<b>✦ 전설 손붕대</b> 냥냥 난타(발자국 6연타) · 맹호 돌진([E] 돌진 관통 · 밀쳐내기)' },
 };
@@ -28,15 +28,15 @@ const PKEYS = Object.keys(SHOP.items).filter(Sh.onSale); // 숨긴 영웅 상품
 let ui = { prod: 'hero_gunner', shop: false, mail: false, msg: '', msgOk: true, mailMsg: '', busy: false };
 let hooks = { onChange: () => {}, closeOthers: () => {}, cheer: () => {} };
 
-// ---------- 로즈 3D 미리보기 (별도 작은 렌더러, 상점이 열려 있을 때만 그림) ----------
+// ---------- 세라핌 3D 미리보기 (별도 작은 렌더러, 상점이 열려 있을 때만 그림) ----------
 let pv = null;
 function preview() {
   if (pv !== null) return pv; pv = false;
   try {
     const cv = $('shopPv'), r = new THREE.WebGLRenderer({ canvas: cv, antialias: !Q.mobilePerf(), alpha: true }); r.setPixelRatio(Q.mobilePerf() ? 1 : Math.min(devicePixelRatio, 1.5)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
     const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 50); cam.position.set(0, 1.75, 6.4); cam.lookAt(0, 1.3, 0);
-    sc.add(new THREE.HemisphereLight(0xfff0f6, 0x6a3a5a, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 2.4); d.position.set(2, 5, 4); sc.add(d); const rim = new THREE.DirectionalLight(0xff6aa8, 2.2); rim.position.set(-3, 3, -4); sc.add(rim);
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), new THREE.MeshBasicMaterial({ color: 0xff6aa8, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = .01; sc.add(disc);
+    sc.add(new THREE.HemisphereLight(0xfff0f6, 0x6a3a5a, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 2.4); d.position.set(2, 5, 4); sc.add(d); const rim = new THREE.DirectionalLight(0xe8eef8, 2.2); rim.position.set(-3, 3, -4); sc.add(rim);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), new THREE.MeshBasicMaterial({ color: 0xe8eef8, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = .01; sc.add(disc);
     const ring = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.68, 64), new THREE.MeshBasicMaterial({ color: 0xffd0e8, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; sc.add(ring);
     const pg = new THREE.BufferGeometry(), N = 60, pp = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pp[i * 3] = (Math.random() - .5) * 3.4; pp[i * 3 + 1] = Math.random() * 3; pp[i * 3 + 2] = (Math.random() - .5) * 2; } pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
     const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffb0d8, size: .07, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false })); sc.add(pts);
@@ -83,7 +83,7 @@ function render() {
   if (ui.shop) {
     const k = ui.prod, I = SHOP.items[k], C = CLASSES[I.hero], D = PROD[k] || PROD.hero_gunner, s = itemState(k);
     const body = $('shopBody'), bk = k + ':' + PKEYS.map(x => +Sh.owns(x)).join(''); if (body._built !== bk) { const cv = $('shopPv'); body._built = bk; // 상품 탭(2개 이상) + 선택한 상품 카드 (미리보기 캔버스는 재사용)
-      const tabs = PKEYS.length > 1 ? `<div class="shopTabs" id="shopTabs">${PKEYS.map(x => { const X = SHOP.items[x], XC = CLASSES[X.hero], XD = PROD[x] || {}; return `<button class="shopTab ${x === k ? 'on' : ''} ${Sh.owns(x) ? 'own' : ''}" data-k="${x}" style="--pc:#${new THREE.Color(XD.col || 0xff6aa8).getHexString()}"><i>${XD.icon || '🎁'}</i><b>${esc(XC.nm)}</b><small>${esc(XC.n)} · ${esc(X.price)}</small>${Sh.owns(x) ? '<em>보유</em>' : ''}</button>`; }).join('')}</div>` : '';
+      const tabs = PKEYS.length > 1 ? `<div class="shopTabs" id="shopTabs">${PKEYS.map(x => { const X = SHOP.items[x], XC = CLASSES[X.hero], XD = PROD[x] || {}; return `<button class="shopTab ${x === k ? 'on' : ''} ${Sh.owns(x) ? 'own' : ''}" data-k="${x}" style="--pc:#${new THREE.Color(XD.col || 0xe8eef8).getHexString()}"><i>${XD.icon || '🎁'}</i><b>${esc(XC.nm)}</b><small>${esc(XC.n)} · ${esc(X.price)}</small>${Sh.owns(x) ? '<em>보유</em>' : ''}</button>`; }).join('')}</div>` : '';
       body.innerHTML = `${tabs}<div class="shopCard p_${esc(I.hero)}"><div class="pvWrap"><canvas id="shopPvSlot"></canvas><div class="pvTag">${esc(I.tag)}</div><div class="pvName">${esc(C.nm)}<small>${esc(C.n)}</small></div></div>
       <div class="shopInfo"><div class="shopTitle">${esc(I.n)}</div><div class="shopDesc">${esc(I.hero === 'gunner' ? I.desc.split('전용 전설 쌍권총')[0].trim() : I.desc)}</div>
       <div class="shopStats">${D.stats.map(x => `<span>${x.replace('{hp}', C.hp)}</span>`).join('')}</div>

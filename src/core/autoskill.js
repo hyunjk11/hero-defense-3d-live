@@ -19,8 +19,8 @@ export function skillShape(cls, skill, range = 8) {
     case 'glacier': return { kind: 'ground', r: 4.4, reach: range };           // 루나 서리: 빙하 낙하 (반경 5 빙결)
     case 'sanct': return { kind: 'self', r: 3.2 };                          // 세라 성기사: 성역 (반경 3.5, 4초)
     case 'bloodspin': return { kind: 'self', r: 3.9 };                      // 세라 광전사: 피의 회오리 (반경 4.3)
-    case 'rose+': return { kind: 'self', r: Math.min(7, range * .85) };     // 로즈 결투가: 로즈 피니시+ (사방 난사)
-    case 'pierceshot': return { kind: 'line', len: range, w: 1.1, reach: range }; // 로즈 저격수: 관통 저격
+    case 'rose+': return { kind: 'self', r: Math.min(7, range * .85) };     // 세라핌 결투가: 최후의 기도+ (사방 난사)
+    case 'pierceshot': return { kind: 'line', len: range, w: 1.1, reach: range }; // 세라핌 저격수: 관통 저격
     case 'tigerquake': return { kind: 'self', r: TQ.R * .85, ground: true }; // 서윤 백호권성: 백호진천권 (던전 AI 와 같은 5.1)
     case 'dragonwave': return { kind: 'line', len: DW.len, w: DW.w, reach: 14 }; // 서윤 천기권사: 천룡파 (유도 관통)
   }
@@ -28,7 +28,7 @@ export function skillShape(cls, skill, range = 8) {
     case 'archer': return { kind: 'ground', r: 3.6, reach: range };            // 화살비 (반경 4.2)
     case 'mage': return { kind: 'ground', r: 4.0, reach: range };              // 메테오 (반경 4.8)
     case 'warrior': return { kind: 'self', r: 3.0 };                        // 회오리 베기
-    case 'gunner': return { kind: 'self', r: Math.min(6.5, range * .8) };   // 로즈 피니시 (사방 난사)
+    case 'gunner': return { kind: 'self', r: Math.min(6.5, range * .8) };   // 최후의 기도 (사방 난사)
     case 'fighter': return { kind: 'ground', r: FT.qR * .8, reach: FT.qLeap, ground: true }; // 냥냥 진각 (최대 10 도약 → 반경 4.5)
   }
   return { kind: 'ground', r: 3.5, reach: 12 };

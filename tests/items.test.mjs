@@ -21,7 +21,7 @@ for (const ch of CH_KEYS) { const C = CHSET[ch], SC = ST.CHAPTERS.find(c => c.id
   for (let i = 0; i < 300; i++) out.push(E.randomItem(['archer', 'mage', 'warrior', 'gunner', 'mechanic'][i % 5], E.chestOdds(1 + i % 7), r));
   out.push(E.chestsFor(40, 'mage', r)); out.push(P.applyRun(P.empty(), { wave: 20, kills: 50, hero: 'archer', stage: true }, r)[0].chests);
   out.push(E.craft({ ...P.empty(), souls: 1e5, mat: { steel: 1e4, crystal: 1e3 } }, 'fine', 'acc', 'mage', r)[2]); Date.now = now;
-  assert.equal(createHash('sha1').update(JSON.stringify(out)).digest('hex'), 'd8fe3c01bde04466a480126fce40e1033f1be655', '챕터 없는 경로 난수 결과 불변'); }
+  assert.equal(createHash('sha1').update(JSON.stringify(out)).digest('hex'), 'bd07623b7ac01bd5032957c8900b42cdbb2853bb', '챕터 없는 경로 난수 결과 불변'); }
 { const r = R(7); for (const ch of CH_KEYS) for (let g = 0; g < 5; g++) for (const s of E.SLOT_KEYS) { const it = E.makeItem(s, 'warrior', g, r, ch); assert.equal(it.c, ch); assert.equal(it.n, CHSET[ch].names[s === 'weapon' ? 'warrior' : s][g]); assert.equal(it.sub.length, E.SUBN[g]); assert.equal(it.m[1], E.MAIN[it.m[0]][g], '수치표 그대로'); } }
 { const r = R(11); let cd = 0, n = 0, acc = {}; for (let i = 0; i < 1000; i++) { const it = E.makeItem('armor', 'mage', 3, r, 3); for (const [k] of it.sub) { n++; if (k === 'critD') cd++; } const a = E.makeItem('acc', 'mage', 2, r, 3); acc[a.m[0]] = (acc[a.m[0]] || 0) + 1; }
   assert.ok(cd / n > 1.5 / 7, `화산 critD 비율 ${cd / n} > 균등`); assert.ok(acc.crit > acc.spd && acc.crit > acc.cdr, '화산 장신구 주스탯 = 치명 위주'); }

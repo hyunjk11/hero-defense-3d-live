@@ -1,4 +1,4 @@
-// 로즈 장미 결투가 E '천 송이 장미' 연출 (2026-12-16): 바닥 장미 문양 + 거대한 장미 + 꽃잎 회오리 → 만개 폭발.
+// 세라핌 심판의 집행자 E '천 개의 성흔' 연출 (2026-12-16): 바닥 장미 문양 + 거대한 장미 + 꽃잎 회오리 → 만개 폭발.
 // 연출만 한다. 판정·피해·정리는 heroes/advance-e.js. 무작위 수를 쓰지 않는다 (게임 난수와 무관).
 import * as THREE from 'three';
 
@@ -33,7 +33,7 @@ function petalGeometry(cols, rows) {
     index = [],
     deep = new THREE.Color(0x8c0030),
     mid = new THREE.Color(0xf0206f),
-    tip = new THREE.Color(0xff9cc8),
+    tip = new THREE.Color(0xfff0c4),
     c = new THREE.Color();
   for (let j = 0; j <= rows; j++) {
     const v = j / rows,
@@ -90,8 +90,8 @@ export function createRoseBloom(root, p, radius, end, mobile = false) {
 
   const floor = new THREE.Group();
   floor.position.y = 0.16;
-  const hot = new THREE.Color(0xff2f8a),
-    white = new THREE.Color(0xfff0f7);
+  const hot = new THREE.Color(0xffd36a),
+    white = new THREE.Color(0xffffff);
   const marks = [
     new THREE.Mesh(ribbon(100, 0.035, hot, roseCurve(0, 0.34)), material(0.95)),
     new THREE.Mesh(ribbon(100, 0.016, white, roseCurve(Math.PI / 2, 0.34)), material(0.95)),

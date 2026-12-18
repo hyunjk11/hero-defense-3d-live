@@ -7,7 +7,7 @@ import { legendShape } from '../src/core/autoskill.js';
 import { absorbEShield,eSkillFor,eDescription } from '../src/data/hero-e.js';
 test('Lv0 uses awakened names, identical base cooldown/key and no stat increase; opted out restores original E',()=>{
  assert.deepEqual(awakeningMods(0),{dmg:1,hp:1});assert.deepEqual(awakeningMods(50),{dmg:1.3,hp:1.2});
- for(const [cls,b,name] of [['warrior','paladin','쌍성 방벽'],['mage','frost','빙결 수렴'],['fighter','dragon','묘왕파'],['gunner','thorn','장미 심판']]){
+ for(const [cls,b,name] of [['warrior','paladin','쌍성 방벽'],['mage','frost','빙결 수렴'],['fighter','dragon','묘왕파'],['gunner','thorn','성스러운 심판']]){
   const s=eSkillFor(cls,50,b),a=awakeningESpec({awakeningLevel:0},s);
   assert.equal(eDescription(a),name);assert.equal(a.key,s.key);assert.equal(a.cd,s.cd);
   assert.equal(awakeningESpec({awakeningLevel:null},s),s);
@@ -32,11 +32,11 @@ for(const mobile of [false,true]) {
    assert.equal(behind.hp,10000);assert.equal(off.hp,10000);assert.equal(f.hits.length,1);
    return {damage:10000-foe.hp,name:skill.n};
   };
-  assert.deepEqual(run({boss:true}),{damage:2700,name:'장미 심판'});
-  assert.deepEqual(run({elite:true,fly:true}),{damage:2700,name:'장미 심판'});
+  assert.deepEqual(run({boss:true}),{damage:2700,name:'성스러운 심판'});
+  assert.deepEqual(run({elite:true,fly:true}),{damage:2700,name:'성스러운 심판'});
   assert.equal(run({}).damage,2000);
-  assert.deepEqual(run({boss:true},false),{damage:2000,name:'장미 절명탄'});
-  assert.deepEqual(run({elite:true},true,{awakeningUseE:false}),{damage:2000,name:'장미 절명탄'});
+  assert.deepEqual(run({boss:true},false),{damage:2000,name:'단죄의 탄환'});
+  assert.deepEqual(run({elite:true},true,{awakeningUseE:false}),{damage:2000,name:'단죄의 탄환'});
  });
  test(mode+' actual Paladin shares nearest living hero only, not core; ally shield cleans on map exit',()=>{
   const f=setup('warrior','paladin');f.hero.awakeningLevel=0;

@@ -1,4 +1,4 @@
-// 장미 결투가 E '천 송이 장미': 쌍권총 발사 한 번 → 범위 안 전원 6회 + 만개 폭발 1회, 밖은 안 맞음, 끝나면 모두 정리
+// 심판의 집행자 E '천 개의 성흔': 쌍권총 발사 한 번 → 범위 안 전원 6회 + 만개 폭발 1회, 밖은 안 맞음, 끝나면 모두 정리
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture } from './support/advance-e-runtime.mjs';

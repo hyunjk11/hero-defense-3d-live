@@ -190,7 +190,7 @@ G.townLab = () => { const f = labFront(); return [LAB.x, LAB.y, f.x, f.z]; }; G.
 G.townTower = () => [LAKE.x, LAKE.y]; G.townSmith = () => [SMITH.x, SMITH.y]; G.townShop = () => { const f = shopFront(); return [SHOP_P.x, SHOP_P.y, f.x, f.z]; };
 G.stageSel = { openStageSel, departStage, ST };
 G.gear = { E, Acc, P, SG, openInv, openSmith, closeSmith, doEnhance, lastEnh, reveal, openChestUI, chestCount, lastChestBatch };
-// 마을 단상 영웅: 전직 전용 몸(소총 로즈)이 있으면 그 모델 (지연 로딩 → 도착하면 교체, 실패하면 기본 모델 유지). pvA = 전직 탭에서 미리 보는 분기
+// 마을 단상 영웅: 전직 전용 몸(소총 세라핌)이 있으면 그 모델 (지연 로딩 → 도착하면 교체, 실패하면 기본 모델 유지). pvA = 전직 탭에서 미리 보는 분기
 let pvA = null;
 function endPv() { const had = pvA; pvA = null; if (had && town && town.visible && th) spawnTownHero(); heroRingColor(); } // 미리보기 끝: 저장된 분기 모델·링 색으로
 const townAlt = (hc, s) => { const A = pvA && pvA.h === hc ? pvA : AD.advOf(hc, s.adv[hc]); return A && A.model ? A : null; };
@@ -323,7 +323,7 @@ function bindUI() {
   initShop({ onChange: () => refreshTown(), closeOthers: k => { closeBless(); closeLab(true); closeSmith(true); closeInv(); closeStats(); closeStageSel(true); if (k !== 'shop') closeShop(true); if (k !== 'mail') closeMail(true); }, cheer: () => { if (th) { play(th, 'Cheer', { once: true }); th.cheerT = 1.6; } } });
   Sh.onShop(() => { if (th && G.screen === 'town' && th.cls !== Sh.usableHero(Acc.load().hero)) spawnTownHero(); refreshTown(); refreshMenu(); }); // 서버 소유권 갱신 → 마을 영웅 모델도 맞춤
   document.querySelectorAll('#blessTabs .ftab').forEach(b => b.onclick = () => { if (b.dataset.bt === blessTab) return; Snd.play('ui'); setBlessTab(b.dataset.bt); });
-  initAdv({ onChange: () => refreshTown(), cheer: () => { if (th) { play(th, 'Cheer', { once: true }); th.cheerT = 1.6; } }, preview: A => { pvA = A; if (th && th.ring) th.ring.material.color.setHex(A.col); spawnTownHero(); if (th && th.ring) th.ring.material.color.setHex(A.col); } }); // 미리보기: 링 색 + (소총 로즈) 모델
+  initAdv({ onChange: () => refreshTown(), cheer: () => { if (th) { play(th, 'Cheer', { once: true }); th.cheerT = 1.6; } }, preview: A => { pvA = A; if (th && th.ring) th.ring.material.color.setHex(A.col); spawnTownHero(); if (th && th.ring) th.ring.material.color.setHex(A.col); } }); // 미리보기: 링 색 + (소총 세라핌) 모델
   initLab({ onChange: () => refreshTown(), cheer: () => { if (th) { play(th, 'Cheer', { once: true }); th.cheerT = 1.6; } } });
   initStats({ beforeOpen: () => { closeDungeon(true); closeBless(); closeShopUI(); closeLab(true); closeSmith(true); closeInv(); closeStageSel(true); } }); // 📊 능력치 (마을 패널 · 전투 C 키)
   initGear({ onChange: () => refreshTown(), cheer: () => { if (th) { play(th, 'Cheer', { once: true }); th.cheerT = 1.6; } } });

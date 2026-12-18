@@ -114,7 +114,7 @@ export function prepareAwakenForm(hero) {
               st.hero.g.position,
               o || (big ? { rate: 0.62, vol: 1.25, big: true } : { rate: 0.97 + Math.random() * 0.08, vol: 0.8 }),
             );
-        }; // 로즈: 실제 사격음 대신 변신 동작의 발사 순간에
+        }; // 세라핌: 실제 사격음 대신 변신 동작의 발사 순간에
       st.f.root.traverse(m => {
         dim(m);
         if (m.isMesh && m.material?.emissiveMap) m.material.emissive.multiplyScalar(MODEL_EMISSIVE);

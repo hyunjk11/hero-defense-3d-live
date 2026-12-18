@@ -1,4 +1,4 @@
-// 로즈 각성 — 미래 여전사 (결투가: 트윈 블래스터 · 저격수: 네온 레일건)
+// 세라핌 각성 — 미래 여전사 (결투가: 트윈 블래스터 · 저격수: 네온 레일건)
 import {
   THREE,
   toon,
@@ -30,7 +30,7 @@ const PAL = {
 export async function buildRose(variant, fx) {
   const P = PAL[variant],
     duel = variant === 'duel';
-  // Meshy로 새로 만든 미래 여전사 로즈 (헤드셋 · 아머 슈트 · 제트팩은 모델에 포함)
+  // Meshy로 새로 만든 미래 여전사 세라핌 (헤드셋 · 아머 슈트 · 제트팩은 모델에 포함)
   const hero = await loadHero('rose_white', 2.2);
   hero.root.traverse(m => {
     if (m.isMesh && m.material?.map && !m.userData.ol) m.material.map = deblush(m.material.map);

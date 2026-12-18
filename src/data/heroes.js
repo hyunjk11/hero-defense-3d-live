@@ -5,7 +5,7 @@ const CLASSES = {
   mage:    { n: '마법사', nm: '루나', icon: '🧙', model: 'mage_meshy', hp: 330, dmg: 34, rate: .95, range: 9, speed: 7, armor: 0, skill: '메테오', cd: 14, color: 0xb07aff, aoe: 2, atk: 'Spellcast_Shoot', atkSpd: 1.5 },
   warrior: { n: '전사', nm: '세라', icon: '🗡️', model: 'warrior_meshy', hp: 1000, dmg: 50, rate: 1.3, range: 2.8, speed: 7, armor: .4, skill: '회오리 베기', cd: 10, color: 0xff7a5a, atk: '1H_Melee_Attack_Chop', atkSpd: 1.6 },
   // 유료 영웅 (상점 → 관리자 승인 → 우편으로 지급). 빠른 쌍권총 연사: 낮은 1발 피해 · 높은 공격 속도 · 중간 사거리
-  gunner:  { n: '총사', nm: '로즈', icon: '🔫', model: 'gunner_meshy', hp: 420, dmg: 13, rate: 4.2, range: 8.5, speed: 7.6, armor: .05, skill: '로즈 피니시', cd: 12, color: 0xff6aa8, atk: 'ShootLoop', atkSpd: 1.6, paid: true },
+  gunner:  { n: '총사', nm: '세라핌', icon: '🔫', model: 'gunner_meshy', hp: 420, dmg: 13, rate: 4.2, range: 8.5, speed: 7.6, armor: .05, skill: '최후의 기도', cd: 12, color: 0xe8eef8, atk: 'ShootLoop', atkSpd: 1.6, paid: true },
   // 유료 영웅 3: 격투가 진서윤 (2026-10-22) — 근접 3연타(주먹·주먹·회전 돌려차기, 2026-10-24 패치: 넉백 없음 · 공속 2.6→2.08 = -20%) · 사거리 밖 모든 적(비행은 가까워도)에게 장풍 충전(0.4초 약 / 1.2초 관통 250%) · [Q] 냥냥 진각(도약 내려찍기 400% + 1초 기절)
   // 세라보다 공격이 빠르고 체력·방어는 낮음. 코드: src/heroes/fighter.js (cls === 'fighter' 일 때만 호출)
   fighter: { n: '격투가', nm: '서윤', icon: '👊', model: 'seoyun_meshy', hp: 760, dmg: 24.7, rate: 2.08, range: 2.6, speed: 8.0, armor: .25, skill: '냥냥 진각', cd: 12, color: 0xff9a3a, atk: 'JabR', atkSpd: 1.7, paid: true },
