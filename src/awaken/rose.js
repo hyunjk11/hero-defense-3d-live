@@ -71,6 +71,12 @@ export async function buildRose(variant, fx) {
   }
   // 대기 동작은 몸을 옆으로 크게 돌려 둘러본다 → 쏘는 동안에는 골반·머리를 정면 자세로 붙잡는다 (총만 앞을 보고 몸이 돌아가지 않게)
   const faceQ = { Hips: hero.bones.Hips.quaternion.clone(), Head: hero.bones.Head.quaternion.clone() };
+  if (duel)
+    // 결투가는 두 총을 정면으로 쏘므로 몸도 정면을 보게 한다 (대기 동작 첫 자세는 몸이 옆으로 돌아가 있다)
+    for (const q of Object.values(faceQ)) {
+      const yaw = Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x));
+      q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -yaw));
+    }
   let faceW = 0,
     faceHold = 0;
   const root = new THREE.Group();
@@ -404,6 +410,7 @@ export async function buildRose(variant, fx) {
   const hooks = {}; // 게임 변신이 발사 소리를 붙임 (render/awaken-form.js)
   function play(name) {
     if (name === 'attack') {
+      if (cur === A.charged && !moving) to(A.idle, 0.25); // 강한 공격 동작이 남아 있으면 일반 공격은 대기 자세에서 쏜다
       if (duel) state = { name, t: 0, dur: 1.4, next: 0, k: 0 };
       else state = { name, t: 0, dur: 1.5, fired: false };
     } else if (name === 'special') {
