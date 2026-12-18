@@ -39,9 +39,12 @@ const branchE={
  tiger:[opt('dashwide','넓은 연격','E 범위 +20% · 피해 -10%',{eRadius:1.2,eMul:.9}),opt('dashstrike','압축 연격','E 피해 +20% · 밀치기 -40%',{eMul:1.2,eKnock:.6})],
  dragon:[opt('dashwide','넓은 묘풍','E 명중 폭 +20% · 피해 -10%',{eRadius:1.2,eMul:.9}),opt('dashstrike','압축 묘풍','E 피해 +20% · 비행거리 -25%',{eMul:1.2,eReach:.75})],
 };
+// 사신 수녀(낫): 총사와 같은 id·같은 효과, 이름과 설명만 낫에 맞춤 (탄창·사격 대신 베기)
+const thornBasic=[opt('stack','거듭 베기','같은 대상 기본 피해: 벨 때마다 +4%, 최대 +16% · 첫 베기 −4%',{stack:true}),opt('switch','새 제물','새 대상 첫 베기 +18% · 이어 베기 −4%',{switch:true})];
+const thornFinal=[opt('sustain','끈질긴 낫','같은 적 4타째부터 기본 피해 +20% · 새 대상 첫 타 -10%',{sustain:true}),opt('mobile','걸음 베기','이동 중 기본 피해 +18% · 정지 중 -6%',{mobile:true})];
 const paladinOperation=[opt('assault','공세 운용','Q 피해·E 흡수 +8%, 쿨 -6% · 받는 피해 +8%',{qMul:1.08,eShield:1.08,qCd:.94,eCd:.94,taken:1.08}),operation[1]];
 const dragonFinal=[opt('pursuit','기공 연투','E 후 6초간 장풍 기본 피해 +25% · 근접 -8%',{pursuitRanged:true,melee:.92}),final.fighter[1]];
-export const treeOptions=(hero,branch,tier)=>!branches[hero]?.includes(branch)?[]:tier===15?basic[hero]:tier===20?q[branch]||[]:tier===30?branchE[branch]:tier===40?(branch==='paladin'?paladinOperation:operation):tier===50?(branch==='dragon'?dragonFinal:final[hero]):[];
+export const treeOptions=(hero,branch,tier)=>!branches[hero]?.includes(branch)?[]:tier===15?(branch==='thorn'?thornBasic:basic[hero]):tier===20?q[branch]||[]:tier===30?branchE[branch]:tier===40?(branch==='paladin'?paladinOperation:operation):tier===50?(branch==='dragon'?dragonFinal:branch==='thorn'?thornFinal:final[hero]):[];
 export function cleanTrees(value) {
   const out={}; for(const [h,bs] of Object.entries(branches)) for(const b of bs) {
     const r=value?.[h]?.[b]; if(!r||typeof r!=='object')continue;
