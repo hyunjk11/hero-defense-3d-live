@@ -82,6 +82,7 @@ export async function buildRose(variant, fx) {
   add('Spine02', [0, 0.08, -0.22], [0, 0, 0], 1.2, g => {
     for (const s of [-1, 1]) {
       const tg = grp(g, [s * 0.14, -0.2, -0.04], [0.25, 0, 0]);
+      tg.scale.setScalar(0.0001);
       part(tg, GEO.cyl(0.06, 0.08, 0.16, 14), mArmor, { ol: 0.006 });
       const fl = new THREE.Mesh(GEO.cone(0.065, 0.55, 14), glowMat(P.flame, 0.8, { map: TEX.fadeUp }));
       fl.position.y = -0.35;
@@ -90,6 +91,7 @@ export async function buildRose(variant, fx) {
       flames.push(fl);
       const w = grp(g, [s * 0.14, 0.1, -0.06]);
       wingGroups.push({ g: w, s });
+      w.scale.setScalar(0.0001);
       for (let i = 0; i < 4; i++) {
         const fg = grp(w, [0, 0, 0], [-0.25, s * 0.5, s * -(0.55 + i * 0.33)]);
         const L = 1.55 - i * 0.22,
@@ -281,16 +283,17 @@ export async function buildRose(variant, fx) {
   }
   // 드론
   const drones = [];
-  for (let i = 0; i < (duel ? 3 : 2); i++) {
+  for (let i = 0; i < 4; i++) {
     const d = new THREE.Group();
     root.add(d);
-    part(d, GEO.oct(0.14), mDark, { s: [1, 0.55, 1], ol: 0.01 });
-    const r = part(d, GEO.tor(0.19, 0.02, 6, 32), mMain, { r: [Math.PI / 2, 0, 0], ol: 0 });
+    part(d, GEO.box(0.11, 0.62, 0.07), mArmor, { ol: 0.01 });
+    part(d, GEO.box(0.4, 0.11, 0.07), mArmor, { p: [0, 0.1, 0], ol: 0.01 });
+    const r = part(d, GEO.tor(0.3, 0.012, 6, 32), mMain, { p: [0, 0.1, 0], ol: 0 });
     glows.push(r);
-    const eye = part(d, GEO.sph(0.045, 10, 8), mSub, { p: [0, 0, 0.12], ol: 0 });
+    const eye = part(d, GEO.sph(0.05, 10, 8), mMain, { p: [0, 0.1, 0.07], ol: 0 });
     glows.push(eye);
     part(d, GEO.plane(0.6, 0.6), glowMat(P.main, 0.35, { map: TEX.dot }), { ol: 0 });
-    drones.push({ g: d, a: (i / (duel ? 3 : 2)) * Math.PI * 2, eye });
+    drones.push({ g: d, a: (i / 4) * Math.PI * 2, eye });
   }
   // 발밑 오라
   const aura = part(root, GEO.ring(1.05, 1.12, 96), glowMat(P.main, 0.7), {
@@ -673,7 +676,7 @@ export async function buildRose(variant, fx) {
     const spread = state?.name === 'special' ? 0.25 : 0.06 * Math.sin(time * 2.2);
     for (const w of wingGroups) {
       w.g.rotation.z = w.s * -spread;
-      w.g.scale.setScalar(lit < 1 ? Math.max(0.0001, lit) : 1);
+      w.g.scale.setScalar(0.0001);
     }
     const R = duel ? 0.95 : 0.85;
     drones.forEach((d, i) => {
@@ -685,7 +688,7 @@ export async function buildRose(variant, fx) {
         const k = easeOut(seg(transform.t, 1.6 + i * 0.12, 2.3 + i * 0.12));
         pos.lerp(p.clone().add(new THREE.Vector3(Math.cos(a) * 6, 4, Math.sin(a) * 6)), 1 - k);
       }
-      d.g.position.copy(pos);
+      d.g.position.copy(root.worldToLocal(pos));
       d.g.lookAt(
         p
           .clone()
