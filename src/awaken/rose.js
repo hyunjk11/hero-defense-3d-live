@@ -23,8 +23,8 @@ import { deblush, applyProp } from './kit.js';
 
 const PAL = {
   // 화이트 테마: 순백 장갑 + 은색 프레임, 빛은 연분홍 · 얼음빛
-  duel: { main: 0xffa8d0, sub: 0xbfeeff, armor: 0xfbfbfe, dark: 0xaeb6c8, flame: 0xffd8ea },
-  thorn: { main: 0xff9ab8, sub: 0xffffff, armor: 0xfbfbfe, dark: 0xb4bccd, flame: 0xffe0ea },
+  duel: { main: 0xffd36a, sub: 0xffffff, armor: 0xfbfbfe, dark: 0xaeb6c8, flame: 0xfff0c4 },
+  thorn: { main: 0xffc94a, sub: 0xffffff, armor: 0xfbfbfe, dark: 0xb4bccd, flame: 0xfff0c4 },
 };
 
 export async function buildRose(variant, fx) {
