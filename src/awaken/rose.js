@@ -305,6 +305,8 @@ export async function buildRose(variant, fx) {
       edge.scale.set(1.06, 1.04, 2.2);
       glows.push(edge);
       W.blade = blade;
+      W.gripR = grp(sc, [0, 0, -0.85]); // 오른손이 잡는 자리 (평소엔 자루 아래쪽, 벨 때는 가운데로)
+      W.gripL = grp(sc, [0, 0, 0.75]); // 벨 때 왼손이 받치는 자리
       part(sc, GEO.box(0.1, 0.42, 0.07), mMain, { p: [0, 0.02, 1.72], ol: 0 });
       part(sc, GEO.box(0.1, 0.1, 0.3), mMain, { p: [0, 0.08, 1.72], ol: 0 });
       const m = grp(gun, [0, 0, 1.72]);
@@ -742,6 +744,12 @@ export async function buildRose(variant, fx) {
       const k = easeOut(deploy);
       W.pivot.rotation.set(-1.45 * (1 - k), 0, 0.35 * (1 - k));
       const charging = state ? (state.name === 'special' ? clamp01(state.t / 1.75) : clamp01(state.t / 0.7)) : 0;
+      if (W.scythe) {
+        // 손에 쥔 큰 낫: 공격 때 가슴 높이로 내려 두 손으로 잡고, 힘을 모으는 동안 날을 뒤로 들어 올렸다가 내리친다
+        W.pivot.rotation.x -= 0.55 * charging * k;
+        W.pivot.position.set(0, -0.32 * k, 0.12 * k);
+        W.gripR.position.z = -0.85 + 0.85 * k;
+      }
       W.coils.forEach((c, i) => {
         c.rotation.z += dt * (1.5 + charging * 30) * (i % 2 ? -1 : 1);
         c.scale.setScalar(1 + charging * 0.15 * Math.sin(time * 30 + i));
@@ -770,7 +778,12 @@ export async function buildRose(variant, fx) {
       W.kick = (W.kick || 0) * Math.pow(0.004, dt);
       W.gun.position.z = -W.kick * 0.35;
       W.gun.rotation.x = -W.kick * 0.25;
-      if (W.scythe) W.gun.rotation.z = Math.min(1.6, W.kick) * 2.2; // 벨 때 낫이 자루를 축으로 크게 돈다
+      if (W.scythe) {
+        W.gun.rotation.z = Math.min(1.6, W.kick) * 2.2; // 벨 때 낫이 자루를 축으로 크게 돈다
+        hero.holder.updateMatrixWorld(true);
+        aimArm('Right', wp(W.gripR), 1);
+        aimArm('Left', wp(W.gripL), k);
+      }
       W.flashK = (W.flashK || 0) * Math.pow(0.0005, dt);
       W.flash.scale.setScalar(Math.max(0.0001, W.flashK * (W.big ? 3 : 1.4)));
       W.flash.rotation.z += dt * 4;
