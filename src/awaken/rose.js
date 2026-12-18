@@ -187,7 +187,7 @@ export async function buildRose(variant, fx) {
       );
   } else {
     // 어깨 거치 레일캐논: 평소엔 등 뒤로 곧추 접혀 있다가 공격 때 어깨 위로 내려와 정면 조준
-    add('Spine02', [-0.2, 0.3, -0.22], [0, 0, 0], 1.5, g => {
+    const cg = add('Spine02', [-0.2, 0.3, -0.22], [0, 0, 0], 1.5, g => {
       // 제트팩에서 뻗은 관절 팔
       part(g, GEO.sph(0.09, 14, 10), mDark, { ol: 0.008 });
       const arm = grp(g, [0, 0, 0]);
@@ -307,6 +307,10 @@ export async function buildRose(variant, fx) {
       part(fl, GEO.plane(0.22, 1.6), glowMat(0xffffff, 0.9, { map: TEX.dot }), { ol: 0 });
       part(fl, GEO.plane(1.4, 1.4), glowMat(P.main, 0.8, { map: TEX.dot }), { ol: 0 });
     });
+    // 총은 등뼈 움직임(사격 동작의 몸 흔들림)을 따라가지 않게 몸통 기준 자리에 고정한다
+    hero.holder.updateMatrixWorld(true);
+    W.wrap = cg.parent;
+    W.rest = hero.holder.matrixWorld.clone().invert().multiply(hero.bones.Spine02.matrixWorld).multiply(W.wrap.matrix);
   }
   // 드론
   const drones = [];
@@ -750,7 +754,14 @@ export async function buildRose(variant, fx) {
     });
     hipRing.rotation.y += dt * 1.5;
     if (W.pivot) {
-      const want = state ? 1 : 0;
+      if (W.rest) {
+        hero.holder.updateMatrixWorld(true);
+        W.wrap.matrix.copy(hero.bones.Spine02.matrixWorld).invert().multiply(hero.holder.matrixWorld).multiply(W.rest);
+        W.wrap.updateMatrixWorld(true);
+        // 싸우는 동안에는 쏘는 사이에도 총을 내린 채로 둔다 (쏠 때마다 등으로 올렸다 내리지 않게)
+        W.hold = state ? 2.5 : Math.max(0, (W.hold || 0) - dt);
+      }
+      const want = state || W.hold > 0 ? 1 : 0;
       deploy += (want - deploy) * Math.min(1, dt * (want ? 9 : 3));
       const k = easeOut(deploy);
       W.pivot.rotation.set(-1.45 * (1 - k), 0, 0.35 * (1 - k));
@@ -782,8 +793,8 @@ export async function buildRose(variant, fx) {
       }
       // 반동 · 섬광
       W.kick = (W.kick || 0) * Math.pow(0.004, dt);
-      W.gun.position.z = -W.kick * 0.35;
-      W.gun.rotation.x = -W.kick * 0.25;
+      W.gun.position.z = -W.kick * (W.rifle ? 0.12 : 0.35);
+      W.gun.rotation.x = -W.kick * (W.rifle ? 0.05 : 0.25);
       if (W.rifle && k > 0.02) {
         hero.holder.updateMatrixWorld(true);
         reach('Right', wp(W.gripR), k);
