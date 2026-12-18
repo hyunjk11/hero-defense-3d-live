@@ -1,6 +1,6 @@
 import { updateKnockback } from './knockback.js';
-import { abyssalStrike } from '../data/abyssal-set.js';
-import { ABYSSAL_PROC } from '../data/boss-sets.js';
+import { abyssalStar } from '../data/abyssal-set.js';
+import { ABYSSAL_STAR } from '../data/boss-sets.js';
 import {legendFeedback} from '../render/legend-feedback.js';
 import { skillAllowed } from '../data/hard-party.js';
 import { awakeningESpec } from './awakening-e.js';
@@ -65,16 +65,6 @@ function aim(maxD, at, facingOnly=false) {
 export function legendProc(t, attack) { const k0 = G.procHit; try { return asSkill(() => legendProc0(t, attack)); } finally { G.procHit = k0; } } // 피해 미터: 전설 효과 = 스킬 피해
 function legendProc0(t, attack) {
   if (hero?.cls === 'mechanic') return; // No proc can run for an old restored character context.
-  if(hero?.equippedSets?.some(s=>s.key==='abyssal') && !(hero.cls==='fighter'&&!pawCanProc(t,attack))) {
-    const stars=abyssalStrike(hero,t,G.enemies,G.t,attack);
-    if(stars.length){
-      const damage=stat.dmg()*ABYSSAL_PROC.mul*(G.procK?.(ABYSSAL_PROC.icd,ABYSSAL_PROC.hits,true)??1);
-      count('abyssalResonance');
-      for(const e of stars){hurt(e,damage,'#79dbff',false,{x:hero.g.position.x,z:hero.g.position.z,kind:'ranged'});emit(P,e.g.position.x,e.g.position.y+1.3,e.g.position.z,18,0x79dbff,5,.45);}
-      ringFx(t.g.position,ABYSSAL_PROC.radius,0x79dbff,.45);ringFx(t.g.position,1.2,0xffffff,.3);
-      Snd.play('magic',{pos:t.g.position,vol:.4,rate:1.3});Snd.play('glass',{pos:t.g.position,vol:.3,rate:1.5});G.abyssalFx?.(t,stars);
-    }
-  }
   const s = legendSkill(); if (!s || s.type !== 'proc' || hero.licd > 0 || !t || t.dead) return;
   if (hero.cls === 'fighter' && !pawCanProc(t, attack)) return; // 빗나감·사거리 이탈은 확률/쿨다운을 소비하지 않음
   if (s.max && !procTargets(s, t, G.enemies, G.t, attack).length) return;
@@ -307,15 +297,25 @@ function quakeCharge(c, R, dur) {
     if (k > .15) { const a = Math.random() * 6.283, r = R * (1 - k) * .9 + .6; emit(P, c.x + Math.sin(a) * r, m.position.y + .1, c.z + Math.cos(a) * r, 2, 0xffc07a, 2, .35, 6, .4); }
     if (k < 1 && hero && hero.leap) return true; scene.remove(m); disposeOwned(m); return false; });
 }
+// 심연의 별 3세트 '별의 동행': 영웅마다 매 프레임 (조작 영웅 = updLegend, 동료 = updLegendHero). 피해 미터에는 스킬 피해로 잡힌다
+function abyssalTick(dt) {
+  if (!hero?.equippedSets?.length || G.phase !== 'wave') return;
+  const r = abyssalStar(hero, G.enemies, G.t, dt); if (!r) return;
+  const from = { x: hero.g.position.x, z: hero.g.position.z, kind: 'ranged' }, dmg = stat.dmg();
+  asSkill(() => {
+    hurt(r.bolt, dmg * ABYSSAL_STAR.bolt, '#79dbff', false, from); G.abyssalBolt?.(hero, r.bolt);
+    if (r.meteor) { count('abyssalStar'); for (const e of r.meteor) hurt(e, dmg * ABYSSAL_STAR.mul, '#79dbff', true, from); G.abyssalFx?.(r.bolt, r.meteor); }
+  });
+}
 // 매 프레임: 쿨다운 + 이펙트 (전설 스킬이 없고 이펙트도 없으면 즉시 반환)
 export function updLegend(dt) {
-  if (hero) { hero.eCastT = Math.max(0, (hero.eCastT || 0) - dt); hero.lcd = Math.max(0, (hero.lcd || 0) - dt); hero.licd = Math.max(0, (hero.licd || 0) - dt); }
+  if (hero) { hero.eCastT = Math.max(0, (hero.eCastT || 0) - dt); hero.lcd = Math.max(0, (hero.lcd || 0) - dt); hero.licd = Math.max(0, (hero.licd || 0) - dt); abyssalTick(dt); }
   for (let i = FX.length - 1; i >= 0; i--) if (!FX[i](dt)) FX.splice(i, 1);
   tickSkillFx(dt); // render/skill-fx.js 연출
   updGun(dt); updateKnockback(dt); updFtFx(dt);
 }
 // 파티의 다른 영웅(조작 영웅 아닌): 영웅별 부분만 (이펙트 목록은 updLegend 가 한 번만 돌림)
 export function updLegendHero(dt) {
-  if (hero) { hero.eCastT = Math.max(0, (hero.eCastT || 0) - dt); hero.lcd = Math.max(0, (hero.lcd || 0) - dt); hero.licd = Math.max(0, (hero.licd || 0) - dt); }
+  if (hero) { hero.eCastT = Math.max(0, (hero.eCastT || 0) - dt); hero.lcd = Math.max(0, (hero.lcd || 0) - dt); hero.licd = Math.max(0, (hero.licd || 0) - dt); abyssalTick(dt); }
   gunFlash(dt);
 }

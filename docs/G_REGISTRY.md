@@ -11,6 +11,7 @@
 <!-- AUTO -->
 | 속성 | 설정하는 모듈 (src/) | 테스트 참조 수 | 설명 |
 |---|---|---:|---|
+| `abyssalBolt` | heroes/abyssal-fx.js | 0 |  |
 | `abyssalFx` | heroes/abyssal-fx.js | 0 | 심연의 별 공명 연출 |
 | `abyssalNote` | heroes/abyssal-fx.js | 0 | 심연의 별 충전 표시 |
 | `adv` | ui/flow.js | 3 |  |
