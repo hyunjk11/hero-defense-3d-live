@@ -19,7 +19,7 @@ assert.equal(A.applyAdv(CLASSES.mage, A.ADV.mage.flame).aoe, 3); assert.equal(A.
 const th = A.applyAdv(CLASSES.gunner, A.ADV.gunner.thorn), RT = A.ADV.gunner.thorn;
 assert.ok(Math.abs(th.dmg - 13 * 2.5) < 1e-9 && Math.abs(th.rate - 4.2 * .45) < 1e-9 && Math.abs(th.range - 8.5 * 1.4) < 1e-9 && th.skill === '관통 저격' && th.title === '사신 수녀');
 assert.equal(RT.n, '사신 수녀'); assert.equal(RT.icon, '💀'); assert.equal(RT.skill, 'pierceshot'); assert.deepEqual(RT.atk.pierce, [1, .7, .5]); assert.equal(RT.atk.crit, 15); assert.equal(RT.atk.bossK, 1.2);
-assert.ok(!RT.atk.splashR && !RT.atk.splashK, '소폭발 제거'); assert.equal(RT.ws, 1); assert.deepEqual(A.advModels(RT), ['rose_rifle_meshy', 'rose_rifle_gun']); assert.deepEqual(A.advModels(A.ADV.gunner.duel), []);
+assert.ok(!RT.atk.splashR && !RT.atk.splashK, '소폭발 제거'); assert.equal(RT.ws, 1); assert.deepEqual(A.advModels(RT), ['rose_rifle_meshy', 'rose_rifle_gun']); assert.deepEqual(A.advModels(A.ADV.gunner.duel), ['sera_duel_meshy']);
 assert.equal(A.advTowerMods(RT, 'arrow').rng, 1.08); assert.equal(A.advTowerMods(RT, 'cannon').br.blast, undefined); assert.match(RT.td, /화살 타워 사거리 \+8%/);
 // 심판의 집행자는 그대로
 const DU = A.ADV.gunner.duel; assert.deepEqual([DU.n, DU.icon, DU.mod, DU.atk, DU.skill, DU.td], ['심판의 집행자', '🔫', { rate: 1.2 }, { ricoEvery: 6, ricoN: 3, ricoK: .5 }, 'rose+', '화살 타워 공속 +5%']);

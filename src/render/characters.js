@@ -18,7 +18,7 @@ import { makeSwampEnemy } from './swamp-monsters.js';
 import { makeDragon, makeWolf, makeSlime, makeWisp, extraProp } from './monsters3d.js';
 
 // ================= 캐릭터 (KayKit glTF, 스켈레탈 애니메이션) =================
-const GL = {}; const ALL_ASSETS = ['archer_meshy', 'mage_meshy', 'warrior_meshy', 'gunner_meshy', 'sk_minion', 'sk_warrior', 'sk_rogue', 'w_axe', 'w_blade', 'w_shield_large_a', 'sk_mage', 'w_shield_large_b', 'rose_rifle_meshy', 'rose_rifle_gun', 'seoyun_meshy'];
+const GL = {}; const ALL_ASSETS = ['archer_meshy', 'mage_meshy', 'warrior_meshy', 'gunner_meshy', 'sk_minion', 'sk_warrior', 'sk_rogue', 'w_axe', 'w_blade', 'w_shield_large_a', 'sk_mage', 'w_shield_large_b', 'rose_rifle_meshy', 'rose_rifle_gun', 'seoyun_meshy', 'sera_duel_meshy'];
 // 지연 로딩 (P-2): 모델은 키마다 한 번만 불러옴(LOADING 에 promise 캐시). 필요한 것만 먼저(loadAssets(keys)) → 나머지는 loadBackground 로 하나씩 (판 중 버벅임 방지)
 // 몬스터: 모든 챕터가 같은 해골 모델 4개 + 무기 4개(약 1.9MB)를 공유 → '현재 챕터 몬스터' = MON_ASSETS 전체
 const MON_ASSETS = [...new Set(Object.values(ETYPES).flatMap(E => [E.model, E.w, E.sh]).filter(k => k && ALL_ASSETS.includes(k)))];
@@ -117,7 +117,8 @@ const MESHY = {
   archer_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'IdleLookAround', '2H_Ranged_Shoot': 'Shoot', Ranged_Skill: 'ShootQuick' },
     aim: { Shoot: -2.15, ShootQuick: -1.7, ShootCharged: -1.75 }, hitAt: .27, strike: { '2H_Ranged_Shoot': .27 }, fidget: ['IdleLookAround', 'Sway'] }, // hitAt = 활을 끝까지 당겼다 놓는 순간(두 손 거리 최대 직후) // 사격 클립은 몸이 옆으로 서서 활이 왼쪽(+X)을 겨눔 → 활 방향이 정면(목표)이 되게 모델 회전
   // Meshy 총사 세라핌: 쌍권총(왼손·오른손 뼈에 스킨). ShootLoop = Shoot 1.1–2.7초(뽑기 동작 제외) 반복, ShootCharged = 회전 사격(스킬), Flourish = 총 돌리기(선택 화면·승리)
-  gunner_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'Flourish', Melee_Show: 'Flourish' }, sub: [['ShootLoop', 'Shoot', 1.1, 2.7]], mix: [['ShootStand', 'ShootWalk', 'Idle']], fidget: ['Flourish', 'Pray', 'IdleLookAround'] }, // Pray = 한쪽 무릎을 꿇고 기도 후 일어섬 (Meshy 동작 365) // 각 팔과 손이 같은 사격 방향을 겨누게 gunPose 에서 보정
+  gunner_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'Flourish', Melee_Show: 'Flourish' }, sub: [['ShootLoop', 'Shoot', 1.1, 2.7]], mix: [['ShootStand', 'ShootWalk', 'Idle']], fidget: ['Flourish', 'Pray', 'IdleLookAround'] }, // Pray = 한쪽 무릎을 꿇고 기도 후 일어섬 (Meshy 동작 365) // 각 팔과 손이 같은 사격 방향을 겨누게 gunPose 에서 보정
+  sera_duel_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'Flourish', Melee_Show: 'Flourish' }, sub: [['ShootLoop', 'Shoot', 1.1, 2.7]], mix: [['ShootStand', 'ShootWalk', 'Idle']], fidget: ['Flourish', 'Pray', 'IdleLookAround'] }, // 심판의 집행자 전용 몸(금 십자가 망토 + 긴 권총). 동작과 설정은 기본 몸과 같다
   // 세라핌 2차 전직 '사신 수녀' 전용 몸 (총 없는 세라핌 + Meshy 소총 동작). 소총은 별도 강체 모델 rose_rifle_gun → 오른손 손잡이·왼손 받침을 각 팔 관절로 맞춤 (늘어남 없음)
   // Ready 팔 + 원래 대기/달리기 몸. AimR/AimRun 은 팔 IK로 조준하며 원본 Aim의 큰 상체 비틀림을 재사용하지 않음.
   rose_rifle_meshy: { fidget: ['Pray', '@doze'], /* 대기 딴짓: 낫을 한 손에 들고 한쪽 무릎을 꿇어 기도(Pray = Meshy 동작 365) · 서서 꾸벅 졸기 */ alias: { Idle: 'IdleR', Running_A: 'Run', Death_A: 'Death', Cheer: 'Flourish', Melee_Show: 'Flourish', ShootStand: 'AimR', ShootWalk: 'AimRun', ShootLoop: 'AimR', ShootCharged: 'AimR', IdleLookAround: 'IdleR', Walk: 'Run' },
@@ -200,7 +201,7 @@ function makeHeroModel(cls, key0, alt) {
     if (M.aim) { ch.aim = M.aim; ch.yawT = 0; const up = ch.mixer.update.bind(ch.mixer); ch.mixer.update = dt => { ch.root.rotation.y += (ch.yawT - ch.root.rotation.y) * Math.min(1, dt * 16); return up(dt); }; }
     if (key === 'mage_meshy') { const hand = ch.root.getObjectByName('RightHand'), st = ch.root.getObjectByName('StaffTip'); if (st) ch.tip = st; /* 새 루나(2026-12-09): 손에 붙인 지팡이 모델의 수정 위치 */ else if (hand) { const hp = hand.getWorldPosition(new THREE.Vector3()), tip = new THREE.Object3D();
       tip.position.copy(hand.worldToLocal(staffTop(ch, hp))); hand.add(tip); ch.tip = tip; } } // 지팡이 수정 위치
-    else if (key === 'gunner_meshy') { gunMuzzles(ch); gunPose(ch); }
+    else if (key === 'gunner_meshy' || key === 'sera_duel_meshy') { gunMuzzles(ch); gunPose(ch); }
     else if (M.rifle) rifleRig(ch, M.rifle);
     else if (key === 'archer_meshy') { const hand = ch.root.getObjectByName('LeftHand'); if (hand) { const tip = new THREE.Object3D(); tip.position.copy(hand.worldToLocal(bowGrip(ch, hand.getWorldPosition(new THREE.Vector3())))); hand.add(tip); ch.tip = tip; } } } // 활 손잡이(왼손에 스킨된 활) = 화살 발사 지점
   if (FB[want]) fallbackLook(ch, cls); // 대체 모델: 색조 + 고양이 귀 후드 (절차적)

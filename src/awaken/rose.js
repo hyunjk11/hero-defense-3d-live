@@ -33,9 +33,17 @@ export async function buildRose(variant, fx) {
   // Meshy로 새로 만든 미래 여전사 세라핌 (헤드셋 · 아머 슈트 · 제트팩은 모델에 포함)
   const hero = await loadHero('rose_white', 2.2);
   hero.root.traverse(m => {
-    if (m.isMesh && m.material?.map && !m.userData.ol) m.material.map = deblush(m.material.map);
+    if (m.isMesh && m.material?.map && !m.userData.ol) {
+      m.material.map = deblush(m.material.map);
+      // 각성 중에는 주변이 어두워져 흰 갑옷이 회색으로 보인다 → 제 색을 조금 스스로 낸다
+      if (m.material.emissive) {
+        m.material.emissive.set(0xffffff);
+        m.material.emissiveMap = m.material.map;
+        m.material.emissiveIntensity = 0.42;
+      }
+    }
   });
-  applyProp(hero, { Head: 1.6 }); // 서윤과 같은 3등신 비율로 머리 키움
+  applyProp(hero, { Head: 1.25 }); // 서윤과 같은 3등신 비율로 머리 키움
   {
     const { clips } = hero;
     // 골반 이동(루트 모션) 중 앞뒤·좌우는 제자리로
@@ -144,7 +152,7 @@ export async function buildRose(variant, fx) {
         0.75,
         g0 => {
           const g = grp(g0);
-          g.scale.setScalar(0.7);
+          g.scale.setScalar(0.5);
           part(g, GEO.rbox(0.11, 0.2, 0.14, 0.03), mDark, { p: [0, -0.06, 0.02], ol: 0.008 });
           part(g, GEO.rbox(0.15, 0.16, 0.46, 0.04), mArmor, { p: [0, 0.04, 0.2], ol: 0.008 });
           part(g, GEO.rbox(0.1, 0.07, 0.36, 0.02), mDark, { p: [0, 0.14, 0.18], ol: 0.006 });
@@ -159,6 +167,10 @@ export async function buildRose(variant, fx) {
             });
             glows.push(c);
           }
+          // 새 각성 몸은 권총을 손에 들고 있다 → 덧씌우던 큰 총 장비는 그리지 않고 총구 위치만 쓴다
+          g.traverse(o => {
+            if (o.isMesh) o.visible = false;
+          });
           const m = grp(g, [0, 0.04, 0.72]);
           muzzles.push(m);
           part(m, GEO.plane(0.4, 0.4), glowMat(P.main, 0.7, { map: TEX.dot }), { ol: 0 });
@@ -175,7 +187,7 @@ export async function buildRose(variant, fx) {
       W.pivot = arm;
       part(arm, GEO.rbox(0.09, 0.09, 0.3, 0.03), mArmor, { p: [-0.08, 0.06, 0.02], r: [0, 0, 0.6], ol: 0.008 });
       const gun0 = grp(arm, [-0.24, 0.24, 0.05]);
-      gun0.scale.setScalar(0.95);
+      gun0.scale.setScalar(0.8);
       const gun = grp(gun0);
       W.gun = gun;
       // 뒤쪽 동력부

@@ -30,7 +30,7 @@
   "src/account/storage.js": "0f3f433fb21f800e7fbefffe26910fade258127b6ffae00db3a7539d4d034fb2",
   "src/account/storpack.js": "f1614c1dd17ff7e3292fcc569d951cabff087f479b56af7f6df49c0e943ece07",
   "src/core/roster.js": "e8060536ff7b1da7276851e35ba6d558d27b38cd1891a1da9a06f22606239488",
-  "src/data/advance.js": "60961465406d17ad3cff7ad10e3f25f0d05ca85ccdc0153e46026a8427f8956b",
+  "src/data/advance.js": "0782f46cac20e5806d7ddf8a4f9fd101ae1af2d6043c9cbdaefe3044769f4458",
   "src/data/awakening.js": "d7f9cccfebaee5d0559a05be06b73f705fadab59b8196966a00a8c7e3b5deee7",
   "src/data/boss-sets.js": "5d005f7981d4345e291de546b8ac1b427340ce5719fbc176013da3bc4b0edba0",
   "src/data/chapters/base.js": "eaf1bafb789d1e29ce95200d8b43112c919e89cac031490420582a5f4628c10a",
