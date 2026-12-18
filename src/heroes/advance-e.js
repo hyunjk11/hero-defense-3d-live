@@ -37,8 +37,8 @@ function thornShotFeedback(h){
  const ch=h.ch;ch.aimWeapons?.(h.face);h.g.updateMatrixWorld(true);
  const from=ch.muz?.[0]?.getWorldPosition(new THREE.Vector3())||h.g.position.clone().setY(1.5);
  ch.recoil=Math.max(ch.recoil||0,1.2);
- h.gunT=Math.max(h.gunT||0,.24);
- play(ch,'ShootStand',{speed:1,fade:.05});
+ if(ch.acts?.CutBig&&ch.strikeAt){h.gunT=0;h.atkT=Math.max(h.atkT||0,.6);ch.strikeAt('CutBig',.12,{speed:1.6});}
+ else{h.gunT=Math.max(h.gunT||0,.24);play(ch,'ShootStand',{speed:1,fade:.05});}
  Snd.play('sword',{pos:from,rate:.6,vol:1.5,force:true});Snd.whoosh(from,.3,400,3000,.55);
 }
 

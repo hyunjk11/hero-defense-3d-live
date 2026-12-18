@@ -90,7 +90,7 @@ export function rifleLine(from, dir, len, w, n) { const L = []; for (const e of 
     const side = Math.abs(dx * dir.z - dz * dir.x); if (side <= w + (e.E.boss ? .5 : 0)) L.push([along, e]); } L.sort((a, b) => a[0] - b[0]); return n ? L.slice(0, n).map(x => x[1]) : L.map(x => x[1]); }
 export function rifleShot(t) { const A = hero.adv, a = A.atk, from = muzzle(0), tp = t.g.position, hp = hero.g.position, dir = new THREE.Vector3(tp.x - hp.x, 0, tp.z - hp.z); if (dir.lengthSq() < 1e-4) return; dir.normalize();
   const base = stat.basicDmg(t), crit = stat.crit, len = stat.range() + 1, L = rifleLine(hp, dir, len, a.pierceW, 0); if (!L.includes(t)) L.unshift(t); else { L.splice(L.indexOf(t), 1); L.unshift(t); } // 조준한 적이 항상 첫 번째(100%)
-  const hits = L.slice(0, a.pierce.length); hero.ch.recoil = 1; G.advN.rifle = (G.advN.rifle || 0) + 1; if (crit) cnt('rifleCrit');
+  const hits = L.slice(0, a.pierce.length); hero.ch.recoil = 1; if (hero.ch.acts?.CutA && !hero.path?.length) { hero.gunT = 0; hero.atkT = Math.max(hero.atkT || 0, .4); hero.ch.strikeAt((G.advN.rifle || 0) % 2 ? 'CutB' : 'CutA', .1, { speed: 2 }); } /* 온몸으로 베는 동작 (서 있을 때) */ G.advN.rifle = (G.advN.rifle || 0) + 1; if (crit) cnt('rifleCrit');
   hits.forEach((e, i) => { const d = base * a.pierce[i] * (bossy(e) ? a.bossK : 1), q = e.g.position; if (i) { G.advDmg += d; cnt('pierceHit'); } if (bossy(e)) cnt('bossHit');
     hurt(e, d, crit ? '#ffe08a' : i ? '#b8d0ff' : '#e6eeff', crit, { x: hp.x, z: hp.z, kind: 'ranged' }); emit(P, q.x, 1.1, q.z, i ? 4 : 7, i ? 0x8fb8ff : 0xffe0c0, 3.5, .25); });
   const last = hits[hits.length - 1].g.position, end = new THREE.Vector3(last.x, 1.1, last.z).addScaledVector(dir, hits.length > 1 ? .6 : .2), f2 = from.clone();
@@ -101,7 +101,7 @@ export function rifleShot(t) { const A = hero.adv, a = A.atk, from = muzzle(0), 
 const SNIPE_AIM = .6; const GLACIER_T = 1.6;
 function pierceShot(tgt, mul, base) { const SNIPE_LEN = stat.range(), A = hero.adv, hp = hero.g.position, dir = new THREE.Vector3(tgt.x - hp.x, 0, tgt.z - hp.z); if (dir.lengthSq() < .01) dir.set(Math.sin(hero.face), 0, Math.cos(hero.face)); dir.normalize();
   const ang = hero.face = Math.atan2(dir.x, dir.z), id = (hero.snipeId || 0) + 1; hero.snipeId = id; hero.snipeA = ang; hero.snipeT = SNIPE_AIM + .3; hero.gunT = SNIPE_AIM + .35; hero.path = []; G.gunN.skill++;
-  banner('단죄의 일섬!', A.c, 1000); play(hero.ch, 'ShootStand', { force: true }); ringFx(hp, 1.8, A.col, SNIPE_AIM); Snd.play('draw', { pos: hp, rate: .8, force: true }); Snd.whoosh(hp, SNIPE_AIM, 200, 1800, .3);
+  banner('단죄의 일섬!', A.c, 1000); play(hero.ch, 'ShootStand', { force: true }); if (hero.ch.acts?.CutBig) { hero.gunT = 0; hero.atkT = SNIPE_AIM + .55; hero.ch.strikeAt('CutBig', SNIPE_AIM, { speed: 1.5 }); } ringFx(hp, 1.8, A.col, SNIPE_AIM); Snd.play('draw', { pos: hp, rate: .8, force: true }); Snd.whoosh(hp, SNIPE_AIM, 200, 1800, .3);
   // 베기 예고: 낫이 지나갈 길을 따라 땅에 가는 빛 금 (깜빡이며 굵어짐)
   const sight = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1, 5).rotateX(Math.PI / 2).translate(0, 0, .5), ADD(0x5f8dff, .5)); scene.add(sight); let t = 0;
   FX.push(dt => { t += dt; if (!hero || hero.dead > 0 || hero.snipeId !== id || t >= SNIPE_AIM) { scene.remove(sight); sight.geometry.dispose(); sight.material.dispose(); return false; }
