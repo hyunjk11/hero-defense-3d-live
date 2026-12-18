@@ -18,7 +18,8 @@ export const FOCUS_PERK = {
   fighter: { n: '연타 여파', d: '4번째 공격마다 추가 타격(공격력 50%)과 짧은 기절', every: 4, k: .5, stun: .4, col: 0xffd08a },
 };
 const DEF = { n: '집중 타격', d: '4번째 공격마다 추가 피해(공격력 50%)', every: 4, k: .5, col: 0xffe066 };
-export const focusPerk = cls => FOCUS_PERK[cls] || DEF;
+const THORN_PERK = { ...FOCUS_PERK.gunner, n: '급소 베기' }; /* 사신 수녀(낫): 효과는 총사와 같고 이름만 */
+export const focusPerk = cls => (cls === 'gunner' && ((hero && hero.adv) || G.adv || {}).k === 'thorn' ? THORN_PERK : FOCUS_PERK[cls] || DEF);
 const css = c => '#' + c.toString(16).padStart(6, '0');
 const ok = e => e && !e.dead && e.dying === undefined && !(e.immT > G.t);
 const d2 = (e, x, z) => { const dx = e.g.position.x - x, dz = e.g.position.z - z; return dx * dx + dz * dz; };
