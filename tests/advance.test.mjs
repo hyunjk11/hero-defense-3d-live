@@ -17,7 +17,7 @@ assert.equal(pal.hp, 1250); assert.equal(pal.armor, .55); assert.equal(ber.armor
 assert.equal(A.applyAdv(CLASSES.mage, A.ADV.mage.flame).aoe, 3); assert.equal(A.applyAdv(CLASSES.mage, A.ADV.mage.frost).aoe, 2);
 // 세라핌 2차 = 사신 수녀 (2026-10-22, 키 thorn 유지): 느리지만 강한 소총 — 공속 ×0.45 · 피해 ×2.5 · 사거리 ×1.4 · 관통 3명 100/70/50 · 치명 +15% · 보스/정예 +20%
 const th = A.applyAdv(CLASSES.gunner, A.ADV.gunner.thorn), RT = A.ADV.gunner.thorn;
-assert.ok(Math.abs(th.dmg - 13 * 2.5) < 1e-9 && Math.abs(th.rate - 4.2 * .45) < 1e-9 && Math.abs(th.range - 8.5 * 1.4) < 1e-9 && th.skill === '관통 저격' && th.title === '사신 수녀');
+assert.ok(Math.abs(th.dmg - 13 * 2.5) < 1e-9 && Math.abs(th.rate - 4.2 * .45) < 1e-9 && Math.abs(th.range - 8.5 * 1.4) < 1e-9 && th.skill === '단죄의 일섬' && th.title === '사신 수녀');
 assert.equal(RT.n, '사신 수녀'); assert.equal(RT.icon, '💀'); assert.equal(RT.skill, 'pierceshot'); assert.deepEqual(RT.atk.pierce, [1, .7, .5]); assert.equal(RT.atk.crit, 15); assert.equal(RT.atk.bossK, 1.2);
 assert.ok(!RT.atk.splashR && !RT.atk.splashK, '소폭발 제거'); assert.equal(RT.ws, 1); assert.deepEqual(A.advModels(RT), ['rose_rifle_meshy', 'rose_rifle_gun']); assert.deepEqual(A.advModels(A.ADV.gunner.duel), ['sera_duel_meshy']);
 assert.equal(A.advTowerMods(RT, 'arrow').rng, 1.08); assert.equal(A.advTowerMods(RT, 'cannon').br.blast, undefined); assert.match(RT.td, /화살 타워 사거리 \+8%/);

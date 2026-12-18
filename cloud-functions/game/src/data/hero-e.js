@@ -24,7 +24,7 @@ export const ADV_E = {
  },
  gunner: {
   duel:variant('gunner','duel','천 개의 성흔','✨','bloom',11,3,{reach:13,area:4.2,ticks:6,interval:.25,cast:.4,finaleK:2.5},'거대한 성흔이 새겨져 반경 4.2의 모든 적을 깃털 폭풍으로 6회 각 300% · 끝에 성광 폭발 750% · 지상·공중 · 영웅 사거리까지'),
-  thorn:variant('gunner','thorn','단죄의 탄환','🎯','line',13,20,{reach:24,width:.6,cast:1},'1초 조준 후 첫 적 2000% · 영웅 사거리까지'),
+  thorn:variant('gunner','thorn','단죄의 낫','💀','line',13,20,{reach:24,width:.6,cast:1},'1초 힘을 모은 뒤 첫 적 2000% · 영웅 사거리까지'),
  },
  fighter: {
   tiger:variant('fighter','tiger','백호연격','🐯','cone',10,.9,{reach:3.5,area:3.5,arc:1.2,ticks:3,interval:.18,ground:true,knockBase:1.6,cast:.15},'전방 반경 3.5 · 지상 90%씩 3연격 · 끝에 밀치기'),

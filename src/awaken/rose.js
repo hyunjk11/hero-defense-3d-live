@@ -298,7 +298,13 @@ export async function buildRose(variant, fx) {
       bs.quadraticCurveTo(0.3, -1.0, -0.7, -1.75);
       bs.quadraticCurveTo(-0.12, -0.9, -0.14, 0.02);
       bs.closePath();
-      const bladeG = new THREE.ExtrudeGeometry(bs, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.02, bevelSegments: 1 });
+      const bladeG = new THREE.ExtrudeGeometry(bs, {
+        depth: 0.04,
+        bevelEnabled: true,
+        bevelThickness: 0.012,
+        bevelSize: 0.02,
+        bevelSegments: 1,
+      });
       bladeG.translate(0, 0, -0.02);
       const blade = part(sc, bladeG, mArmor, { p: [0, 0, 1.72], r: [0, -Math.PI / 2, 0], ol: 0.01 });
       const edge = part(sc, bladeG, glowMat(P.main, 0.45), { p: [0, -0.03, 1.74], r: [0, -Math.PI / 2, 0], ol: 0 });
@@ -362,8 +368,14 @@ export async function buildRose(variant, fx) {
   A.charged = act(duel ? clips.SpinJump : clips.Charge, false);
   // 사신 수녀: 온몸으로 베는 동작(Meshy 99 Reaping Swing · 237 Charged Axe Chop)에서 내리치는 순간이 발사 시각(0.7초 · 1.75초)에 오도록 잘라 쓴다
   if (!duel && clips.Reap && clips.Chop) {
-    A.reap = act(THREE.AnimationUtils.subclip(clips.Reap, 'ReapHit', Math.round(3.43 * 30), Math.round(4.95 * 30), 30), false);
-    A.charged = act(THREE.AnimationUtils.subclip(clips.Chop, 'ChopHit', Math.round(2.7 * 30), Math.round(6.3 * 30), 30), false);
+    A.reap = act(
+      THREE.AnimationUtils.subclip(clips.Reap, 'ReapHit', Math.round(3.43 * 30), Math.round(4.95 * 30), 30),
+      false,
+    );
+    A.charged = act(
+      THREE.AnimationUtils.subclip(clips.Chop, 'ChopHit', Math.round(2.7 * 30), Math.round(6.3 * 30), 30),
+      false,
+    );
   }
   A.flourish = act(clips.Victory, false);
   A.walk = clips.Walk ? act(clips.Walk) : null;
@@ -386,6 +398,23 @@ export async function buildRose(variant, fx) {
     wp(root)
       .add(fwd().multiplyScalar(d))
       .setY(y + fx.y0);
+  // 낫 참격: 초승달이 앞으로 차례로 뻗어 나간다 (len = 닿는 거리 · R = 초승달 크기 · n = 개수)
+  const cutWave = (len, R, n) => {
+    const o = wp(root),
+      f = fwd();
+    for (let i = 0; i < n; i++)
+      wait(
+        () =>
+          fx.slash(o.clone().addScaledVector(f, 1 + (i * (len - R - 1)) / (n - 1)), 0, R, i % 2 ? P.sub : P.main, {
+            arc: 1.9,
+            dur: 0.22,
+            y: 1.1,
+            w: R * 0.28,
+            tilt: i % 2 ? -0.3 : 0.3,
+          }),
+        i * 40,
+      );
+  };
   let state = null,
     time = 0,
     lit = 1,
@@ -609,7 +638,7 @@ export async function buildRose(variant, fx) {
           }
         }
       } else if (state.name === 'attack') {
-        // 저격: 충전 → 레일건
+        // 사신 수녀: 힘을 모아 → 낫으로 벤다 (참격이 앞으로 뻗어 나감 · 총알·빛줄기 없음)
         const m = muzzles[0];
         if (t < 0.05 && !state.cv) {
           state.cv = true;
@@ -623,24 +652,23 @@ export async function buildRose(variant, fx) {
               .clone()
               .add(fwd().multiplyScalar(26))
               .setY(0.8 + fx.y0);
-          fx.beam(a, b, P.main, { w: 0.22, dur: 0.45 });
-          fx.ring(a, P.sub, { r0: 0.1, r1: 1.4, dur: 0.3, y: a.y });
+          fx.slash(p, 0, 3.4, P.main, { arc: 2.8, y: 1.3, w: 0.9, tilt: -0.4, dur: 0.3 });
+          fx.slash(p, 0, 3.0, 0xffffff, { arc: 2.4, y: 1.3, w: 0.4, tilt: -0.4, dur: 0.24 });
+          cutWave(26, 2.2, 6);
+          fx.scar(p.clone().add(fwd().multiplyScalar(2)), b, P.main, { w: 0.35, dur: 0.7 });
           fx.sparks(b, P.main, { n: 40, speed: 7 });
           fx.ring(b, P.main, { r1: 3, dur: 0.5 });
           fx.shake(0.35);
           hero.holder.position.z = -0.18;
           W.kick = 1;
-          W.flashK = 1;
-          W.big = false;
-          for (const v of W.vents) fx.sparks(wp(v), P.main, { n: 14, speed: 3, up: 1, dur: 0.4, size: 0.12 });
         }
       } else if (state.name === 'special') {
-        // 오버차지 레일캐논
+        // 사신 수녀 강한 공격: 오래 힘을 모아 크게 내려벤다
         const m = muzzles[0];
         if (!state.rings) {
           state.rings = [];
           fx.converge(() => wp(m), P.main, { n: 90, r: 3, dur: 1.6, size: 0.2 });
-          for (let i = 0; i < 3; i++) {
+          for (let i = 0; i < 0; i++) {
             const r = new THREE.Mesh(GEO.tor(0.35 + i * 0.12, 0.025, 6, 48), glowMat(i % 2 ? P.sub : P.main, 0.9));
             r.userData.keepGeo = true;
             const i0 = i;
@@ -666,14 +694,10 @@ export async function buildRose(variant, fx) {
           fx.flash('#ffc0d0', 0.55, 0.45);
           fx.shake(1.0);
           W.kick = 1.6;
-          W.flashK = 1;
-          W.big = true;
-          for (const v of W.vents) {
-            fx.sparks(wp(v), P.main, { n: 40, speed: 5, up: 2, dur: 0.8, size: 0.18 });
-            fx.pillar(wp(v), P.sub, { r: 0.15, h: 1.2, dur: 0.5 });
-          }
-          fx.beam(a, b, P.main, { w: 0.75, dur: 1.1, core: 0.4 });
-          fx.beam(a, b, P.sub, { w: 0.25, dur: 1.2, core: 0.5 });
+          fx.slash(p, 0, 5.2, P.main, { arc: 3, y: 1.5, w: 1.6, tilt: -0.5, dur: 0.42 });
+          fx.slash(p, 0, 4.6, 0xffffff, { arc: 2.6, y: 1.5, w: 0.7, tilt: -0.5, dur: 0.34 });
+          fx.slash(p, 0, 4.4, P.sub, { arc: 2.8, y: 1.1, w: 1.2, tilt: 0.45, dur: 0.5, dir: -1 });
+          cutWave(30, 3.6, 8);
           for (let i = 0; i < 4; i++)
             wait(() => fx.ring(a.clone().lerp(b, 0.2 + i * 0.2), P.main, { r1: 2.5, dur: 0.5, y: 0.1 }), i * 70);
           fx.scar(p.clone().add(fwd().multiplyScalar(2)), p.clone().add(fwd().multiplyScalar(30)), P.main, {
@@ -774,7 +798,7 @@ export async function buildRose(variant, fx) {
       W.arc.scale.x *= 1 + open * 2;
       W.arc2.scale.x *= 1 + open * 2;
       // 충전 중 레일 사이 전기 방전
-      if (charging > 0.1 && charging < 1 && Math.random() < 0.25 + open * 0.5) {
+      if (!W.scythe && charging > 0.1 && charging < 1 && Math.random() < 0.25 + open * 0.5) {
         const z = 0.3 + Math.random() * 1.3,
           a = W.rails[0].g.localToWorld(new THREE.Vector3(0, (Math.random() - 0.5) * 0.1, z)),
           b = W.rails[1].g.localToWorld(
@@ -793,7 +817,7 @@ export async function buildRose(variant, fx) {
         aimArm('Left', wp(W.gripL), k);
       }
       W.flashK = (W.flashK || 0) * Math.pow(0.0005, dt);
-      W.flash.scale.setScalar(Math.max(0.0001, W.flashK * (W.big ? 3 : 1.4)));
+      W.flash.scale.setScalar(W.scythe ? 0.0001 : Math.max(0.0001, W.flashK * (W.big ? 3 : 1.4)));
       W.flash.rotation.z += dt * 4;
     }
     for (const f of flames) f.scale.set(1, (0.7 + 0.3 * Math.random()) * (state ? 1.5 : 1) * lit, 1);

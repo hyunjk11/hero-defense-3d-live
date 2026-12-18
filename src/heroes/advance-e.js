@@ -29,19 +29,17 @@ const live=e=>!e.dead&&e.dying===undefined;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function mesh(geo,color,opacity=.8){return new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false}));}
 function ring(root,p,r,color){const m=mesh(new THREE.RingGeometry(Math.max(.01,r-.1),r,48),color,.65);m.rotation.x=-Math.PI/2;m.position.set(p.x,groundY(p.x,p.z)+.18,p.z);root.add(m);return m;}
-function bolt(color,branch){const gun=branch==='thorn',sniper=branch==='hawk',length=gun?2.8:sniper?2.4:1.7,g=new THREE.Group(),shaft=mesh(new THREE.CylinderGeometry(gun?.035:.055,gun?.14:.09,length,8),color,gun?.45:.65),head=mesh(new THREE.ConeGeometry(gun?.12:sniper?.28:.2,gun?.38:sniper?.95:.7,8),color,.95);shaft.rotation.x=head.rotation.x=Math.PI/2;head.position.z=length/2+.2;g.add(shaft,head);return g;}
+function bolt(color,branch){if(branch==='thorn'){const g=new THREE.Group();for(const [r0,r1,c,o] of [[1.25,1.75,color,.85],[1.5,1.68,0xffffff,.95]]){const a=mesh(new THREE.RingGeometry(r0,r1,28,1,Math.PI*.14,Math.PI*.72),c,o);a.rotation.set(Math.PI/2,0,.3,'YXZ');a.position.z=-1.5;g.add(a);}return g;}const gun=false,sniper=branch==='hawk',length=gun?2.8:sniper?2.4:1.7,g=new THREE.Group(),shaft=mesh(new THREE.CylinderGeometry(gun?.035:.055,gun?.14:.09,length,8),color,gun?.45:.65),head=mesh(new THREE.ConeGeometry(gun?.12:sniper?.28:.2,gun?.38:sniper?.95:.7,8),color,.95);shaft.rotation.x=head.rotation.x=Math.PI/2;head.position.z=length/2+.2;g.add(shaft,head);return g;}
 
 // Presentation only: use the casting owner, not the currently selected hero.
 // No gunner-module import (which would add a circular initialization dependency).
 function thornShotFeedback(h){
  const ch=h.ch;ch.aimWeapons?.(h.face);h.g.updateMatrixWorld(true);
  const from=ch.muz?.[0]?.getWorldPosition(new THREE.Vector3())||h.g.position.clone().setY(1.5);
- const f=ch.flashes?.[0];
- if(f){f.t=.07*2.4;f.big=2.4;f.g.visible=true;f.g.rotation.y=h.face;}
  ch.recoil=Math.max(ch.recoil||0,1.2);
  h.gunT=Math.max(h.gunT||0,.24);
  play(ch,'ShootStand',{speed:1,fade:.05});
- Snd.gun(from,{big:true,rate:.6,vol:1.2,skill:true});
+ Snd.play('sword',{pos:from,rate:.6,vol:1.5,force:true});Snd.whoosh(from,.3,400,3000,.55);
 }
 
 export function castAdvanceE(s,target,FX){

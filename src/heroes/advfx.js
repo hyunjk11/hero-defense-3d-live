@@ -17,6 +17,7 @@ import { hero, stat } from './hero.js';
 import { makeSpinFx, startSpinFx, spinBurst } from '../render/spin-fx.js';
 import { stickyZone, groundMark, pillar, streak } from '../render/skill-fx.js';
 import { gunSkill, ricochet, bloom, muzzle, flash, petals, tracer } from './gunner.js';
+import { slashWave, slashSweep } from '../render/scythe-fx.js';
 
 const FX = heroFx(); // 만든 영웅 문맥으로 실행 (파티)
 G.advN = {}; G.advDmg = 0;
@@ -89,27 +90,29 @@ export function rifleLine(from, dir, len, w, n) { const L = []; for (const e of 
     const side = Math.abs(dx * dir.z - dz * dir.x); if (side <= w + (e.E.boss ? .5 : 0)) L.push([along, e]); } L.sort((a, b) => a[0] - b[0]); return n ? L.slice(0, n).map(x => x[1]) : L.map(x => x[1]); }
 export function rifleShot(t) { const A = hero.adv, a = A.atk, from = muzzle(0), tp = t.g.position, hp = hero.g.position, dir = new THREE.Vector3(tp.x - hp.x, 0, tp.z - hp.z); if (dir.lengthSq() < 1e-4) return; dir.normalize();
   const base = stat.basicDmg(t), crit = stat.crit, len = stat.range() + 1, L = rifleLine(hp, dir, len, a.pierceW, 0); if (!L.includes(t)) L.unshift(t); else { L.splice(L.indexOf(t), 1); L.unshift(t); } // 조준한 적이 항상 첫 번째(100%)
-  const hits = L.slice(0, a.pierce.length); flash(0, 1.7); hero.ch.recoil = 1; G.advN.rifle = (G.advN.rifle || 0) + 1; if (crit) cnt('rifleCrit');
+  const hits = L.slice(0, a.pierce.length); hero.ch.recoil = 1; G.advN.rifle = (G.advN.rifle || 0) + 1; if (crit) cnt('rifleCrit');
   hits.forEach((e, i) => { const d = base * a.pierce[i] * (bossy(e) ? a.bossK : 1), q = e.g.position; if (i) { G.advDmg += d; cnt('pierceHit'); } if (bossy(e)) cnt('bossHit');
     hurt(e, d, crit ? '#ffe08a' : i ? '#b8d0ff' : '#e6eeff', crit, { x: hp.x, z: hp.z, kind: 'ranged' }); emit(P, q.x, 1.1, q.z, i ? 4 : 7, i ? 0x8fb8ff : 0xffe0c0, 3.5, .25); });
   const last = hits[hits.length - 1].g.position, end = new THREE.Vector3(last.x, 1.1, last.z).addScaledVector(dir, hits.length > 1 ? .6 : .2), f2 = from.clone();
-  tracer(f2, end, 0xfff0f4, .09); tracer(f2, end, A.col, .2); emit(P, from.x, from.y, from.z, 6, 0xffe0b0, 3, .2); emit(P, from.x, from.y, from.z, 3, 0x8fb8ff, 1.5, .5, 1, .2);
-  if (!hero.awForm?.on) { Snd.gun(from, { rate: .62, vol: 1.25, big: true }); if (crit) Snd.gun(from, { rate: 1.5, vol: .35, ping: true }); } } // 각성 변신 중엔 변신 동작에 맞춰 냄 (render/awaken-form.js)
+  f2.set(hp.x, 1.25, hp.z).addScaledVector(dir, .9); end.y = 1.25; /* 낫 참격: 몸 앞에서 한 번 베고, 초승달이 마지막 적까지 날아간다 (총알 궤적·총구 섬광·총소리 없음) */
+  FX.push(slashSweep(hp, hero.face, A.col, { dir: G.advN.rifle % 2 ? 1 : -1 })); FX.push(slashWave(f2, end, crit ? 0xffe08a : A.col, { r: crit ? 1.9 : 1.5 }));
+  if (!hero.awForm?.on) { Snd.play('sword', { pos: hp, rate: crit ? .7 : .85, vol: 1.2, force: true }); Snd.whoosh(hp, .22, 500, 3200, .5); } } // 각성 변신 중엔 변신 동작에 맞춰 냄 (render/awaken-form.js)
 // 관통 저격 (Q): 0.6초 조준(레이저 조준선) → 직선 위 모든 적 1100% (보스 포함, 감쇠 없음) — 굵은 장미빛 빔 + 총구 섬광 + 꽃잎
 const SNIPE_AIM = .6; const GLACIER_T = 1.6;
 function pierceShot(tgt, mul, base) { const SNIPE_LEN = stat.range(), A = hero.adv, hp = hero.g.position, dir = new THREE.Vector3(tgt.x - hp.x, 0, tgt.z - hp.z); if (dir.lengthSq() < .01) dir.set(Math.sin(hero.face), 0, Math.cos(hero.face)); dir.normalize();
   const ang = hero.face = Math.atan2(dir.x, dir.z), id = (hero.snipeId || 0) + 1; hero.snipeId = id; hero.snipeA = ang; hero.snipeT = SNIPE_AIM + .3; hero.gunT = SNIPE_AIM + .35; hero.path = []; G.gunN.skill++;
-  banner('관통 저격!', A.c, 1000); play(hero.ch, 'ShootStand', { force: true }); ringFx(hp, 1.8, A.col, SNIPE_AIM); Snd.play('draw', { pos: hp, rate: .8, force: true }); Snd.whoosh(hp, SNIPE_AIM, 200, 1800, .3);
-  // 조준선: 총구에서 앞으로 가는 가는 붉은 선 (깜빡이며 굵어짐)
+  banner('단죄의 일섬!', A.c, 1000); play(hero.ch, 'ShootStand', { force: true }); ringFx(hp, 1.8, A.col, SNIPE_AIM); Snd.play('draw', { pos: hp, rate: .8, force: true }); Snd.whoosh(hp, SNIPE_AIM, 200, 1800, .3);
+  // 베기 예고: 낫이 지나갈 길을 따라 땅에 가는 빛 금 (깜빡이며 굵어짐)
   const sight = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1, 5).rotateX(Math.PI / 2).translate(0, 0, .5), ADD(0x5f8dff, .5)); scene.add(sight); let t = 0;
   FX.push(dt => { t += dt; if (!hero || hero.dead > 0 || hero.snipeId !== id || t >= SNIPE_AIM) { scene.remove(sight); sight.geometry.dispose(); sight.material.dispose(); return false; }
-    const f = muzzle(0); sight.position.copy(f); sight.lookAt(f.clone().addScaledVector(dir, 10)); sight.scale.set(1 + t * 3, 1 + t * 3, SNIPE_LEN * .6); sight.material.opacity = .25 + .35 * (t / SNIPE_AIM) + Math.sin(t * 40) * .1; return true; });
+    const f = hero.g.position.clone().setY(.12); sight.position.copy(f); sight.lookAt(f.clone().addScaledVector(dir, 10)); sight.scale.set(1 + t * 3, 1 + t * 3, SNIPE_LEN * .6); sight.material.opacity = .25 + .35 * (t / SNIPE_AIM) + Math.sin(t * 40) * .1; return true; });
   later(SNIPE_AIM, () => { if (!hero || hero.dead > 0 || hero.snipeId !== id || !(hero.snipeT > 0)) return; hero.face = ang; const from = muzzle(0), d = base * 11 * mul;
     let n = 0; for (const e of rifleLine(hero.g.position, dir, SNIPE_LEN, 1.1, 0)) { hit(e, d, '#ffe08a', true); n++; cnt('snipeHit'); const q = e.g.position; emit(P, q.x, 1.2, q.z, 12, 0x8fb8ff, 5, .4, -3, .6); }
-    const end = from.clone().addScaledVector(dir, SNIPE_LEN); end.y = from.y; flash(0, 3); hero.ch.recoil = 1.6; G.shake = Math.max(G.shake || 0, .45); cnt('pierceshot');
-    tracer(from, end, 0xffffff, .16); tracer(from, end, A.col, .4); beam(from, end, A.col); streak(from, end, 0x5f8dff, { w: .9, dur: .5 }); ringFx(from, 2.4, A.col, .35); emit(PB, from.x, from.y, from.z, 18, A.col, 6, .45, 0, .6);
+    from.set(hp.x, 1.3, hp.z).addScaledVector(dir, 1); const end = from.clone().addScaledVector(dir, SNIPE_LEN); end.y = from.y; hero.ch.recoil = 1.6; G.shake = Math.max(G.shake || 0, .45); cnt('pierceshot');
+    FX.push(slashSweep(hp, ang, 0xffffff, { r: 3.6, w: 1.1, dur: .34, arc: 3 })); FX.push(slashSweep(hp, ang, A.col, { r: 4.2, w: 1.4, dur: .4, arc: 3, dir: -1, tilt: .3 }));
+    for (let i = 0; i < 3; i++) later(i * .05, () => FX.push(slashWave(from, end, i ? A.col : 0xffffff, { r: 2.6 + i * .5, w: .9, dur: .32, tilt: i ? -.3 : .35 }))); streak(from, end, 0x5f8dff, { w: .9, dur: .5 }); ringFx(from, 2.4, A.col, .35); emit(PB, from.x, from.y, from.z, 18, A.col, 6, .45, 0, .6);
     for (let i = 0; i < 6; i++) petals(from.clone().addScaledVector(dir, SNIPE_LEN * (i + 1) / 7).setY(.3), 5, 2.5); petals(from.clone().setY(.2), 10, 3);
-    Snd.gun(from, { rate: .45, vol: 1.6, big: true, skill: true }); Snd.play('boom', { pos: from, vol: .35, rate: 1.7 }); Snd.whoosh(from, .5, 600, 4200, .6); G.advN.snipeN = n; });
+    Snd.play('sword', { pos: from, rate: .5, vol: 1.6, force: true }); Snd.play('boom', { pos: from, vol: .35, rate: 1.7 }); Snd.whoosh(from, .5, 600, 4200, .6); G.advN.snipeN = n; });
   return true; }
 function beam(a, b, col) { const L = a.distanceTo(b), m = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, 1, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), ADD(col, .85)); m.position.copy(a); m.lookAt(b); m.scale.set(1, 1, L); scene.add(m); let t = 0;
   FX.push(dt => { t += dt; const k = t / .45; m.scale.set(1 + k * 1.5, 1 + k * 1.5, L); m.material.opacity = .85 * (1 - k); if (k < 1) return true; scene.remove(m); m.geometry.dispose(); m.material.dispose(); return false; }); }
