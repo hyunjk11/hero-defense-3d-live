@@ -1,7 +1,8 @@
 // 특별한 손님의 행동 (2026-12-16). 예고 원은 world/adventure.js 의 zone 을 받아 쓴다 (판이 끝나면 같이 정리됨).
 // 이동·근접전·죽음은 일반 몬스터와 같은 길(monsters/ai.js, enemy.js)을 쓰고, 여기서는 고유 기술만 얹는다.
 import { ETYPES } from '../data/monsters.js';
-import { VISITOR_TYPES } from '../data/visitors.js';
+import { VISITOR_TYPES, SILVIA, SILVIA_KEY } from '../data/visitors.js';
+import { silvia } from './silvia.js';
 import { G } from '../core/state.js';
 import { CORE, T, inGrid, isBlock, tileX, tileZ } from '../core/grid.js';
 import { GW, GH } from '../core/grid-metrics.js';
@@ -16,7 +17,7 @@ import { P, PB, debris, dmgText, emit, ringFx } from '../render/vfx.js';
 import { banner } from '../ui/hud.js';
 import { Snd } from '../audio/audio.js';
 
-Object.assign(ETYPES, VISITOR_TYPES);
+Object.assign(ETYPES, VISITOR_TYPES, { [SILVIA_KEY]: SILVIA });
 
 const STILL = 1e-4; // spdK 0 은 ai.js 에서 '설정 안 함'으로 읽힌다
 const party = () => (G.heroes?.length ? G.heroes : [hero]);
@@ -447,7 +448,7 @@ function whale(e, dt, ctx) {
   );
 }
 
-const TICK = { worm, beetle, turtle, dragon, phoenix, whale };
+const TICK = { worm, beetle, turtle, dragon, phoenix, whale, silvia };
 export const isVisitor = e => e?.E?.proc === 'visitor';
 export function initVisitor(e) {
   e.vis = { crystals: 3 };

@@ -112,6 +112,41 @@ export const VISITOR_TYPES = {
     desc: '타워 위를 떠다니며 별비를 뿌립니다. 별비 안의 타워는 공격 속도가 40% 느려지고 다른 몬스터는 체력을 조금씩 회복해요.',
   },
 };
+// 적 보스 '실비아' (2026-12-18): 3장부터 가끔 손님 대신 온다. 걸어오지 않고 입구 근처 마법진에 떠서 주문만 왼다.
+// 영웅 저주(hex)와 몬스터 축복(boon)을 번갈아 걸고, 하나씩만 유지된다(겹치지 않음). 주문을 외는 동안 때리면 끊긴다.
+// 손님 표(VISITOR_TYPES)와 따로 둔다: 손님 뽑기에 섞이지 않는다. 행동 monsters/silvia.js · 모델 render/silvia3d.js
+export const SILVIA_KEY = 'vis_silvia';
+export const SILVIA = {
+  ...base,
+  n: '실비아',
+  icon: '🔮',
+  kind: 'silvia',
+  tip: '주문을 욀 때 때리면 끊겨요!',
+  h: 4,
+  hp: 4200,
+  spd: 1.3,
+  dps: 0,
+  digDps: 0,
+  armor: 0.15,
+  gold: 60,
+  core: 0,
+  deathColor: 0x4ae08a,
+  deathDebris: [0x1c5a3a, 0xe8c860, 0xf2f2f2],
+  spell: { first: 4, every: 9, cast: 2, breakAt: 0.05, daze: 2.5, walk: 9, out: 4.5, stay: 55 },
+  hex: {
+    curse: { n: '저주', detail: '공격력 −20%', dmg: 0.8 },
+    silence: { n: '침묵', detail: '스킬 쿨타임 +50%', cd: 1.5 },
+    bind: { n: '속박', detail: '이동 속도 −30%', move: 0.7 },
+  },
+  boon: {
+    haste: { n: '가속', detail: '이동 속도 +30%', spd: 1.3 },
+    shield: { n: '보호막', detail: '체력 25% 보호막', pct: 0.25, time: 10 },
+    rage: { n: '격노', detail: '공격력 +40%', dps: 1.4 },
+  },
+  from: 3,
+  odds: { normal: 0.3, hard: 0.5 },
+  desc: '입구 근처 마법진에 떠서 주문을 욉니다. 영웅에게는 저주·침묵·속박을, 몬스터에게는 가속·보호막·격노를 겁니다. 주문을 외는 2초 동안 때리면 끊기고, 쓰러뜨리면 걸린 효과가 모두 풀려요.',
+};
 // 장에 맞는 손님 목록. ch 없음(도전 모드) = 전부 · groundOnly = 하늘의 적을 못 때리는 영웅
 export function visitorPool(ch, groundOnly = false) {
   const all = Object.keys(VISITOR_TYPES).filter(k => !ch || VISITOR_TYPES[k].chs.includes(ch));

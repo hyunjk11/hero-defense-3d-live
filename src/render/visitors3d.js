@@ -1,6 +1,7 @@
-// Æ¯º°ÇÑ ¼Õ´Ô ¸ðµ¨ °í¸£±â (data/visitors.js ÀÇ kind)
+// íŠ¹ë³„í•œ ì†ë‹˜ ëª¨ë¸ ê³ ë¥´ê¸° (data/visitors.js ì˜ kind)
 import { makeBeetle, makeTurtle, makeWorm } from './visitors-ground.js';
 import { makePhoenix, makeRedDragon, makeWhale } from './visitors-air.js';
+import { makeSilvia } from './silvia3d.js';
 
 const MAKE = {
   worm: makeWorm,
@@ -9,5 +10,6 @@ const MAKE = {
   dragon: makeRedDragon,
   phoenix: makePhoenix,
   whale: makeWhale,
+  silvia: makeSilvia,
 };
 export const makeVisitorEnemy = E => MAKE[E.kind]();

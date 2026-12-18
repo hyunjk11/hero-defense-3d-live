@@ -51,6 +51,15 @@ export function heroEffects(h, context = {}) {
         (context.focusPerk ? ` · ${context.focusPerk}` : ''),
     );
   }
+  if (context.silvia?.hex)
+    add(
+      'silvia-hex',
+      `실비아의 ${context.silvia.hex.n}`,
+      context.silvia.hex.detail,
+      null,
+      'debuff',
+      '실비아를 쓰러뜨리면 풀립니다',
+    );
   if (context.abyssal) {
     const s = context.abyssal;
     add(
@@ -116,6 +125,7 @@ const EFFECT_ICONS = {
   sustain: '⤳',
   focus: '◎',
   abyssal: '✦',
+  'silvia-hex': '🔮',
   'bless-dmg': '⚔',
   'bless-rate': '⚡',
   'bless-range': '🏹',

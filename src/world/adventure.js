@@ -19,7 +19,9 @@ import { occupied } from '../combat/build.js';
 import { spawnEnemy, hurt, removeEnemy } from '../monsters/enemy.js';
 import { groundY } from '../monsters/ai.js';
 import { ETYPES } from '../data/monsters.js';
-import { VISITOR_TYPES, visitorPool } from '../data/visitors.js';
+import { VISITOR_TYPES, SILVIA, SILVIA_KEY, visitorPool } from '../data/visitors.js';
+import { silviaClear, silviaHex } from '../monsters/silvia.js';
+import { preloadSilvia } from '../render/silvia3d.js';
 import { initVisitor, visitorTick } from '../monsters/visitors.js';
 import { hero, heroDamage } from '../heroes/hero.js';
 import { scene } from '../render/scene.js';
@@ -60,7 +62,7 @@ const fresh = () => ({
   cards: [],
   pw: makePowers(),
   pending: null,
-  mods: { hDmg: 1, hRate: 1, hRange: 1, hCd: 1, tDmg: 1, tRate: 1 },
+  mods: { hDmg: 1, hRate: 1, hRange: 1, hCd: 1, hMove: 1, tDmg: 1, tRate: 1 },
   k: { hDmg: 1, hRate: 1, hRange: 1, hCd: 1, tDmg: 1, tRate: 1, loot: 1, enemyHp: 1 },
   buffUntil: 0,
   nextObj: 0,
@@ -100,11 +102,13 @@ function buff(key, pct, at) {
 function syncMods() {
   const m = A.mods,
     k = A.k,
-    b = A.buffUntil > G.t ? 1.25 : 1;
-  m.hDmg = k.hDmg * b * A.pw.dmg();
+    b = A.buffUntil > G.t ? 1.25 : 1,
+    hex = silviaHex();
+  m.hDmg = k.hDmg * b * A.pw.dmg() * hex.dmg;
   m.hRate = k.hRate * A.pw.rate();
   m.hRange = k.hRange;
-  m.hCd = k.hCd;
+  m.hCd = k.hCd * hex.cd;
+  m.hMove = hex.move;
   if (m.tDmg !== k.tDmg || m.tRate !== k.tRate) {
     m.tDmg = k.tDmg;
     m.tRate = k.tRate;
@@ -123,6 +127,7 @@ function end() {
   for (const o of A.objs) dropObj(o);
   for (const z of A.zones) dropZone(z);
   A.pw.end();
+  silviaClear();
   closeCards();
   A = null;
   G.advMods = null;
@@ -962,7 +967,7 @@ const EVENTS = [
   },
 ];
 // ---------- 특별한 손님 (전용 몹 6종: data/visitors.js · monsters/visitors.js · render/visitors3d.js) ----------
-for (const [t, V] of Object.entries(VISITOR_TYPES))
+for (const [t, V] of [...Object.entries(VISITOR_TYPES), [SILVIA_KEY, SILVIA]])
   entry('v_' + t, 'visitor', V.icon, V.n, V.desc + ' 잡으면 장비 상자를 하나 더 받아요.');
 function special(type, hpMul, goldV, scale, tag) {
   const e = spawnEnemy(type, G.hpMul * hpMul);
@@ -986,15 +991,19 @@ function visitorLoot() {
   banner('🎁 장비 상자 획득! 마을에서 열어 보세요', '#ffe9a8', 2200);
 }
 function callVisitor(type) {
-  const V = VISITOR_TYPES[type],
-    e = special(type, 1, (20 + G.wave * 3) * lootMul(), 1, 'v_' + type);
+  const boss = type === SILVIA_KEY,
+    V = boss ? SILVIA : VISITOR_TYPES[type],
+    e = special(type, 1, (boss ? 60 + G.wave * 8 : 20 + G.wave * 3) * lootMul(), 1, 'v_' + type);
   if (!e) return null;
   initVisitor(e);
-  banner(`✨ 특별한 손님: ${V.n}! ${V.tip}`, '#ffd98a', 3000);
+  banner(boss ? `🔮 실비아 강림! ${V.tip}` : `✨ 특별한 손님: ${V.n}! ${V.tip}`, boss ? '#9af0b8' : '#ffd98a', 3000);
   Snd.roar?.(e.g.position);
-  ringFx(e.g.position, 5, 0xffe08a, 0.8);
+  ringFx(e.g.position, 5, boss ? 0x4ae08a : 0xffe08a, 0.8);
   return e;
 }
+// 실비아는 3장부터(도전 모드는 8웨이브부터) 손님 차례에 가끔 대신 온다: 한 판에 손님이든 실비아든 하나만
+const silviaComes = () =>
+  (STAGE ? STAGE.ch >= SILVIA.from : G.wave >= 8) && R() < (STAGE?.hard ? SILVIA.odds.hard : SILVIA.odds.normal);
 const visitCtx = { zone };
 function updSpecials(dt) {
   if (A.goblin === 'due' && G.phase === 'wave' && G.t - A.waveT > 5 && ETYPES.goblin) {
@@ -1006,12 +1015,23 @@ function updSpecials(dt) {
   }
   if (A.visitWave === G.wave && !A.visitor && G.phase === 'wave' && G.t - A.waveT > 8) {
     const melee = (G.heroes?.length ? G.heroes : [hero]).every(h => h.cls === 'warrior');
-    A.visitor = callVisitor(pick(visitorPool(STAGE?.ch, melee))) || 'none';
+    A.visitor =
+      (silviaComes() && callVisitor(SILVIA_KEY)) || callVisitor(pick(visitorPool(STAGE?.ch, melee))) || 'none';
   }
   for (let i = A.track.length - 1; i >= 0; i--) {
     const e = A.track[i],
       p = e.g.position;
     if (e.vis) visitorTick(e, dt, visitCtx);
+    if (e.silLeave && !e.dead && e.hp > 0) {
+      banner('🔮 실비아가 물러났다…', '#c8c8c8', 1800);
+      ringFx(p, 3, 0x4ae08a, 0.5);
+      removeEnemy(e);
+      const k = G.enemies.indexOf(e);
+      if (k >= 0) G.enemies.splice(k, 1);
+      A.track.splice(i, 1);
+      silviaClear();
+      continue;
+    }
     if (e.advTag === 'goblin' && !e.dead && e.hp > 0) {
       if (G.t % 0.5 < 0.05) emit(P, p.x, 1.4, p.z, 2, 0xffd24a, 2, 0.5);
       const [c, r] = toTile(p.x, p.z);
@@ -1030,6 +1050,7 @@ function updSpecials(dt) {
         seen(e.advTag === 'goblin' ? E_GOBLIN : e.advTag);
         if (e.advTag !== 'goblin') visitorLoot();
       }
+      if (e.advTag === 'v_' + SILVIA_KEY) silviaClear();
       A.track.splice(i, 1);
     }
   }
@@ -1073,6 +1094,7 @@ export function updAdventure(dt) {
     R = mulberry32((Math.random() * 2 ** 32) >>> 0);
     A = fresh();
     G.advMods = A.mods;
+    if (!STAGE || STAGE.ch >= SILVIA.from) preloadSilvia();
     const total = STAGE ? STAGE.waves : 0;
     A.visitWave = STAGE ? Math.max(2, Math.ceil(total * (0.4 + R() * 0.3))) : 4 + Math.floor(R() * 3);
     if (G.wave === 0) {
