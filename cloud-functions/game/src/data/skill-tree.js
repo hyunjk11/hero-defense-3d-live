@@ -41,7 +41,7 @@ const branchE={
 };
 // 사신 수녀(낫): 총사와 같은 id·같은 효과, 이름과 설명만 낫에 맞춤 (탄창·사격 대신 베기)
 const thornBasic=[opt('stack','거듭 베기','같은 대상 기본 피해: 벨 때마다 +9%, 최대 +16% · 첫 베기 −4%',{stack:true}),opt('switch','새 제물','새 대상 첫 베기 +18% · 이어 베기 −4%',{switch:true})];
-const thornFinal=[opt('sustain','끈질긴 낫','같은 적 2타째부터 기본 피해 +20% · 새 대상 첫 타 -10%',{sustain:true}),opt('mobile','멈춰 베기','이동을 멈추고 벤 첫 타 +18% · 이어 베기 -6%',{halt:true})];
+const thornFinal=[opt('sustain','끈질긴 낫','같은 적 2타째부터 기본 피해 +20% · 새 대상 첫 타 -10%',{sustain:true}),opt('mobile','멈춰 베기','이동을 멈춘 뒤 6초 동안 기본 피해 +15%',{halt:true})];
 const paladinOperation=[opt('assault','공세 운용','Q 피해·E 흡수 +8%, 쿨 -6% · 받는 피해 +8%',{qMul:1.08,eShield:1.08,qCd:.94,eCd:.94,taken:1.08}),operation[1]];
 const dragonFinal=[opt('pursuit','기공 연투','E 후 6초간 장풍 기본 피해 +25% · 근접 -8%',{pursuitRanged:true,melee:.92}),final.fighter[1]];
 export const treeOptions=(hero,branch,tier)=>!branches[hero]?.includes(branch)?[]:tier===15?(branch==='thorn'?thornBasic:basic[hero]):tier===20?q[branch]||[]:tier===30?branchE[branch]:tier===40?(branch==='paladin'?paladinOperation:operation):tier===50?(branch==='dragon'?dragonFinal:branch==='thorn'?thornFinal:final[hero]):[];
@@ -80,7 +80,7 @@ export function basicTreeMul(h,target,mode='ranged',now=0,deferImpact=false) {
   if(m.pressure)k*=target?.E?.boss||target?.elite?1.25:.94;
   if(m.siege&&target?.g&&h.g){const d=Math.hypot(target.g.position.x-h.g.position.x,target.g.position.z-h.g.position.z);k*=d>=7?1.2:d<4?.9:1;}
   if(m.mobile)k*=h.treeMoving?1.18:.94;
-  if(m.halt){k*=h.treeMoved?1.18:.94;h.treeMoved=0;}
+  if(m.halt){if(h.treeMoved){h.treeHaltUntil=now+6;h.treeMoved=0;}if(now<(h.treeHaltUntil||0))k*=1.15;}
   if(m.pursuit&&mode==='melee'&&now<(h.treeFollowUntil||0))k*=1.3;
   if(m.pursuitRanged&&mode==='ranged'&&now<(h.treeFollowUntil||0))k*=1.25;
   if(m.flow){if(mode==='ranged')h.treeFlowUntil=now+4;else if(now<(h.treeFlowUntil||0))k*=1.25;}
