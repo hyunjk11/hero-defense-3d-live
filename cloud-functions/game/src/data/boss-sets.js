@@ -24,7 +24,8 @@ export const MORVIA = {
     { pieces: 3, stats: { skill: 12 } },
   ],
 };
-export const ABYSSAL_PROC = Object.freeze({ hits: 5, icd: 3, mul: 1, radius: 2.4, max: 3 });
+// 3세트 '별의 동행': 작은 별이 every 초마다 range 안의 가장 가까운 적을 bolt 배로 쏘고, gauge 번 맞히면 심연 유성(반경 radius, 최대 max 명에게 mul 배)
+export const ABYSSAL_STAR = Object.freeze({ every: 1.2, bolt: 0.2, range: 7, gauge: 10, mul: 2, radius: 3, max: 5 });
 export const ABYSSAL = {
   key: 'abyssal',
   n: '심연의 별',
@@ -50,8 +51,8 @@ export const ABYSSAL = {
     {
       pieces: 3,
       stats: {},
-      effect: 'abyssalResonance',
-      desc: '별의 공명: 기본 공격 5회마다 대상 주변 반경 2.4의 적 최대 3명에게 공격력 100% 추가 피해. 재사용 3초. 무기 전설 효과와 별도 발동.',
+      effect: 'abyssalStar',
+      desc: '별의 동행: 작은 별이 따라다니며 1.2초마다 가까운 적을 공격(공격력 20%). 10번 맞히면 심연 유성이 떨어져 반경 3의 적 최대 5명에게 공격력 200% 피해. 무기 전설 효과와 별도.',
     },
   ],
 };

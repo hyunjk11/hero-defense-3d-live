@@ -115,7 +115,7 @@ async function startStageRun2(logged) {
     if(!repeat||epoch!==Acc.sessionId()){go({town:1},0);return;}
   }
   const s = Acc.load(); s.hero = Sh.usableHero(s.hero); if (!await prepareGrowth(STAGE.id, s.hero)) { enterTown(); if (HG.pendingSortieSettings()) banner(Acc.SAVE_WAIT_MESSAGE); return; } if(repeat&&!G.xpRun?.repeat){go({town:1},0);return;} if(STAGE.hard&&!G.xpRun){enterTown();banner(STAGE.hell?'헬 출정 확인 실패':'하드 출정 확인 실패 · 연결과 해금 확인');return;} showSelect(); $('select').classList.add('hidden'); hideAll(); s.hero = Sh.usableHero(s.hero); // 잠긴 유료 영웅이면 기본 영웅
-  G.perm = s.heroLv[s.hero]; G.equip = E.bonus(s, s.hero); G.legend = E.legendOf(s, s.hero); G.adv = AD.advOf(s.hero, s.adv[s.hero]); G.advBar = AD.advBarMul(G.adv); G.barRes = SX.barMul(SX.barLv(s)); G.dropCh = STAGE ? STAGE.ch : P.openChapters(s); G.runBossKills = []; G.grow = true; G.research = s.research; G.runDrops = []; G.runVisitors = 0; G.runStart = performance.now(); G.stage = STAGE; G.gold += STAGE.startGold || 0; applyEndgameResearch(); G.pacts = STAGE.inferno ? (G.xpRun?.pacts || []) : []; G.gold = Math.floor(G.gold * startGoldMul(G.pacts)); G.phase = 'select';
+  G.perm = s.heroLv[s.hero]; G.equip = E.bonus(s, s.hero); G.legend = E.legendOf(s, s.hero); G.adv = AD.advOf(s.hero, s.adv[s.hero]); G.advBar = AD.advBarMul(G.adv); G.barRes = SX.barMul(SX.barLv(s)); G.dropCh = STAGE ? STAGE.ch : P.openChapters(s); G.runBossKills = []; G.grow = true; G.research = s.research; G.runDrops = []; G.runVisitors = 0; G.runSilvia = 0; G.runStart = performance.now(); G.stage = STAGE; G.gold += STAGE.startGold || 0; applyEndgameResearch(); G.pacts = STAGE.inferno ? (G.xpRun?.pacts || []) : []; G.gold = Math.floor(G.gold * startGoldMul(G.pacts)); G.phase = 'select';
   if (STAGE.hard && G.xpRun?.party) {
     const run = G.xpRun, current = () => G.xpRun === run && Acc.A.user?.id === run.owner && Acc.sessionId() === run.session;
     $('loading').classList.remove('hidden');
@@ -251,7 +251,7 @@ async function startChallengeRun() {
   const s = Acc.load(); s.hero = Sh.usableHero(s.hero);
   if (!await prepareGrowth(null, s.hero)) { enterTown(); if (HG.pendingSortieSettings()) banner(Acc.SAVE_WAIT_MESSAGE); return; }
   showSelect(); $('select').classList.add('hidden'); hideAll();
-  G.perm = s.heroLv[s.hero]; G.equip = E.bonus(s, s.hero); G.legend = E.legendOf(s, s.hero); G.adv = AD.advOf(s.hero, s.adv[s.hero]); G.advBar = AD.advBarMul(G.adv); G.barRes = SX.barMul(SX.barLv(s)); G.dropCh = P.openChapters(s); G.runBossKills = []; G.grow = true; G.research = s.research; G.runDrops = []; G.runVisitors = 0; G.runStart = performance.now(); applyEndgameResearch(); G.phase = 'select'; choose(s.hero); $('retreat').classList.remove('hidden'); $('fade').classList.remove('on');
+  G.perm = s.heroLv[s.hero]; G.equip = E.bonus(s, s.hero); G.legend = E.legendOf(s, s.hero); G.adv = AD.advOf(s.hero, s.adv[s.hero]); G.advBar = AD.advBarMul(G.adv); G.barRes = SX.barMul(SX.barLv(s)); G.dropCh = P.openChapters(s); G.runBossKills = []; G.grow = true; G.research = s.research; G.runDrops = []; G.runVisitors = 0; G.runSilvia = 0; G.runStart = performance.now(); applyEndgameResearch(); G.phase = 'select'; choose(s.hero); $('retreat').classList.remove('hidden'); $('fade').classList.remove('on');
   const bt = equipLine(G.equip); if (bt) setTimeout(() => banner(bt, '#ffe08a', 2200), 900);
 }
 

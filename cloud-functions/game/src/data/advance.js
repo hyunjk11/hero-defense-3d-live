@@ -7,34 +7,34 @@ import * as ST from './stages.js';
 export const ADV = {
   archer: {
     wind: { n: '바람의 순찰자', icon: '🍃', c: '#9affe0', col: 0x9affe0, d: '공격속도 ×1.25 · 피해 ×0.9 · 기본 공격 대상 2명(두 번째 70%) — 다수 처리', mod: { rate: 1.25, dmg: .9 }, atk: { targets: 2, k2: .7 },
-      skill: 'storm', sk: '폭풍 화살비', sd: '반경 4.2→5.5 · 화살 36→48 · 맞은 적 1초 30% 둔화', tower: { arrow: { rate: 1.06, br: { multi: { targets: 1 } } } }, td: '화살 타워 공속 +6% · 연발 사수 대상 +1', ws: 1 },
-    hawk: { n: '매의 눈 저격수', icon: '🦅', c: '#ffd86a', col: 0xffd86a, d: '사거리 ×1.3 · 피해 ×1.7 · 공격속도 ×0.65 · 체력 높은 적(보스) 우선 + 방어 무시', mod: { range: 1.3, dmg: 1.7, rate: .65 }, atk: { prio: 'hp', ap: true },
+      skill: 'storm', sk: '폭풍 화살비', sd: '반경 4.2→5.5 · 화살 36→48 · 한 발 피해 +73% · 맞은 적 1초 30% 둔화', tower: { arrow: { rate: 1.06, br: { multi: { targets: 1 } } } }, td: '화살 타워 공속 +6% · 연발 사수 대상 +1', ws: 1 },
+    hawk: { n: '매의 눈 저격수', icon: '🦅', c: '#ffd86a', col: 0xffd86a, d: '사거리 ×1.3 · 피해 ×1.7 · 공격속도 ×0.65 · 체력 높은 적(보스) 우선 + 방어 무시 · 보스에게 주는 모든 피해 +40%', mod: { range: 1.3, dmg: 1.7, rate: .65 }, atk: { prio: 'hp', ap: true, bossDmg: 1.4 },
       skill: 'snipe', sk: '일섬 저격', sd: '화살비 대신 직선 관통 600% 한 발 (방어 무시)', tower: { arrow: { rng: 1.05, br: { snipe: { dmg: 1.1 } } } }, td: '저격수 타워 피해 +10% · 화살 타워 사거리 +5%', ws: 1.1 },
   },
   mage: {
     flame: { n: '업화의 대마도사', icon: '🔥', c: '#ff9a4a', col: 0xff8a3a, d: '폭발 범위 2→3 · 피해 ×0.95 · 착탄 지점 1.5초 불꽃(초당 15%)', mod: { aoe: 3, dmg: .95 }, atk: { burn: { t: 1.5, k: .15, r: 1.6 } },
       skill: 'meteors', sk: '유성우', sd: '메테오 1개(×16) → 3개(각 ×7, 0.3초 간격, 반경 3 산포)', tower: { cannon: { splash: 1.08 } }, td: '대포 타워 폭발 반경 +8%', ws: 1.1 },
     frost: { n: '서리 마녀', icon: '❄️', c: '#8ae8ff', col: 0x8ae8ff, d: '공격마다 1.5초 30% 둔화 · 5번째 공격마다 0.8초 빙결(보스 0.3초) · 공격속도 ×1.1', mod: { rate: 1.1 }, atk: { slow: .3, slowT: 1.5, freezeEvery: 5, freezeT: .8, freezeBoss: .3 },
-      skill: 'glacier', sk: '빙하 낙하', sd: '거대 빙하 낙하 300% + 반경 5 적 2초 빙결(보스 0.5초)', tower: { magic: { slowAdd: .1, br: { frost: { freezeEvery: 3 } } } }, td: '마법 타워 둔화 +10%p · 서리 결정 빙결 주기 4→3', ws: 1.1 },
+      skill: 'glacier', sk: '빙하 낙하', sd: '거대 빙하 낙하 1300% + 반경 5 적 2초 빙결(보스 0.5초)', tower: { magic: { slowAdd: .1, br: { frost: { freezeEvery: 3 } } } }, td: '마법 타워 둔화 +10%p · 서리 결정 빙결 주기 4→3', ws: 1.1 },
   },
   warrior: {
     paladin: { n: '성기사', icon: '🛡️', c: '#ffe9a0', col: 0xffe9a0, d: '체력 ×1.25 · 방어 .40→.55 · 피격 시 10% 확률 주변 적 0.5초 기절(내부 쿨 2초)', mod: { hp: 1.25, armor: .55 }, atk: { stunCh: .1, stunT: .5, stunCd: 2, stunR: 3 },
-      skill: 'sanct', sk: '성역', sd: '4초 성역(반경 3.5): 적 40% 둔화 + 0.5초마다 공격력 100% · 영웅 초당 3% 회복', tower: { bar: 1.15 }, td: '바리케이드 체력 +15%', ws: 1.1 },
-    berserk: { n: '광전사', icon: '💢', c: '#ff5a5a', col: 0xff4a4a, d: '공격속도 ×1.3 · 피해 ×0.8 · 방어 .40→.25 · 피해의 4% 흡혈 · 체력 50% 이하 공격력 +20%', mod: { rate: 1.3, dmg: .8, armor: .25 }, atk: { leech: .04, lowHp: .5, lowAtk: 1.2 },
+      skill: 'sanct', sk: '성역', sd: '4초 성역(반경 3.5): 적 40% 둔화 + 0.5초마다 공격력 155% · 영웅 초당 3% 회복', tower: { bar: 1.15 }, td: '바리케이드 체력 +15%', ws: 1.1 },
+    berserk: { n: '광전사', icon: '💢', c: '#ff5a5a', col: 0xff4a4a, d: '공격속도 ×1.3 · 피해 ×0.8 · 방어 .40→.25 · 피해의 4% 흡혈 · 체력 50% 이하 공격력 +20% · 보스에게 주는 모든 피해 +30%', mod: { rate: 1.3, dmg: .8, armor: .25 }, atk: { leech: .04, lowHp: .5, lowAtk: 1.2, bossDmg: 1.3 },
       skill: 'bloodspin', sk: '피의 회오리', sd: '지속 2.5→4초 · 회전 반경 +20% · 회전 중 이동 +30%', tower: { cannon: { dmg: 1.05 } }, td: '대포 타워 피해 +5%', ws: 1.2 },
   },
   gunner: {
     duel: { n: '장미 결투가', icon: '🌹', c: '#ff9ad0', col: 0xff9ad0, d: '공격속도 ×1.2 · 6번째 탄마다 도탄(3명, 각 50%) 확정 — 지속 화력', mod: { rate: 1.2 }, atk: { ricoEvery: 6, ricoN: 3, ricoK: .5 },
-      skill: 'rose+', sk: '로즈 피니시+', sd: '지속 +40% · 탄 수 +30%', tower: { arrow: { rate: 1.05 } }, td: '화살 타워 공속 +5%', ws: 1 },
+      skill: 'rose+', sk: '로즈 피니시+', sd: '지속 +40% · 탄 수 +30% · 피해 ×2.1', tower: { arrow: { rate: 1.05 } }, td: '화살 타워 공속 +5%', ws: 1 },
     // 2026-10-22 교체: 가시 장미 포격수(🥀 소폭발·장미 포탄) → 장미 저격수. 키 'thorn' 유지 = 기존 저장의 2차 전직이 비용 없이 그대로 새 분기가 됨
     // 느리지만 강한 소총: 관통(3명 100/70/50%) · 치명 +15% · 보스/정예 +20%. model/prop = 이 분기일 때만 지연 로딩하는 소총 모델(실패하면 쌍권총 모델)
-    thorn: { n: '장미 저격수', icon: '🎯', c: '#c8174a', col: 0xc8174a, d: '공격속도 ×0.45 · 피해 ×2.5 · 사거리 ×1.4 · 소총 탄이 일직선 3명 관통(100/70/50%) · 치명타 확률 +15% · 보스/정예 피해 +20%', mod: { rate: .45, dmg: 2.5, range: 1.4 }, atk: { pierce: [1, .7, .5], pierceW: .75, crit: 15, bossK: 1.2 },
-      skill: 'pierceshot', sk: '관통 저격', sd: '0.6초 조준 → 직선 위 모든 적(보스 포함)에게 600% 관통 저격', tower: { arrow: { rng: 1.08 } }, td: '화살 타워 사거리 +8%', ws: 1, model: 'rose_rifle_meshy', prop: 'rose_rifle_gun' },
+    thorn: { n: '장미 저격수', icon: '🎯', c: '#c8174a', col: 0xc8174a, d: '공격속도 ×0.45 · 피해 ×2.5 · 사거리 ×1.4 · 소총 탄이 일직선 3명 관통(100/70/50%) · 치명타 확률 +15% · 기본 공격 보스/정예 피해 +20% · 보스에게 주는 모든 피해 +30%', mod: { rate: .45, dmg: 2.5, range: 1.4 }, atk: { pierce: [1, .7, .5], pierceW: .75, crit: 15, bossK: 1.2, bossDmg: 1.3 },
+      skill: 'pierceshot', sk: '관통 저격', sd: '0.6초 조준 → 직선 위 모든 적(보스 포함)에게 1100% 관통 저격', tower: { arrow: { rng: 1.08 } }, td: '화살 타워 사거리 +8%', ws: 1, model: 'rose_rifle_meshy', prop: 'rose_rifle_gun' },
   },
   // 서윤(2026-10-24, 기획 /workspace/plans/SEOYUN_ADV_2026-10-23.md): 권법 특화 vs 기공술 특화. 동작 = heroes/fighter.js (ftOpt 로 전직 수치를 읽음 — FT 전역 상수는 불변)
   // atk: fin 3타 완성 뒤 다음 유효 근접 타격 추가 피해 · leech 콤보 피해 회복 비율 · leechCap 콤보 1회 회복 상한(최대 체력 비율) / jpFull 완전 충전 시간 · jpFullMul 완전 장풍 배수 · jpWMul 판정 폭 배수 · jpSlow/jpSlowT 장풍 둔화
   fighter: {
-    tiger: { n: '백호권성', icon: '🐯', c: '#ff6a3d', col: 0xff6a3d, d: '공격속도 ×1.2 · 피해 ×0.9 · 3연타 완성 뒤 다음 근접 타격 +35% · 콤보 피해의 2% 회복(콤보당 최대 체력 2%까지) — 붙어서 몰아치는 권법', mod: { dmg: .9, rate: 1.2 }, atk: { fin: .35, leech: .02, leechCap: .02 },
+    tiger: { n: '백호권성', icon: '🐯', c: '#ff6a3d', col: 0xff6a3d, d: '공격속도 ×1.2 · 피해 ×0.9 · 3연타 완성 뒤 다음 근접 타격 +35% · 콤보 피해의 2% 회복(콤보당 최대 체력 2%까지) — 붙어서 몰아치는 권법 · 보스에게 주는 모든 피해 +50%', mod: { dmg: .9, rate: 1.2 }, atk: { fin: .35, leech: .02, leechCap: .02, bossDmg: 1.5 },
       skill: 'tigerquake', sk: '백호진천권', sd: '제자리에서 기를 모아 땅을 내려침 → 땅이 폭발해 주변(반경 6) 500% + 0.8초 기절(보스 제외) → 충격파가 10 까지 퍼지며 200% · 백호의 기운 · 시전 중 받는 피해 -30%', tower: { arrow: { rate: 1.05 } }, td: '화살 타워 공격속도 +5%', ws: 1 },
     dragon: { n: '천기권사', icon: '🐉', c: '#65dfff', col: 0x65dfff, d: '피해 ×1.2 · 공격속도 ×0.9 · 장풍 완전 충전 1.2→0.8초 · 완전 장풍 250→300% · 판정 폭 +20% · 장풍 맞은 적 1초 20% 둔화 — 대열을 꿰뚫는 기공', mod: { dmg: 1.2, rate: .9 }, atk: { jpFull: .8, jpFullMul: 3, jpWMul: 1.2, jpSlow: .2, jpSlowT: 1 },
       skill: 'dragonwave', sk: '천룡파', sd: '거대한 푸른 용이 적을 쫓아 날아감(비행 24 · 폭 3.8 · 가까운 적 자동 추적) 관통 500% (적마다 1회) · 일반 적 1초 기절 / 보스 2초 25% 둔화', tower: { magic: { rng: 1.06 } }, td: '마법 타워 사거리 +6%', ws: 1 },

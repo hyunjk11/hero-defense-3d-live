@@ -8,7 +8,10 @@ import { packSave } from '../src/account/storage.js';
 const now = 1800000000000,
   iso = new Date(now).toISOString(),
   user = { id: 'visitor-a', email: 'a@example.invalid' };
-const rng = (n = 123) => () => (n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296;
+const rng =
+  (n = 123) =>
+  () =>
+    (n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296;
 const fixture = () =>
   new MemoryStore({ hd3d_progress: [{ user_id: user.id, data: packSave(P.empty()), merged: true, updated_at: iso }] });
 const saved = db => P.clean(db.tables.hd3d_progress[0].data);
@@ -81,4 +84,68 @@ test('깜짝 손님 처치 수는 한도를 넘길 수 없다', async () => {
   await settle(base, 'challenge_settle', 7);
   assert((await settle(db, 'challenge_settle', 7, { p_visitors: 2 })).data.ok);
   assert.equal(gear(db), gear(base) + 2);
+});
+
+// 적 보스 실비아 처치 보상 (2026-12-18): 영혼석 300 + 10% 확률로 심연의 별 장비 (서버가 뽑음)
+test('실비아 처치는 영혼석 300을 더 주고, 낮은 확률로 심연의 별 장비를 준다', async () => {
+  const a = fixture(),
+    b = fixture();
+  run(a, { stage: '3-1', wave: 3 });
+  run(b, { stage: '3-1', wave: 3 });
+  await settle(a, 'normal_settle', 3, { p_visitors: 1 });
+  const r = await settle(b, 'normal_settle', 3, { p_visitors: 1, p_silvia: 1 });
+  assert(r.data.ok);
+  assert.equal(saved(b).souls, saved(a).souls + 300);
+  assert.equal(r.data.souls, saved(b).souls);
+  assert((await settle(b, 'normal_settle', 3, { p_visitors: 1, p_silvia: 1 })).data.already);
+  assert.equal(saved(b).souls, saved(a).souls + 300);
+  let abyssal = 0;
+  const N = 200;
+  for (let i = 0; i < N; i++) {
+    const db = fixture();
+    run(db, { stage: '3-1', wave: 3 });
+    const out = await runEconomyOperation(
+      db,
+      user,
+      {
+        kind: 'rpc',
+        name: 'hd3d_normal_settle',
+        args: {
+          p_token: 'visitor-run',
+          p_wave: 3,
+          p_kills: 5,
+          p_stars: 0,
+          p_drops: [],
+          p_bossKills: [],
+          p_visitors: 1,
+          p_silvia: 1,
+        },
+      },
+      { now, random: rng(1000 + i * 7919) },
+    );
+    const s = saved(db),
+      got = [...s.chests, ...s.inv, ...s.stor].filter(
+        x => (x.it || x).set === 'abyssal' || (x.it || x).c === 'abyssal',
+      );
+    assert(got.length <= 1 && out.data.ok);
+    abyssal += got.length;
+  }
+  assert(abyssal >= 5 && abyssal <= 45, `심연의 별 ${abyssal}/${N}`);
+});
+test('실비아 처치는 3장부터(도전 모드 8웨이브부터), 손님 처치와 함께일 때만 인정된다', async () => {
+  for (const [cfg, name, wave, extra] of [
+    [{ stage: '1-1', wave: 2 }, 'normal_settle', 2, { p_visitors: 1, p_silvia: 1 }],
+    [{ stage: '3-1', wave: 3 }, 'normal_settle', 3, { p_silvia: 1 }],
+    [{ stage: '3-1', wave: 3 }, 'normal_settle', 3, { p_visitors: 1, p_silvia: 2 }],
+    [{ stage: '3-1', wave: 3 }, 'normal_settle', 3, { p_visitors: 1, p_silvia: true }],
+    [{ stage: null, mode: 'challenge', wave: 7 }, 'challenge_settle', 7, { p_visitors: 1, p_silvia: 1 }],
+  ]) {
+    const db = fixture();
+    run(db, cfg);
+    await assert.rejects(settle(db, name, wave, extra));
+    assert.equal(saved(db).souls, 0);
+  }
+  const db = fixture();
+  run(db, { stage: null, mode: 'challenge', wave: 8 });
+  assert((await settle(db, 'challenge_settle', 8, { p_visitors: 1, p_silvia: 1 })).data.ok);
 });

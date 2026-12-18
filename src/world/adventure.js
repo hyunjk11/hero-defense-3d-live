@@ -979,16 +979,23 @@ function special(type, hpMul, goldV, scale, tag) {
   return e;
 }
 // 특별한 손님 보상 = 장비 상자 1개 (골드 대신). 로그인: 처치 수를 정산 때 서버에 알리고 서버가 뽑는다 · 게스트: 바로 뽑아 판 보상에 넣는다
-function visitorLoot() {
+function visitorLoot(silvia = false) {
   if (!G.perm || !G.hero || G.stage?.hard) return;
   if (Acc.A.user) {
     if (!Acc.A.sb?.serverEconomy) return;
     G.runVisitors = (G.runVisitors || 0) + 1;
+    if (silvia) G.runSilvia = 1;
   } else
     (G.runDrops ||= []).push(
       randomItem(G.hero.cls, chestOdds(Math.floor(G.wave / 5) + 1), Math.random, undefined, G.dropCh),
     );
-  banner('🎁 장비 상자 획득! 마을에서 열어 보세요', '#ffe9a8', 2200);
+  banner(
+    silvia && Acc.A.user
+      ? '🎁 실비아 처치! 장비 상자 + 영혼석 300 (결과 화면에서 받아요)'
+      : '🎁 장비 상자 획득! 마을에서 열어 보세요',
+    '#ffe9a8',
+    2400,
+  );
 }
 function callVisitor(type) {
   const boss = type === SILVIA_KEY,
@@ -1048,7 +1055,7 @@ function updSpecials(dt) {
     if (e.dead || e.hp <= 0 || !G.enemies.includes(e)) {
       if (e.hp <= 0) {
         seen(e.advTag === 'goblin' ? E_GOBLIN : e.advTag);
-        if (e.advTag !== 'goblin') visitorLoot();
+        if (e.advTag !== 'goblin') visitorLoot(e.advTag === 'v_' + SILVIA_KEY);
       }
       if (e.advTag === 'v_' + SILVIA_KEY) silviaClear();
       A.track.splice(i, 1);

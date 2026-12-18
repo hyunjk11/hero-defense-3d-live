@@ -1,5 +1,6 @@
 // 챕터별 몬스터 구성 → 웨이브 대기열 (순수 로직, node 테스트 가능: tests/roster.test.mjs)
 import { ETYPES, ROSTERS, ENDLESS_MIX, rosterShare, NEW_TYPES, NEW_WEIGHT, newShare } from '../data/monsters.js';
+import { WAVE_THEMES, themeOf, themePool, themeHpK } from '../data/wave-themes.js';
 
 export const stageLevel = (stage, n) => n + (stage.idx || 0) * 2 + (stage.lvUp || 0); // Optional content level offset.
 // 레벨 lv에서 등장 가능한 [종류, 가중치]
@@ -7,11 +8,15 @@ export function rosterPool(ch, lv) {
   const R = ROSTERS[ch];
   return R ? R.pool.filter(p => lv >= p[2]).map(p => [p[0], p[1]]) : [];
 }
-const stagePool = (stage, n) =>
+const basePool = (stage, n) =>
   rosterPool(stage.ch, stageLevel(stage, n)).map(([type, weight]) => [
     type,
     weight * (stage.enemyWeights?.[type] ?? 1),
   ]);
+// 주제 웨이브 (data/wave-themes.js): 같은 장 몬스터의 비율·마릿수만 바뀐다
+export const waveTheme = (stage, n) => (stage ? themeOf(stage, n, basePool(stage, n), ETYPES) : null);
+export const themeHp = (stage, n) => themeHpK(waveTheme(stage, n), basePool(stage, n), ETYPES);
+const stagePool = (stage, n) => themePool(waveTheme(stage, n), basePool(stage, n), ETYPES);
 export function pickFrom(pool, rand) {
   const sum = pool.reduce((a, p) => a + p[1], 0);
   let x = rand() * sum;
@@ -33,6 +38,7 @@ export function stageWave(stage, n, count, rand) {
     pool = stagePool(stage, n),
     q = [];
   if (!pool.length) return null;
+  count = Math.round(count * (WAVE_THEMES[waveTheme(stage, n)]?.count || 1));
   const fresh = ROSTERS[stage.ch].pool.filter(p => p[2] === lv && lv > 1).map(p => p[0]);
   const guar = [];
   for (const t of fresh.slice(0, 3)) {
@@ -82,12 +88,14 @@ export function endlessMix(q, n, rand) {
 // 도전 모드 보스: 5웨이브마다, 10의 배수는 챕터 보스 순환 (숲 → 설원 → 화산 → 폐허)
 const CH_BOSSES = ['boss_forest', 'boss_snow', 'boss_fire', 'boss_ruins'];
 export const endlessBoss = n => (n % 10 !== 0 ? 'boss' : CH_BOSSES[(n / 10 - 1) % CH_BOSSES.length]);
+// 중간 보스: 하드 1~4장은 기존 해골 군주 그대로 (hardMini)
+const midBoss = s => (s.hard && ROSTERS[s.ch]?.hardMini) || ROSTERS[s.ch]?.miniboss || 'boss';
 // 생성과 미리보기가 공유하는 보스 규칙. 챕터 최종전에는 해당 보스 한 마리만.
 export function waveBoss(stage, n, classic = false) {
   if (stage?.hell && !classic) return n === stage.waves ? stage.bossType : null;
   if (stage && n === stage.waves)
-    return !classic ? (stage.boss ? ROSTERS[stage.ch]?.boss : ROSTERS[stage.ch]?.miniboss) || 'boss' : 'boss';
-  return n % 5 === 0 ? (classic ? 'boss' : stage ? ROSTERS[stage.ch]?.miniboss || 'boss' : endlessBoss(n)) : null;
+    return !classic ? (stage.boss && ROSTERS[stage.ch]?.boss) || midBoss(stage) : 'boss';
+  return n % 5 === 0 ? (classic ? 'boss' : stage ? midBoss(stage) : endlessBoss(n)) : null;
 }
 // 대기열에서 처음 보는 종류 (seen: Set) — 신규 몬스터 알림용
 export const newTypes = (q, seen) => [...new Set(q)].filter(t => !seen.has(t) && !ETYPES[t].child);
@@ -161,10 +169,10 @@ export function previewWave(stage, n, classic = false) {
     if (z > 0) for (const [t, p] of out) out.set(t, p / z);
   } // 무리 몬스터는 한 번 뽑힐 때 pack 마리 → 마릿수 비율
   const list = [...out]
-    .filter(([t, p]) => p >= 0.005 && !ETYPES[t].child)
+    .filter(([t, p]) => p >= 0.001 && !ETYPES[t].child)
     .map(([t, p]) => ({ t, share: p, fresh: fresh.includes(t) }))
     .sort((a, b) => b.fresh - a.fresh || b.share - a.share);
-  return { n, boss, list };
+  return { n, boss, list, theme: classic ? null : waveTheme(stage, n) };
 }
 // 짧은 특성 (미리보기 칸에 한두 단어)
 export function monTrait(t) {

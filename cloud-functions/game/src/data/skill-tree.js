@@ -34,7 +34,7 @@ const branchE={
  frost:[opt('spread','퍼지는 눈보라','E 반경 +20% · 피해 -12%',{eRadius:1.2,eMul:.88}),opt('center','응축 빙설','E 반경 -20% · 피해 +20%',{eRadius:.8,eMul:1.2})],
  paladin:[opt('quakewide','성광 확산','E 충격 반경 +20% · 보호막 흡수 -20%',{eRadius:1.2,eShield:.8}),opt('quakestrike','응축 방벽','E 보호막 흡수 +25% · 지속 -25%',{eShield:1.25,eDuration:.75})],
  berserk:[opt('quakewide','넓은 혈전','E 범위 +20% · 피해 -10%',{eRadius:1.2,eMul:.9}),opt('quakestrike','집중 혈전','E 범위 -20% · 피해 +20%',{eRadius:.8,eMul:1.2})],
- duel:[opt('fan','표적 포착','E 표적 탐색 반경 +20% · 피해 -10%',{eRadius:1.2,eMul:.9}),opt('beam','압축 사격','E 표적 탐색 반경 -20% · 쿨 -12%',{eRadius:.8,eCd:.88})],
+ duel:[opt('fan','만발','E 반경 +20% · 피해 -10%',{eRadius:1.2,eMul:.9}),opt('beam','빠른 개화','E 반경 -20% · 쿨 -12%',{eRadius:.8,eCd:.88})],
  thorn:[opt('fan','넓은 조준','E 명중 폭 +20% · 피해 -10%',{eRadius:1.2,eMul:.9}),opt('beam','정밀 장전','E 명중 폭 -20% · 쿨 -12%',{eRadius:.8,eCd:.88})],
  tiger:[opt('dashwide','넓은 연격','E 범위 +20% · 피해 -10%',{eRadius:1.2,eMul:.9}),opt('dashstrike','압축 연격','E 피해 +20% · 밀치기 -40%',{eMul:1.2,eKnock:.6})],
  dragon:[opt('dashwide','넓은 묘풍','E 명중 폭 +20% · 피해 -10%',{eRadius:1.2,eMul:.9}),opt('dashstrike','압축 묘풍','E 피해 +20% · 비행거리 -25%',{eMul:1.2,eReach:.75})],
