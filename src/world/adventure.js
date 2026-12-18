@@ -1003,6 +1003,7 @@ function callVisitor(type) {
     e = special(type, 1, (boss ? 60 + G.wave * 8 : 20 + G.wave * 3) * lootMul(), 1, 'v_' + type);
   if (!e) return null;
   initVisitor(e);
+  if (boss) seen('v_' + type); // 실비아는 만나기만 해도 도감에 등록 (잘 안 나오고 55초 뒤 물러나서). 처치 보상은 그대로 잡아야 받는다
   banner(boss ? `🔮 실비아 강림! ${V.tip}` : `✨ 특별한 손님: ${V.n}! ${V.tip}`, boss ? '#9af0b8' : '#ffd98a', 3000);
   Snd.roar?.(e.g.position);
   ringFx(e.g.position, 5, boss ? 0x4ae08a : 0xffe08a, 0.8);
