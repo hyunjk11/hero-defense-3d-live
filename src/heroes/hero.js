@@ -174,7 +174,7 @@ function updHero(dt) {
   else { h.stuckT = 0; h.stuckD = 1e9; }
   if (!moving && !passAt(h.g.position.x, h.g.position.z)) { h.stuckT += dt; if (h.stuckT > 2) unstuck(); }
   h.g.position.y += (groundY(h.g.position.x, h.g.position.z) - h.g.position.y) * Math.min(1, dt * 10);
-  h.treeMoving=moving&&Math.hypot(h.g.position.x-treeX,h.g.position.z-treeZ)>1e-5;
+  h.treeMoving=moving&&Math.hypot(h.g.position.x-treeX,h.g.position.z-treeZ)>1e-5;if(h.treeMoving)h.treeMoved=1;
   const rest = practiceRest(h), rng = stat.range(); let tgt = null, bd = rng * rng;
   if (!rest) for (const e of G.enemies) { if (e.dead || e.immT > G.t) continue; const dx = e.g.position.x - h.g.position.x, dz = e.g.position.z - h.g.position.z, d = dx * dx + dz * dz; if (d < bd && (!MELEE_ONLY[h.cls] || !e.E.fly)) { bd = d; tgt = e; } }
   if (tgt && h.adv && h.adv.atk.prio === 'hp') tgt = advPick(rng) || tgt;
