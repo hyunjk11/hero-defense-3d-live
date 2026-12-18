@@ -120,8 +120,8 @@ export function prepareAwakenForm(hero) {
         st.f.hooks.shot = (big, o) => {
           if (st.on && id === 'rail') {
             // 사신 수녀: 총소리 대신 베는 소리
-            G.Snd?.play?.('sword', { pos: st.hero.g.position, rate: big ? 0.5 : 0.8, vol: 1.6, force: true });
-            G.Snd?.whoosh?.(st.hero.g.position, big ? 0.45 : 0.25, 400, 3200, 0.6);
+            G.Snd?.play?.('sword', { pos: st.hero.g.position, rate: big ? 0.5 : 0.8, vol: 1.28, force: true });
+            G.Snd?.whoosh?.(st.hero.g.position, big ? 0.45 : 0.25, 400, 3200, 0.48);
           } else if (st.on)
             G.Snd?.gun?.(
               st.hero.g.position,

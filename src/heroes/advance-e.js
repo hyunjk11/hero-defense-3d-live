@@ -39,7 +39,7 @@ function thornShotFeedback(h){
  ch.recoil=Math.max(ch.recoil||0,1.2);
  if(ch.acts?.CutBig&&ch.strikeAt){h.gunT=0;h.atkT=Math.max(h.atkT||0,.6);ch.strikeAt('CutBig',.12,{speed:1.6});}
  else{h.gunT=Math.max(h.gunT||0,.24);play(ch,'ShootStand',{speed:1,fade:.05});}
- Snd.play('sword',{pos:from,rate:.6,vol:1.5,force:true});Snd.whoosh(from,.3,400,3000,.55);
+ Snd.play('sword',{pos:from,rate:.6,vol:1.2,force:true});Snd.whoosh(from,.3,400,3000,.44);
 }
 
 export function castAdvanceE(s,target,FX){

@@ -96,7 +96,7 @@ export function rifleShot(t) { const A = hero.adv, a = A.atk, from = muzzle(0), 
   const last = hits[hits.length - 1].g.position, end = new THREE.Vector3(last.x, 1.1, last.z).addScaledVector(dir, hits.length > 1 ? .6 : .2), f2 = from.clone();
   f2.set(hp.x, 1.25, hp.z).addScaledVector(dir, .9); end.y = 1.25; /* 낫 참격: 몸 앞에서 한 번 베고, 초승달이 마지막 적까지 날아간다 (총알 궤적·총구 섬광·총소리 없음) */
   FX.push(slashSweep(hp, hero.face, A.col, { dir: G.advN.rifle % 2 ? 1 : -1 })); FX.push(slashWave(f2, end, crit ? 0xffe08a : A.col, { r: crit ? 1.9 : 1.5 }));
-  if (!hero.awForm?.on) { Snd.play('sword', { pos: hp, rate: crit ? .7 : .85, vol: 1.2, force: true }); Snd.whoosh(hp, .22, 500, 3200, .5); } } // 각성 변신 중엔 변신 동작에 맞춰 냄 (render/awaken-form.js)
+  if (!hero.awForm?.on) { Snd.play('sword', { pos: hp, rate: crit ? .7 : .85, vol: .96, force: true }); Snd.whoosh(hp, .22, 500, 3200, .4); } } // 각성 변신 중엔 변신 동작에 맞춰 냄 (render/awaken-form.js)
 // 관통 저격 (Q): 0.6초 조준(레이저 조준선) → 직선 위 모든 적 1100% (보스 포함, 감쇠 없음) — 굵은 장미빛 빔 + 총구 섬광 + 꽃잎
 const SNIPE_AIM = .6; const GLACIER_T = 1.6;
 function pierceShot(tgt, mul, base) { const SNIPE_LEN = stat.range(), A = hero.adv, hp = hero.g.position, dir = new THREE.Vector3(tgt.x - hp.x, 0, tgt.z - hp.z); if (dir.lengthSq() < .01) dir.set(Math.sin(hero.face), 0, Math.cos(hero.face)); dir.normalize();
@@ -112,7 +112,7 @@ function pierceShot(tgt, mul, base) { const SNIPE_LEN = stat.range(), A = hero.a
     FX.push(slashSweep(hp, ang, 0xffffff, { r: 3.6, w: 1.1, dur: .34, arc: 3 })); FX.push(slashSweep(hp, ang, A.col, { r: 4.2, w: 1.4, dur: .4, arc: 3, dir: -1, tilt: .3 }));
     for (let i = 0; i < 3; i++) later(i * .05, () => FX.push(slashWave(from, end, i ? A.col : 0xffffff, { r: 2.6 + i * .5, w: .9, dur: .32, tilt: i ? -.3 : .35 }))); streak(from, end, 0x5f8dff, { w: .9, dur: .5 }); ringFx(from, 2.4, A.col, .35); emit(PB, from.x, from.y, from.z, 18, A.col, 6, .45, 0, .6);
     for (let i = 0; i < 6; i++) petals(from.clone().addScaledVector(dir, SNIPE_LEN * (i + 1) / 7).setY(.3), 5, 2.5); petals(from.clone().setY(.2), 10, 3);
-    Snd.play('sword', { pos: from, rate: .5, vol: 1.6, force: true }); Snd.play('boom', { pos: from, vol: .35, rate: 1.7 }); Snd.whoosh(from, .5, 600, 4200, .6); G.advN.snipeN = n; });
+    Snd.play('sword', { pos: from, rate: .5, vol: 1.28, force: true }); Snd.play('boom', { pos: from, vol: .35, rate: 1.7 }); Snd.whoosh(from, .5, 600, 4200, .6); G.advN.snipeN = n; });
   return true; }
 function beam(a, b, col) { const L = a.distanceTo(b), m = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, 1, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), ADD(col, .85)); m.position.copy(a); m.lookAt(b); m.scale.set(1, 1, L); scene.add(m); let t = 0;
   FX.push(dt => { t += dt; const k = t / .45; m.scale.set(1 + k * 1.5, 1 + k * 1.5, L); m.material.opacity = .85 * (1 - k); if (k < 1) return true; scene.remove(m); m.geometry.dispose(); m.material.dispose(); return false; }); }
