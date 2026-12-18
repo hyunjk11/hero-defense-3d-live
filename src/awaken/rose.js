@@ -360,6 +360,11 @@ export async function buildRose(variant, fx) {
   A.idle = act(clips.Idle);
   A.shoot = act(clips.Shoot, false);
   A.charged = act(duel ? clips.SpinJump : clips.Charge, false);
+  // 사신 수녀: 온몸으로 베는 동작(Meshy 99 Reaping Swing · 237 Charged Axe Chop)에서 내리치는 순간이 발사 시각(0.7초 · 1.75초)에 오도록 잘라 쓴다
+  if (!duel && clips.Reap && clips.Chop) {
+    A.reap = act(THREE.AnimationUtils.subclip(clips.Reap, 'ReapHit', Math.round(3.43 * 30), Math.round(4.95 * 30), 30), false);
+    A.charged = act(THREE.AnimationUtils.subclip(clips.Chop, 'ChopHit', Math.round(2.7 * 30), Math.round(6.3 * 30), 30), false);
+  }
   A.flourish = act(clips.Victory, false);
   A.walk = clips.Walk ? act(clips.Walk) : null;
   if (A.walk) A.walk.timeScale = 1.8; // 영웅 이동 속도에 맞춘 빠른 걸음
@@ -407,7 +412,10 @@ export async function buildRose(variant, fx) {
   function play(name) {
     if (name === 'attack') {
       if (duel) state = { name, t: 0, dur: 1.4, next: 0, k: 0 };
-      else state = { name, t: 0, dur: 1.5, fired: false };
+      else {
+        state = { name, t: 0, dur: 1.5, fired: false };
+        if (A.reap && !moving) to(A.reap, 0.12);
+      }
     } else if (name === 'special') {
       if (duel) {
         if (!moving) to(A.charged);
