@@ -1,4 +1,4 @@
-// 적 보스 '실비아' 모델 (2026-12-18). models/silvia_boss.glb (Meshy, 뼈대 없는 한 덩어리) 를 띄우고 흔들어 움직인다.
+// 적 보스 '실비아' 모델 (2026-12-18). models/silvia_lady.glb (Meshy, 뼈대 없는 한 덩어리) 를 띄우고 흔들어 움직인다.
 // 모델을 받기 전에 나타나면 간단한 대역 모형으로 서 있다가, 받는 대로 바뀐다.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -16,7 +16,7 @@ export function preloadSilvia() {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   loading = loader
-    .loadAsync('models/silvia_boss.glb')
+    .loadAsync('models/silvia_lady.glb')
     .then(g => {
       g.scene.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(g.scene),
