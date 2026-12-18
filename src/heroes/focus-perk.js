@@ -27,7 +27,7 @@ G.focusN = 0; // 완성 효과 발동 횟수 (계측)
 G.focusHit = t => {
   const h = hero; if (!h || !t || !G.growthEnabled || G.dungeon || (G.focus || 0) < FOCUS_MAX) return;
   const K = focusPerk(h.cls); h.focusHits = (h.focusHits || 0) + 1; if (h.focusHits % K.every) return;
-  const dmg = stat.dmg() * K.k, p = t.g.position, col = css(K.col); G.focusN++;
+  const dmg = stat.dmg() * K.k * ((h.adv && h.adv.atk.basicK) || 1), p = t.g.position, col = css(K.col); G.focusN++;
   if (K.r) {
     for (const e of G.enemies) { if (!ok(e) || (K.ground && e.E.fly) || d2(e, p.x, p.z) > K.r * K.r) continue; hurt(e, dmg, col, false); if (K.slow) { e.slowT = Math.max(e.slowT || 0, K.slow); e.slowAmt = Math.max(e.slowAmt || 0, .3); } }
     ringFx(p, K.r, K.col, .35); emit(PB, p.x, .6, p.z, 14, K.col, 5, .5, 0, .8);
