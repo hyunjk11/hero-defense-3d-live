@@ -42,6 +42,7 @@ function seen(id) {
   if (first) {
     const e = ENTRIES.find(x => x.id === id);
     if (e) banner(`📖 도감 등록: ${e.name}`, '#ffe9a8', 1500);
+    chip();
   }
   return first;
 }
