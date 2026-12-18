@@ -183,8 +183,8 @@ function updHero(dt) {
   if (h.eCastT > 0) h.face = h.eCastAngle ?? h.face;
   else if (h.roseT > 0) asSkill(updRose, dt); // 최후의 기도 중: 일반 사격 대신 난사
   else if (h.snipeT > 0) { h.snipeT -= dt; h.face = h.snipeA; } // 사신 수녀 관통 저격 조준 중: 일반 사격 없음, 방향 고정
-  else if (h.cls === 'gunner' && tgt) { h.face = Math.atan2(tgt.g.position.x - h.g.position.x, tgt.g.position.z - h.g.position.z); // 총사: 이동 중에도 목표를 겨누며 연사
-    if (h.cd <= 0) { h.cd = 1 / stat.rate(); h.gunT = Math.max(.45, h.cd + .15); /* 소총(느린 연사): 다음 발까지 조준 유지 */ const t0 = tgt; later(.02, () => { if (!t0.dead && hero.dead <= 0 && !practiceRest(hero)) { gunAttack(t0); if (hero.lsk) legendProc(t0); G.focusHit?.(t0); } }); } }
+  else if (h.cls === 'gunner' && tgt) { if (!(moving && h.adv && h.adv.atk.still)) h.face = Math.atan2(tgt.g.position.x - h.g.position.x, tgt.g.position.z - h.g.position.z); // 총사: 이동 중에도 목표를 겨누며 연사
+    if (h.cd <= 0 && !(moving && h.adv && h.adv.atk.still)) { h.cd = 1 / stat.rate(); h.gunT = Math.max(.45, h.cd + .15); /* 소총(느린 연사): 다음 발까지 조준 유지 */ const t0 = tgt; later(.02, () => { if (!t0.dead && hero.dead <= 0 && !practiceRest(hero)) { gunAttack(t0); if (hero.lsk) legendProc(t0); G.focusHit?.(t0); } }); } }
   else if (h.cls === 'fighter' && !rest) fighterTick(dt, tgt, moving); // 격투가: 3연타 / 사거리 밖 원거리·비행 적에게 장풍 충전 (fighter.js)
   else if (tgt && h.spinT <= 0) { const want = Math.atan2(tgt.g.position.x - h.g.position.x, tgt.g.position.z - h.g.position.z); if (!moving) h.face = want;
     if (h.cd <= 0) { h.cd = 1 / stat.rate();
