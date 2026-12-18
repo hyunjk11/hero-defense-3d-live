@@ -69,6 +69,10 @@ export async function buildRose(variant, fx) {
     hero.mixer.update(0);
     hero.holder.updateMatrixWorld(true);
   }
+  // 대기 동작은 몸을 옆으로 크게 돌려 둘러본다 → 쏘는 동안에는 골반·머리를 정면 자세로 붙잡는다 (총만 앞을 보고 몸이 돌아가지 않게)
+  const faceQ = { Hips: hero.bones.Hips.quaternion.clone(), Head: hero.bones.Head.quaternion.clone() };
+  let faceW = 0,
+    faceHold = 0;
   const root = new THREE.Group();
   root.add(hero.holder);
   const mArmor = toon(P.armor),
@@ -533,6 +537,9 @@ export async function buildRose(variant, fx) {
   function update(dt) {
     time += dt;
     mixer.update(dt);
+    faceHold = state ? 2.5 : Math.max(0, faceHold - dt);
+    faceW += ((cur === A.idle && faceHold > 0 ? 1 : 0) - faceW) * Math.min(1, dt * 8);
+    if (faceW > 0.01) for (const k in faceQ) hero.bones[k].quaternion.slerp(faceQ[k], faceW);
     rk.Left *= Math.pow(0.0008, dt);
     rk.Right *= Math.pow(0.0008, dt);
     // 결투가: 허리춤 사격 · 저격수: 총이 어깨에 있으니 팔은 들지 않음
