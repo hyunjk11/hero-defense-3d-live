@@ -18,6 +18,7 @@ import { makeSpinFx, startSpinFx, spinBurst } from '../render/spin-fx.js';
 import { stickyZone, groundMark, pillar, streak } from '../render/skill-fx.js';
 import { gunSkill, ricochet, bloom, muzzle, flash, petals, tracer } from './gunner.js';
 import { slashWave, slashSweep } from '../render/scythe-fx.js';
+import { reaperStrike, lifeWisp, preloadReaper } from '../render/reaper-fx.js';
 
 const FX = heroFx(); // 만든 영웅 문맥으로 실행 (파티)
 G.advN = {}; G.advDmg = 0;
@@ -88,7 +89,7 @@ export function advBullet(t) { const A = hero.adv, a = A.atk, o = { col: A.col }
 const bossy = e => !!(e.E.boss || e.elite);
 export function rifleLine(from, dir, len, w, n) { const L = []; for (const e of alive()) { if (e.immT > G.t) continue; const dx = e.g.position.x - from.x, dz = e.g.position.z - from.z, along = dx * dir.x + dz * dir.z; if (along < -.4 || along > len) continue;
     const side = Math.abs(dx * dir.z - dz * dir.x); if (side <= w + (e.E.boss ? .5 : 0)) L.push([along, e]); } L.sort((a, b) => a[0] - b[0]); return n ? L.slice(0, n).map(x => x[1]) : L.map(x => x[1]); }
-export function rifleShot(t) { const A = hero.adv, a = A.atk, from = muzzle(0), tp = t.g.position, hp = hero.g.position, dir = new THREE.Vector3(tp.x - hp.x, 0, tp.z - hp.z); if (dir.lengthSq() < 1e-4) return; dir.normalize();
+export function rifleShot(t) { preloadReaper(); const A = hero.adv, a = A.atk, from = muzzle(0), tp = t.g.position, hp = hero.g.position, dir = new THREE.Vector3(tp.x - hp.x, 0, tp.z - hp.z); if (dir.lengthSq() < 1e-4) return; dir.normalize();
   const base = stat.basicDmg(t) * (a.basicK || 1), crit = stat.crit, len = stat.range() + 1, L = rifleLine(hp, dir, len, a.pierceW, 0); if (!L.includes(t)) L.unshift(t); else { L.splice(L.indexOf(t), 1); L.unshift(t); } // 조준한 적이 항상 첫 번째(100%)
   const hits = L.slice(0, a.pierce.length); hero.ch.recoil = 1; if (hero.ch.acts?.CutA && !hero.path?.length) { hero.gunT = 0; hero.atkT = Math.max(hero.atkT || 0, .5); hero.ch.strikeAt((G.advN.rifle || 0) % 2 ? 'CutB' : 'CutA', .1, { speed: 1.5 }); } /* 온몸으로 베는 동작 (서 있을 때) */ G.advN.rifle = (G.advN.rifle || 0) + 1; if (crit) cnt('rifleCrit');
   hits.forEach((e, i) => { const d = base * a.pierce[i] * (bossy(e) ? a.bossK : 1), q = e.g.position; if (i) { G.advDmg += d; cnt('pierceHit'); } if (bossy(e)) cnt('bossHit');
@@ -101,19 +102,24 @@ export function rifleShot(t) { const A = hero.adv, a = A.atk, from = muzzle(0), 
 const SNIPE_AIM = .6; const GLACIER_T = 1.6;
 function pierceShot(tgt, mul, base) { const SNIPE_LEN = stat.range(), A = hero.adv, hp = hero.g.position, dir = new THREE.Vector3(tgt.x - hp.x, 0, tgt.z - hp.z); if (dir.lengthSq() < .01) dir.set(Math.sin(hero.face), 0, Math.cos(hero.face)); dir.normalize();
   const ang = hero.face = Math.atan2(dir.x, dir.z), id = (hero.snipeId || 0) + 1; hero.snipeId = id; hero.snipeA = ang; hero.snipeT = SNIPE_AIM + .3; hero.gunT = SNIPE_AIM + .35; hero.path = []; G.gunN.skill++;
-  banner('단죄의 일섬!', A.c, 1000); play(hero.ch, 'ShootStand', { force: true }); if (hero.ch.acts?.CutBig) { hero.gunT = 0; hero.atkT = SNIPE_AIM + .55; hero.ch.strikeAt('CutBig', SNIPE_AIM, { speed: 1.5 }); } ringFx(hp, 1.8, A.col, SNIPE_AIM); Snd.play('draw', { pos: hp, rate: .8, force: true }); Snd.whoosh(hp, SNIPE_AIM, 200, 1800, .3);
+  banner('생명수확!', A.c, 1000); FX.push(reaperStrike(hp, ang, SNIPE_AIM, A.col)); play(hero.ch, 'ShootStand', { force: true }); if (hero.ch.acts?.CutBig) { hero.gunT = 0; hero.atkT = SNIPE_AIM + .55; hero.ch.strikeAt('CutBig', SNIPE_AIM, { speed: 1.5 }); } ringFx(hp, 1.8, A.col, SNIPE_AIM); Snd.play('draw', { pos: hp, rate: .8, force: true }); Snd.whoosh(hp, SNIPE_AIM, 200, 1800, .3);
   // 베기 예고: 낫이 지나갈 길을 따라 땅에 가는 빛 금 (깜빡이며 굵어짐)
   const sight = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1, 5).rotateX(Math.PI / 2).translate(0, 0, .5), ADD(0x5f8dff, .5)); scene.add(sight); let t = 0;
   FX.push(dt => { t += dt; if (!hero || hero.dead > 0 || hero.snipeId !== id || t >= SNIPE_AIM) { scene.remove(sight); sight.geometry.dispose(); sight.material.dispose(); return false; }
     const f = hero.g.position.clone().setY(.12); sight.position.copy(f); sight.lookAt(f.clone().addScaledVector(dir, 10)); sight.scale.set(1 + t * 3, 1 + t * 3, SNIPE_LEN * .6); sight.material.opacity = .25 + .35 * (t / SNIPE_AIM) + Math.sin(t * 40) * .1; return true; });
   later(SNIPE_AIM, () => { if (!hero || hero.dead > 0 || hero.snipeId !== id || !(hero.snipeT > 0)) return; hero.face = ang; const from = muzzle(0), d = base * 11 * mul;
-    let n = 0; for (const e of rifleLine(hero.g.position, dir, SNIPE_LEN, 1.1, 0)) { hit(e, d, '#ffe08a', true); n++; cnt('snipeHit'); const q = e.g.position; emit(P, q.x, 1.2, q.z, 12, 0x8fb8ff, 5, .4, -3, .6); }
+    let n = 0, reap = 0; const cut = []; for (const e of rifleLine(hero.g.position, dir, SNIPE_LEN, 1.1, 0)) { const h0 = Math.max(0, e.hp); hit(e, d, '#ffe08a', true); reap += Math.max(0, h0 - Math.max(0, e.hp)); cut.push(e.g.position.clone().setY(1.2)); n++; cnt('snipeHit'); const q = e.g.position; emit(P, q.x, 1.2, q.z, 12, 0x8fb8ff, 5, .4, -3, .6); }
     from.set(hp.x, 1.3, hp.z).addScaledVector(dir, 1); const end = from.clone().addScaledVector(dir, SNIPE_LEN); end.y = from.y; hero.ch.recoil = 1.6; G.shake = Math.max(G.shake || 0, .45); cnt('pierceshot');
     FX.push(slashSweep(hp, ang, 0xffffff, { r: 3.6, w: 1.1, dur: .34, arc: 3 })); FX.push(slashSweep(hp, ang, A.col, { r: 4.2, w: 1.4, dur: .4, arc: 3, dir: -1, tilt: .3 }));
     for (let i = 0; i < 3; i++) later(i * .05, () => FX.push(slashWave(from, end, i ? A.col : 0xffffff, { r: 2.6 + i * .5, w: .9, dur: .32, tilt: i ? -.3 : .35 }))); streak(from, end, 0x5f8dff, { w: .9, dur: .5 }); ringFx(from, 2.4, A.col, .35); emit(PB, from.x, from.y, from.z, 18, A.col, 6, .45, 0, .6);
     for (let i = 0; i < 6; i++) petals(from.clone().addScaledVector(dir, SNIPE_LEN * (i + 1) / 7).setY(.3), 5, 2.5); petals(from.clone().setY(.2), 10, 3);
-    Snd.play('sword', { pos: from, rate: .5, vol: 1.28, force: true }); Snd.play('boom', { pos: from, vol: .35, rate: 1.7 }); Snd.whoosh(from, .5, 600, 4200, .6); G.advN.snipeN = n; });
+    Snd.play('sword', { pos: from, rate: .5, vol: 1.28, force: true }); Snd.play('boom', { pos: from, vol: .35, rate: 1.7 }); Snd.whoosh(from, .5, 600, 4200, .6); G.advN.snipeN = n; harvest(reap, cut); });
   return true; }
+// 생명수확: 이번 베기로 실제 깎은 체력만큼 다친 아군 타워를 채움 (많이 다친 타워부터, 최대 체력까지만 · 남는 양은 버림)
+function harvest(pool, cut) { G.advN.reap = pool; let used = 0, i = 0; const L = (G.towers || []).filter(t => !t.dead && t.hp > 0 && t.hp < t.max).sort((a, b) => a.hp / a.max - b.hp / b.max);
+  for (const t of L) { if (pool <= 0) break; const add = Math.min(pool, t.max - t.hp); t.hp += add; pool -= add; used += add; if (t.hb) t.hb.set(t.hp / t.max); const p = t.anchor ? t.anchor.position : t.m.g.position, to = new THREE.Vector3(p.x, 1.6, p.z);
+    if (i < 8) { FX.push(lifeWisp(cut[i % Math.max(1, cut.length)] || hero.g.position.clone().setY(1.2), to, i * .06)); later(.7 + i * .06, () => { emit(P, to.x, 1.5, to.z, 14, 0x7aff9a, 4, .7, -2, 1.5); ringFx(to, 1.4, 0x7aff9a, .4); }); } i++; }
+  G.advN.reapHeal = used; if (used > 0) Snd.play('magic', { pos: hero.g.position, rate: 1.4, vol: .5 }); }
 function beam(a, b, col) { const L = a.distanceTo(b), m = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, 1, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), ADD(col, .85)); m.position.copy(a); m.lookAt(b); m.scale.set(1, 1, L); scene.add(m); let t = 0;
   FX.push(dt => { t += dt; const k = t / .45; m.scale.set(1 + k * 1.5, 1 + k * 1.5, L); m.material.opacity = .85 * (1 - k); if (k < 1) return true; scene.remove(m); m.geometry.dispose(); m.material.dispose(); return false; }); }
 

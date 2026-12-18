@@ -29,7 +29,7 @@ export const ADV = {
     // 2026-10-22 교체: 가시 장미 포격수(🥀 소폭발·장미 포탄) → 사신 수녀. 키 'thorn' 유지 = 기존 저장의 2차 전직이 비용 없이 그대로 새 분기가 됨
     // 느리지만 강한 소총: 관통(3명 100/70/50%) · 치명 +15% · 보스/정예 +20%. model/prop = 이 분기일 때만 지연 로딩하는 소총 모델(실패하면 쌍권총 모델)
     thorn: { n: '사신 수녀', icon: '💀', c: '#8fb8ff', col: 0x8fb8ff, d: '공격속도 ×0.2 · 피해 ×2.5 · 기본 공격 피해 ×2.25 · 멈춰 서서만 벰 · 사거리 ×1.4 · 낫 참격이 일직선 3명 관통(100/70/50%) · 치명타 확률 +15% · 기본 공격 보스/정예 피해 +20% · 보스에게 주는 모든 피해 +30%', mod: { rate: .2, dmg: 2.5, range: 1.4 }, atk: { basicK: 2.25, paceK: 4 / 9, still: 1, pierce: [1, .7, .5], pierceW: .75, crit: 15, bossK: 1.2, bossDmg: 1.3 },
-      skill: 'pierceshot', sk: '단죄의 일섬', sd: '0.6초 힘을 모아 → 직선 위 모든 적(보스 포함)을 1100%로 베어 가름', tower: { arrow: { rng: 1.08 } }, td: '화살 타워 사거리 +8%', ws: 1, model: 'rose_rifle_meshy', prop: 'rose_rifle_gun' },
+      skill: 'pierceshot', sk: '생명수확', sd: '사신이 나타나 0.6초 뒤 직선 위 모든 적(보스 포함)을 1100%로 베고, 깎은 체력만큼 다친 아군 타워를 회복', tower: { arrow: { rng: 1.08 } }, td: '화살 타워 사거리 +8%', ws: 1, model: 'rose_rifle_meshy', prop: 'rose_rifle_gun' },
   },
   // 서윤(2026-10-24, 기획 /workspace/plans/SEOYUN_ADV_2026-10-23.md): 권법 특화 vs 기공술 특화. 동작 = heroes/fighter.js (ftOpt 로 전직 수치를 읽음 — FT 전역 상수는 불변)
   // atk: fin 3타 완성 뒤 다음 유효 근접 타격 추가 피해 · leech 콤보 피해 회복 비율 · leechCap 콤보 1회 회복 상한(최대 체력 비율) / jpFull 완전 충전 시간 · jpFullMul 완전 장풍 배수 · jpWMul 판정 폭 배수 · jpSlow/jpSlowT 장풍 둔화
