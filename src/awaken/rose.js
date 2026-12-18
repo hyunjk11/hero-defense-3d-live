@@ -1,4 +1,4 @@
-// 로즈 각성 — 미래 여전사 (결투가: 트윈 블래스터 · 저격수: 네온 레일건)
+// 로즈 각성 — 검은 장미 (결투가: 가시 쌍권총 · 저격수: 가시덩굴 저격총)
 import {
   THREE,
   toon,
@@ -21,21 +21,38 @@ import {
 } from './common.js';
 import { deblush, applyProp } from './kit.js';
 
+const HEAD_K = 1.0;
+const RIFLE_RY = Math.PI / 2;
+const MUZ_D = 0.4;
 const PAL = {
   // 화이트 테마: 순백 장갑 + 은색 프레임, 빛은 연분홍 · 얼음빛
-  duel: { main: 0xffa8d0, sub: 0xbfeeff, armor: 0xfbfbfe, dark: 0xaeb6c8, flame: 0xffd8ea },
-  thorn: { main: 0xff9ab8, sub: 0xffffff, armor: 0xfbfbfe, dark: 0xb4bccd, flame: 0xffe0ea },
+  duel: { main: 0xff3358, sub: 0xffb4c8, armor: 0xfbfbfe, dark: 0xaeb6c8, flame: 0xffd8ea },
+  thorn: { main: 0xff4f86, sub: 0xffd6c0, armor: 0xfbfbfe, dark: 0xb4bccd, flame: 0xffe0ea },
 };
 
 export async function buildRose(variant, fx) {
   const P = PAL[variant],
     duel = variant === 'duel';
   // Meshy로 새로 만든 미래 여전사 로즈 (헤드셋 · 아머 슈트 · 제트팩은 모델에 포함)
-  const hero = await loadHero('rose_white', 2.2);
+  // 2026-12-19: 각성 몸을 전직마다 따로 둔다 (결투가 = 검은 가죽 코트 + 가시 권총 한 쌍을 든 몸 · 저격수 = 검정·진홍 드레스, 빈손)
+  const hero = await loadHero(duel ? 'rose_aw_duel' : 'rose_aw_thorn', duel ? 2.2 : 2.35);
   hero.root.traverse(m => {
-    if (m.isMesh && m.material?.map && !m.userData.ol) m.material.map = deblush(m.material.map);
+    if (m.isMesh && m.material?.map && !m.userData.ol) {
+      if (duel) m.material.map = deblush(m.material.map);
+      // 각성 중에는 주변이 어두워져 검은 옷이 묻힌다 → 제 색을 조금 스스로 낸다
+      if (m.material.emissive) {
+        m.material.emissive.set(0xffffff);
+        m.material.emissiveMap = m.material.map;
+        m.material.emissiveIntensity = 0.22;
+      }
+    }
   });
-  applyProp(hero, { Head: 1.32 }); // 서윤과 같은 3등신 비율로 머리 키움
+  applyProp(hero, { Head: HEAD_K });
+  // 옛 미래 장비(제트팩·빛 날개·허리 고리·발 부스터·어깨 대포)는 새 몸에 맞지 않아 그리지 않는다
+  const hide = g =>
+    g.traverse(o => {
+      if (o.isMesh) o.scale.setScalar(0.0001);
+    });
   {
     const { clips } = hero;
     // 골반 이동(루트 모션) 중 앞뒤·좌우는 제자리로
@@ -101,6 +118,7 @@ export async function buildRose(variant, fx) {
       }
       part(w, GEO.sph(0.07, 12, 10), mSub, { ol: 0 });
     }
+    hide(g);
   });
   // 허리 홀로그램 고리
   const hipRing = add('Hips', [0, -0.22, -0.02], [0, 0, 0], 0.8, g => {
@@ -112,6 +130,7 @@ export async function buildRose(variant, fx) {
       const b = part(g, GEO.box(0.06, 0.06, 0.06), mMain, { p: [Math.cos(a) * 0.46, 0, Math.sin(a) * 0.46], ol: 0 });
       glows.push(b);
     }
+    hide(g);
   });
   // 정강이 · 발 부스터
   for (const b of ['LeftFoot', 'RightFoot'])
@@ -123,7 +142,9 @@ export async function buildRose(variant, fx) {
       f.rotation.x = Math.PI;
       g.add(f);
       flames.push(f);
+      hide(g);
     });
+  flames.length = 0;
 
   // ---------- 무기 ----------
   const muzzles = [],
@@ -155,7 +176,9 @@ export async function buildRose(variant, fx) {
             });
             glows.push(c);
           }
-          const m = grp(g, [0, 0.04, 0.72]);
+          // 새 각성 몸은 권총을 손에 들고 있다 → 덧씌우던 총 장비는 그리지 않고 총구 위치만 쓴다
+          hide(g);
+          const m = grp(g, [0, 0.04, MUZ_D]);
           muzzles.push(m);
           part(m, GEO.plane(0.4, 0.4), glowMat(P.main, 0.7, { map: TEX.dot }), { ol: 0 });
         },
@@ -267,6 +290,12 @@ export async function buildRose(variant, fx) {
         glows.push(ln);
         W.coils.push(c);
       }
+      // 저격수: 어깨 대포는 그리지 않고 같은 자리 계산(펴기·총구·반동)만 쓴다. 가시덩굴 저격총 모델을 달아 공격 때 두 손으로 든다
+      hide(g);
+      W.vents = [];
+      W.rifle = grp(gun, [0, 0, 0.78], [0, RIFLE_RY, 0]);
+      W.gripR = grp(gun, [0, -0.1, 0.38]);
+      W.gripL = grp(gun, [0, -0.06, 0.98]);
       const m = grp(gun, [0, 0, 1.72]);
       muzzles.push(m);
       part(m, GEO.plane(0.35, 0.35), glowMat(P.main, 0.5, { map: TEX.dot }), { ol: 0 });
@@ -281,7 +310,7 @@ export async function buildRose(variant, fx) {
   }
   // 드론
   const drones = [];
-  for (let i = 0; i < (duel ? 3 : 2); i++) {
+  for (let i = 0; i < 0; i++) {
     const d = new THREE.Group();
     root.add(d);
     part(d, GEO.oct(0.14), mDark, { s: [1, 0.55, 1], ol: 0.01 });
@@ -291,6 +320,11 @@ export async function buildRose(variant, fx) {
     glows.push(eye);
     part(d, GEO.plane(0.6, 0.6), glowMat(P.main, 0.35, { map: TEX.dot }), { ol: 0 });
     drones.push({ g: d, a: (i / (duel ? 3 : 2)) * Math.PI * 2, eye });
+  }
+  if (W.rifle) {
+    const rf = await loadHero('rose_aw_rifle', 0.4);
+    W.rifle.add(rf.holder);
+    rf.holder.position.y = -0.2;
   }
   // 발밑 오라
   const aura = part(root, GEO.ring(1.05, 1.12, 96), glowMat(P.main, 0.7), {
@@ -440,6 +474,27 @@ export async function buildRose(variant, fx) {
       .multiply(turn.multiply(bone.getWorldQuaternion(qb)));
     bone.quaternion.slerp(goal, w);
     bone.updateMatrixWorld(true);
+  }
+  // 손이 목표에 닿게 팔꿈치를 굽혀 뻗는다 (팔꿈치는 아래·바깥쪽으로)
+  function reach(side, target, w) {
+    const arm = hero.bones[side + 'Arm'],
+      fore = hero.bones[side + 'ForeArm'],
+      hand = hero.bones[side + 'Hand'];
+    hero.holder.updateMatrixWorld(true);
+    const s = arm.getWorldPosition(new THREE.Vector3()),
+      e0 = fore.getWorldPosition(new THREE.Vector3()),
+      a = e0.distanceTo(s),
+      c = hand.getWorldPosition(new THREE.Vector3()).distanceTo(e0);
+    const dv = target.clone().sub(s),
+      d = Math.min(dv.length(), (a + c) * 0.999),
+      n = dv.normalize();
+    const x = (a * a - c * c + d * d) / (2 * d),
+      h = Math.sqrt(Math.max(0, a * a - x * x));
+    const out = new THREE.Vector3(side === 'Left' ? 1 : -1, 0, 0).applyQuaternion(root.quaternion);
+    const bend = new THREE.Vector3(0, -1, 0).addScaledVector(out, 0.6);
+    bend.addScaledVector(n, -bend.dot(n)).normalize();
+    pointBone(arm, fore, s.clone().addScaledVector(n, x).addScaledVector(bend, h), w);
+    pointBone(fore, hand, target, w);
   }
   // 허리춤 사격: 위팔은 아래로 늘어뜨리고 팔꿈치를 굽혀 아래팔(=총)만 정면 수평으로
   function hipAim(side, w) {
@@ -673,7 +728,7 @@ export async function buildRose(variant, fx) {
     const spread = state?.name === 'special' ? 0.25 : 0.06 * Math.sin(time * 2.2);
     for (const w of wingGroups) {
       w.g.rotation.z = w.s * -spread;
-      w.g.scale.setScalar(lit < 1 ? Math.max(0.0001, lit) : 1);
+      w.g.scale.setScalar(0.0001);
     }
     const R = duel ? 0.95 : 0.85;
     drones.forEach((d, i) => {
@@ -699,6 +754,7 @@ export async function buildRose(variant, fx) {
       deploy += (want - deploy) * Math.min(1, dt * (want ? 9 : 3));
       const k = easeOut(deploy);
       W.pivot.rotation.set(-1.45 * (1 - k), 0, 0.35 * (1 - k));
+      if (W.rifle) W.pivot.position.set(0.06 * k, -0.42 * k, -0.2 * k); // 공격 때 어깨 높이에서 가슴 높이로 내려 두 손으로 든다
       const charging = state ? (state.name === 'special' ? clamp01(state.t / 1.75) : clamp01(state.t / 0.7)) : 0;
       W.coils.forEach((c, i) => {
         c.rotation.z += dt * (1.5 + charging * 30) * (i % 2 ? -1 : 1);
@@ -716,7 +772,7 @@ export async function buildRose(variant, fx) {
       W.arc.scale.x *= 1 + open * 2;
       W.arc2.scale.x *= 1 + open * 2;
       // 충전 중 레일 사이 전기 방전
-      if (charging > 0.1 && charging < 1 && Math.random() < 0.25 + open * 0.5) {
+      if (!W.rifle && charging > 0.1 && charging < 1 && Math.random() < 0.25 + open * 0.5) {
         const z = 0.3 + Math.random() * 1.3,
           a = W.rails[0].g.localToWorld(new THREE.Vector3(0, (Math.random() - 0.5) * 0.1, z)),
           b = W.rails[1].g.localToWorld(
@@ -728,6 +784,11 @@ export async function buildRose(variant, fx) {
       W.kick = (W.kick || 0) * Math.pow(0.004, dt);
       W.gun.position.z = -W.kick * 0.35;
       W.gun.rotation.x = -W.kick * 0.25;
+      if (W.rifle && k > 0.02) {
+        hero.holder.updateMatrixWorld(true);
+        reach('Right', wp(W.gripR), k);
+        reach('Left', wp(W.gripL), k);
+      }
       W.flashK = (W.flashK || 0) * Math.pow(0.0005, dt);
       W.flash.scale.setScalar(Math.max(0.0001, W.flashK * (W.big ? 3 : 1.4)));
       W.flash.rotation.z += dt * 4;
@@ -759,7 +820,7 @@ export async function buildRose(variant, fx) {
     assemble: startTransform,
     height: 2.4,
     center: 1.2,
-    name: duel ? '트윈 블래스터' : '네온 레일건',
+    name: duel ? '가시 쌍권총' : '가시덩굴 저격총',
     color: P.main,
     busy: () => !!(state || transform),
   };
