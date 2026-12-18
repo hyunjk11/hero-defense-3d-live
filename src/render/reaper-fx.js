@@ -56,18 +56,18 @@ const spirit = col =>
         gl_FragColor = vec4(c, uOp * (0.78 + 0.22 * f) * smoothstep(0.0, 1.6, vY + 0.4)); }`,
   });
 
-// pos = 영웅 자리 · face = 베는 방향(월드 Y각) · wind = 솟아오르는 시간(초, 끝나는 순간 벤다) · col = 전직 색
+// pos = 맞을 적들이 있는 자리(사신은 그 바로 앞, 영웅 쪽에 솟는다) · face = 베는 방향(월드 Y각) · wind = 솟아오르는 시간(초, 끝나는 순간 벤다) · col = 전직 색
 export function reaperStrike(pos, face, wind, col) {
   preloadReaper();
   const root = new THREE.Group(),
     m = spirit(col);
   let body = null,
     t = 0;
-  root.position.set(pos.x - Math.sin(face) * 2.6, 0, pos.z - Math.cos(face) * 2.6);
+  root.position.set(pos.x - Math.sin(face) * 2.2, 0, pos.z - Math.cos(face) * 2.2);
   scene.add(root);
   const SWING = 0.22,
     HOLD = 0.45,
-    FADE = 0.5,
+    FADE = 0.7,
     total = wind + SWING + HOLD + FADE,
     ease = k => k * k * (3 - 2 * k);
   return dt => {
@@ -87,11 +87,12 @@ export function reaperStrike(pos, face, wind, col) {
         sw = ease(Math.min(1, Math.max(0, (t - wind) / SWING))),
         out = Math.min(1, Math.max(0, (t - wind - SWING - HOLD) / FADE));
       // 땅에서 솟으며 낫을 뒤로 젖혔다가(몸을 틀고 뒤로 기울임), 베는 순간 몸 전체로 크게 돌며 앞으로 숙인다
-      body.position.y = -1.2 * (1 - rise) + Math.sin(t * 2.6) * 0.15 + out * 0.8;
-      body.rotation.set(-0.16 * rise * (1 - sw) + 0.42 * sw, 0.85 * rise * (1 - sw) - 1.05 * sw, 0, 'YXZ');
+      body.position.y = -1.2 * (1 - rise) + Math.sin(t * 2.6) * 0.15 - out * out * 2.2;
+      body.rotation.set(-0.16 * rise * (1 - sw) + 0.42 * sw, 0.85 * rise * (1 - sw) - 1.05 * sw + out * 2.4, 0, 'YXZ');
       root.rotation.y = face + TURN;
       m.uniforms.uOp.value = Math.min(1, rise * 1.5) * (1 - out);
-      m.uniforms.uCut.value = 6.5 * (1 - Math.min(1, rise * 1.25)) - 0.5;
+      // 돌아갈 때는 몸을 돌려 땅속으로 가라앉는다
+      m.uniforms.uCut.value = Math.max(6.5 * (1 - Math.min(1, rise * 1.25)), out * 7) - 0.5;
     }
     if (t < total) return true;
     scene.remove(root);
