@@ -23,29 +23,31 @@ import { fanSlash, groundMark, pillar, streak } from '../render/skill-fx.js';
 // One owned group and callback per cast. No equipment proc calls or independent timers.
 const skillCues=createSkillCues(scene);
 // 일반 혼합용 진한 색 (2026-12-09 · 옅은 COLORS 는 밝은 바닥에서 묻힘)
-const VIVID={paladin:0xffb81a,berserk:0xff1f3f,hawk:0xffb21a,duel:0xffe08a,thorn:0xffc94a,tiger:0xff7a10,wind:0x1fd8a0,flame:0xff5a10,frost:0x3ac8ff,dragon:0x2ab8ff};
-const COLORS={wind:0x85ffd5,hawk:0xffdf67,flame:0xff6a22,frost:0x90eaff,paladin:0xffe8a1,berserk:0xff4260,duel:0xfff0c4,thorn:0xf73179,tiger:0xffac66,dragon:0x78e8ff};
+const VIVID={paladin:0xffb81a,berserk:0xff1f3f,hawk:0xffb21a,duel:0xff3f95,thorn:0xff1f5f,tiger:0xff7a10,wind:0x1fd8a0,flame:0xff5a10,frost:0x3ac8ff,dragon:0x2ab8ff};
+const COLORS={wind:0x85ffd5,hawk:0xffdf67,flame:0xff6a22,frost:0x90eaff,paladin:0xffe8a1,berserk:0xff4260,duel:0xff83be,thorn:0xf73179,tiger:0xffac66,dragon:0x78e8ff};
 const live=e=>!e.dead&&e.dying===undefined;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function mesh(geo,color,opacity=.8){return new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false}));}
 function ring(root,p,r,color){const m=mesh(new THREE.RingGeometry(Math.max(.01,r-.1),r,48),color,.65);m.rotation.x=-Math.PI/2;m.position.set(p.x,groundY(p.x,p.z)+.18,p.z);root.add(m);return m;}
-function bolt(color,branch){if(branch==='thorn'){const g=new THREE.Group();for(const [r0,r1,c,o] of [[1.25,1.75,color,.85],[1.5,1.68,0xffffff,.95]]){const a=mesh(new THREE.RingGeometry(r0,r1,28,1,Math.PI*.14,Math.PI*.72),c,o);a.rotation.set(Math.PI/2,0,.3,'YXZ');a.position.z=-1.5;g.add(a);}return g;}const gun=false,sniper=branch==='hawk',length=gun?2.8:sniper?2.4:1.7,g=new THREE.Group(),shaft=mesh(new THREE.CylinderGeometry(gun?.035:.055,gun?.14:.09,length,8),color,gun?.45:.65),head=mesh(new THREE.ConeGeometry(gun?.12:sniper?.28:.2,gun?.38:sniper?.95:.7,8),color,.95);shaft.rotation.x=head.rotation.x=Math.PI/2;head.position.z=length/2+.2;g.add(shaft,head);return g;}
+function bolt(color,branch){const gun=branch==='thorn',sniper=branch==='hawk',length=gun?2.8:sniper?2.4:1.7,g=new THREE.Group(),shaft=mesh(new THREE.CylinderGeometry(gun?.035:.055,gun?.14:.09,length,8),color,gun?.45:.65),head=mesh(new THREE.ConeGeometry(gun?.12:sniper?.28:.2,gun?.38:sniper?.95:.7,8),color,.95);shaft.rotation.x=head.rotation.x=Math.PI/2;head.position.z=length/2+.2;g.add(shaft,head);return g;}
 
 // Presentation only: use the casting owner, not the currently selected hero.
 // No gunner-module import (which would add a circular initialization dependency).
 function thornShotFeedback(h){
  const ch=h.ch;ch.aimWeapons?.(h.face);h.g.updateMatrixWorld(true);
  const from=ch.muz?.[0]?.getWorldPosition(new THREE.Vector3())||h.g.position.clone().setY(1.5);
+ const f=ch.flashes?.[0];
+ if(f){f.t=.07*2.4;f.big=2.4;f.g.visible=true;f.g.rotation.y=h.face;}
  ch.recoil=Math.max(ch.recoil||0,1.2);
- if(ch.acts?.CutBig&&ch.strikeAt){h.gunT=0;h.atkT=Math.max(h.atkT||0,.6);ch.strikeAt('CutBig',.12,{speed:1.6});}
- else{h.gunT=Math.max(h.gunT||0,.24);play(ch,'ShootStand',{speed:1,fade:.05});}
- Snd.play('sword',{pos:from,rate:.6,vol:1.2,force:true});Snd.whoosh(from,.3,400,3000,.44);
+ h.gunT=Math.max(h.gunT||0,.24);
+ play(ch,'ShootStand',{speed:1,fade:.05});
+ Snd.gun(from,{big:true,rate:.6,vol:1.2,skill:true});
 }
 
 export function castAdvanceE(s,target,FX){
  const h=hero,awakened=s.awakening===true,giantCat=awakened&&s.b==='dragon',closingIce=awakened&&s.b==='frost',shieldShare=awakened&&s.b==='paladin',roseJudgment=awakened&&s.h==='gunner'&&s.b==='thorn',origin=h.g.position.clone(),dir=target.clone().sub(origin).setY(0);
  if(dir.lengthSq()<.001)dir.set(Math.sin(h.face),0,Math.cos(h.face));dir.normalize();
- const angle=Math.atan2(dir.x,dir.z),radius=s.radius||1,reach=s.reach*(s.reachMul||1),baseDamage=stat.dmg()*stat.skillMul(),damage=baseDamage*s.mul,color=roseJudgment?0xffe8a8:COLORS[s.b],txt='#'+color.toString(16).padStart(6,'0');
+ const angle=Math.atan2(dir.x,dir.z),radius=s.radius||1,reach=s.reach*(s.reachMul||1),baseDamage=stat.dmg()*stat.skillMul(),damage=baseDamage*s.mul,color=roseJudgment?0xff638e:COLORS[s.b],txt='#'+color.toString(16).padStart(6,'0');
  if(awakened)pulseAwakeningAura(h,G.t);
  h.face=angle;h.eCastAngle=angle;h.path=[];h.eCastT=s.kind==='cone'||s.kind==='paw'?s.cast+(s.ticks-1)*s.interval+.12:s.cast;h.atkT=Math.max(h.atkT,h.eCastT);
  const clip=h.cls==='mage'?'Spellcast_Long':h.cls==='warrior'?(h.ch.acts?.['1H_Melee_Attack_Chop']?'1H_Melee_Attack_Chop':'2H_Melee_Attack_Chop'):h.cls==='gunner'?'ShootStand':h.cls==='fighter'?(s.kind==='paw'?'PalmS':h.ch.acts?.JabLs?'JabLs':'PunchCombo'):'2H_Ranged_Shoot';
@@ -60,8 +62,8 @@ export function castAdvanceE(s,target,FX){
  const hit=(e,mul=1,source=h.g.position,big=true)=>{if(!live(e))return;G.legendDmg=(G.legendDmg||0)+damage*mul;hurt(e,damage*mul,txt,big,{x:source.x,z:source.z,kind:s.ground?'melee':'ranged'});if(s.kind!=='paw'&&s.kind!=='bloom'&&hitCues++<16)cue('impact',e.g.position,1.2,.38);};
  const roseFinale=()=>{ // 만개 폭발: 범위 안 모든 적에게 한 번 크게
   const R=s.area*radius,c=aim.clone().setY(groundY(aim.x,aim.z));
-  groundMark(c,R*1.25,VIVID.duel,.65);pillar(c,R*.42,11,0xffd36a,.6);
-  for(let i=0;i<8;i++){const a=angle+i*Math.PI/4;streak(c.clone().setY(c.y+.9),{x:c.x+Math.sin(a)*R*1.2,z:c.z+Math.cos(a)*R*1.2},i%2?0xfff6dc:VIVID.duel,{w:.45,dur:.45});}
+  groundMark(c,R*1.25,VIVID.duel,.65);pillar(c,R*.42,11,0xff1f7a,.6);
+  for(let i=0;i<8;i++){const a=angle+i*Math.PI/4;streak(c.clone().setY(c.y+.9),{x:c.x+Math.sin(a)*R*1.2,z:c.z+Math.cos(a)*R*1.2},i%2?0xffb0d4:VIVID.duel,{w:.45,dur:.45});}
   G.shake=Math.max(G.shake||0,awakened?.6:.45);Snd.play('glass',{pos:aim,rate:1.2,force:true});Snd.play('boom',{pos:aim,vol:.8,rate:1.1,force:true});
   for(const e of eligible())if(distance(e.g.position,aim)<=R)hit(e,s.finaleK);
  };
@@ -117,11 +119,11 @@ export function castAdvanceE(s,target,FX){
    if(!fired){
     // 쌍권총으로 장미 씨앗을 쏜다 → 그 자리에 거대한 장미가 핀다
     const ch=h.ch;ch.aimWeapons?.(h.face);h.g.updateMatrixWorld(true);
-    for(const k of [0,1]){const from=ch.muz?.[k]?.getWorldPosition(new THREE.Vector3())||h.g.position.clone().setY(1.4),f=ch.flashes?.[k];if(f){f.t=.07*2;f.big=2;f.g.visible=true;f.g.rotation.y=angle;}ch.gunKick?.(k);streak(from,aim,k?0xffffff:VIVID.duel,{w:.5,dur:.35,y:1.3});}
+    for(const k of [0,1]){const from=ch.muz?.[k]?.getWorldPosition(new THREE.Vector3())||h.g.position.clone().setY(1.4),f=ch.flashes?.[k];if(f){f.t=.07*2;f.big=2;f.g.visible=true;f.g.rotation.y=angle;}ch.gunKick?.(k);streak(from,aim,k?0xffc0dc:VIVID.duel,{w:.5,dur:.35,y:1.3});}
     h.gunT=Math.max(h.gunT||0,.24);Snd.gun(h.g.position,{rate:.8,vol:1.1,skill:true});Snd.whoosh(aim,s.ticks*s.interval+.3,260,2600,.55);
     rose=createRoseBloom(root,c,R,s.ticks*s.interval+.1,mobileApp);
    }
-   groundMark(c,R,fired%2?0xfff0c4:VIVID.duel,.3);fanSlash(c,angle+fired*2.1,R,3.6,fired%2?0xfff6dc:VIVID.duel,{dur:.3,y:.7+(fired%3)*.55,sweep:2.2,inner:.55});
+   groundMark(c,R,fired%2?0xff8ac0:VIVID.duel,.3);fanSlash(c,angle+fired*2.1,R,3.6,fired%2?0xffa8d0:VIVID.duel,{dur:.3,y:.7+(fired%3)*.55,sweep:2.2,inner:.55});
    for(const e of eligible())if(distance(e.g.position,aim)<=R)hit(e,1,h.g.position,false);
   }
  };

@@ -36,14 +36,14 @@ function showSelect() {
 }
 function updSelect(dt) {
   for (const p of preview) { p.mixer.update(dt); p.nextCheer -= dt; if (p.cheerT > 0) { p.cheerT -= dt; if (p.cheerT <= 0) play(p, 'Idle', { fade: .3 }); }
-    else if (p.nextCheer <= 0) { if (p.cls === 'gunner') { p.nextCheer = 6 + Math.random() * 4; play(p, 'Flourish', { once: true }); p.cheerT = 4; } else if (p.cls === 'fighter') { p.nextCheer = 6 + Math.random() * 4; const sp = Math.random() < .5; play(p, sp ? 'SpinK' : 'CheerJ', { once: true }); p.cheerT = sp ? 1 : 3; } else { p.nextCheer = rnd(5, 9); play(p, p.cls === 'mage' ? 'Spellcast_Raise' : p.cls === 'archer' ? '2H_Ranged_Shoot' : (p.acts.Melee_Show ? 'Melee_Show' : '1H_Melee_Attack_Slice_Horizontal'), { once: true }); p.cheerT = 1.6; } } // 세라핌·서윤은 게임 난수 미사용(회귀 결정성)
+    else if (p.nextCheer <= 0) { if (p.cls === 'gunner') { p.nextCheer = 6 + Math.random() * 4; play(p, 'Flourish', { once: true }); p.cheerT = 4; } else if (p.cls === 'fighter') { p.nextCheer = 6 + Math.random() * 4; const sp = Math.random() < .5; play(p, sp ? 'SpinK' : 'CheerJ', { once: true }); p.cheerT = sp ? 1 : 3; } else { p.nextCheer = rnd(5, 9); play(p, p.cls === 'mage' ? 'Spellcast_Raise' : p.cls === 'archer' ? '2H_Ranged_Shoot' : (p.acts.Melee_Show ? 'Melee_Show' : '1H_Melee_Attack_Slice_Horizontal'), { once: true }); p.cheerT = 1.6; } } // 로즈·서윤은 게임 난수 미사용(회귀 결정성)
     p.ring.material.opacity = hoverCls === p.cls ? .95 : .45; p.ring.scale.setScalar(hoverCls === p.cls ? 1.2 + Math.sin(G.t * 6) * .05 : 1); }
   if (!G.heroShot) cam.theta = Math.sin(G.t * .2) * .18;
 }
 function choose(cls) {
   if (isHidden(cls) || !CLASSES[cls]) cls = DEFAULT_HERO; // 숨긴 영웅은 고를 수 없음 (data/heroes.js hidden)
   const need = [...MON_ASSETS, ...heroAssets(cls, true)]; // 지연 로딩: 판에 필요한 모델이 아직이면 받은 뒤 시작
-  const opt = G.adv && G.adv.h === cls ? advModels(G.adv).filter(k => !G.advModelFail) : []; // 전직 전용 모델(소총 세라핌): 이 분기일 때만 받음 · 실패하면 기본 모델로 출전 (판은 막지 않음)
+  const opt = G.adv && G.adv.h === cls ? advModels(G.adv).filter(k => !G.advModelFail) : []; // 전직 전용 모델(소총 로즈): 이 분기일 때만 받음 · 실패하면 기본 모델로 출전 (판은 막지 않음)
   if (!modelsReady(need) || !modelsReady(opt)) { G.chooseWait = cls; $('loading').classList.remove('hidden'); $('loadTxt').textContent = '모델 불러오는 중…'; Promise.all([ensureModels(need), ...opt.map(k => loadModel(k).catch(e => { console.warn('adv model', k, e); G.advModelFail = true; }))]).then(() => { $('loading').classList.add('hidden'); if (G.chooseWait === cls) { G.chooseWait = null; choose(cls); } }).catch(e => { console.warn(e); banner('모델을 불러오지 못했습니다. 새로고침 해주세요.', '#ff8a8a', 4000); }); return; }
   G.chooseWait = null; $('loading').classList.add('hidden');
   clearSelect();

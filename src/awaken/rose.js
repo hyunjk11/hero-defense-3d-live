@@ -1,4 +1,4 @@
-// 세라핌 각성 — 미래 여전사 (결투가: 트윈 블래스터 · 저격수: 네온 레일건)
+// 로즈 각성 — 미래 여전사 (결투가: 트윈 블래스터 · 저격수: 네온 레일건)
 import {
   THREE,
   toon,
@@ -23,27 +23,19 @@ import { deblush, applyProp } from './kit.js';
 
 const PAL = {
   // 화이트 테마: 순백 장갑 + 은색 프레임, 빛은 연분홍 · 얼음빛
-  duel: { main: 0xffd36a, sub: 0xffffff, armor: 0xfbfbfe, dark: 0xaeb6c8, flame: 0xfff0c4 },
-  thorn: { main: 0xffc94a, sub: 0xffffff, armor: 0xfbfbfe, dark: 0xb4bccd, flame: 0xfff0c4 },
+  duel: { main: 0xffa8d0, sub: 0xbfeeff, armor: 0xfbfbfe, dark: 0xaeb6c8, flame: 0xffd8ea },
+  thorn: { main: 0xff9ab8, sub: 0xffffff, armor: 0xfbfbfe, dark: 0xb4bccd, flame: 0xffe0ea },
 };
 
 export async function buildRose(variant, fx) {
   const P = PAL[variant],
     duel = variant === 'duel';
-  // Meshy로 새로 만든 미래 여전사 세라핌 (헤드셋 · 아머 슈트 · 제트팩은 모델에 포함)
-  const hero = await loadHero(duel ? 'rose_white' : 'rose_reaper', 2.2); // 집행자 = 권총 든 갑옷 몸 · 사신 수녀 = 빈손 갑옷 몸(큰 낫은 아래에서 만든다)
+  // Meshy로 새로 만든 미래 여전사 로즈 (헤드셋 · 아머 슈트 · 제트팩은 모델에 포함)
+  const hero = await loadHero('rose_white', 2.2);
   hero.root.traverse(m => {
-    if (m.isMesh && m.material?.map && !m.userData.ol) {
-      m.material.map = deblush(m.material.map);
-      // 각성 중에는 주변이 어두워져 흰 갑옷이 회색으로 보인다 → 제 색을 조금 스스로 낸다
-      if (m.material.emissive) {
-        m.material.emissive.set(0xffffff);
-        m.material.emissiveMap = m.material.map;
-        m.material.emissiveIntensity = 0.42;
-      }
-    }
+    if (m.isMesh && m.material?.map && !m.userData.ol) m.material.map = deblush(m.material.map);
   });
-  applyProp(hero, { Head: 1.25 }); // 서윤과 같은 3등신 비율로 머리 키움
+  applyProp(hero, { Head: 1.32 }); // 서윤과 같은 3등신 비율로 머리 키움
   {
     const { clips } = hero;
     // 골반 이동(루트 모션) 중 앞뒤·좌우는 제자리로
@@ -90,7 +82,6 @@ export async function buildRose(variant, fx) {
   add('Spine02', [0, 0.08, -0.22], [0, 0, 0], 1.2, g => {
     for (const s of [-1, 1]) {
       const tg = grp(g, [s * 0.14, -0.2, -0.04], [0.25, 0, 0]);
-      tg.scale.setScalar(0.0001);
       part(tg, GEO.cyl(0.06, 0.08, 0.16, 14), mArmor, { ol: 0.006 });
       const fl = new THREE.Mesh(GEO.cone(0.065, 0.55, 14), glowMat(P.flame, 0.8, { map: TEX.fadeUp }));
       fl.position.y = -0.35;
@@ -99,7 +90,6 @@ export async function buildRose(variant, fx) {
       flames.push(fl);
       const w = grp(g, [s * 0.14, 0.1, -0.06]);
       wingGroups.push({ g: w, s });
-      w.scale.setScalar(0.0001);
       for (let i = 0; i < 4; i++) {
         const fg = grp(w, [0, 0, 0], [-0.25, s * 0.5, s * -(0.55 + i * 0.33)]);
         const L = 1.55 - i * 0.22,
@@ -150,9 +140,7 @@ export async function buildRose(variant, fx) {
         [0, 0, 0],
         [0, 0, 0],
         0.75,
-        g0 => {
-          const g = grp(g0);
-          g.scale.setScalar(0.5);
+        g => {
           part(g, GEO.rbox(0.11, 0.2, 0.14, 0.03), mDark, { p: [0, -0.06, 0.02], ol: 0.008 });
           part(g, GEO.rbox(0.15, 0.16, 0.46, 0.04), mArmor, { p: [0, 0.04, 0.2], ol: 0.008 });
           part(g, GEO.rbox(0.1, 0.07, 0.36, 0.02), mDark, { p: [0, 0.14, 0.18], ol: 0.006 });
@@ -167,10 +155,6 @@ export async function buildRose(variant, fx) {
             });
             glows.push(c);
           }
-          // 새 각성 몸은 권총을 손에 들고 있다 → 덧씌우던 큰 총 장비는 그리지 않고 총구 위치만 쓴다
-          g.traverse(o => {
-            if (o.isMesh) o.visible = false;
-          });
           const m = grp(g, [0, 0.04, 0.72]);
           muzzles.push(m);
           part(m, GEO.plane(0.4, 0.4), glowMat(P.main, 0.7, { map: TEX.dot }), { ol: 0 });
@@ -187,7 +171,7 @@ export async function buildRose(variant, fx) {
       W.pivot = arm;
       part(arm, GEO.rbox(0.09, 0.09, 0.3, 0.03), mArmor, { p: [-0.08, 0.06, 0.02], r: [0, 0, 0.6], ol: 0.008 });
       const gun0 = grp(arm, [-0.24, 0.24, 0.05]);
-      gun0.scale.setScalar(0.8);
+      gun0.scale.setScalar(1.3);
       const gun = grp(gun0);
       W.gun = gun;
       // 뒤쪽 동력부
@@ -283,38 +267,6 @@ export async function buildRose(variant, fx) {
         glows.push(ln);
         W.coils.push(c);
       }
-      // 사신 수녀 각성(2026-12-18): 어깨 대포는 그리지 않고 같은 자리에 큰 낫을 단다.
-      // 접히고 펴지는 움직임·총구 위치·반동 계산은 대포 것을 그대로 쓴다 (평소엔 등 뒤에 세워 메고, 공격 때 앞으로 내려와 휘두른다)
-      g.traverse(o => {
-        if (o.isMesh) o.scale.setScalar(0.0001);
-      });
-      const sc = grp(gun, [0, 0, 0]);
-      W.scythe = sc;
-      part(sc, GEO.cyl(0.035, 0.045, 3.1, 10), mDark, { p: [0, 0, 0.25], r: [Math.PI / 2, 0, 0], ol: 0.008 });
-      part(sc, GEO.oct(0.09), mMain, { p: [0, 0, -1.34], ol: 0 });
-      for (let i = 0; i < 3; i++) part(sc, GEO.tor(0.06, 0.016, 6, 16), mMain, { p: [0, 0, -0.6 + i * 0.9], ol: 0 });
-      const bs = new THREE.Shape();
-      bs.moveTo(0.14, 0.08);
-      bs.quadraticCurveTo(0.3, -1.0, -0.7, -1.75);
-      bs.quadraticCurveTo(-0.12, -0.9, -0.14, 0.02);
-      bs.closePath();
-      const bladeG = new THREE.ExtrudeGeometry(bs, {
-        depth: 0.04,
-        bevelEnabled: true,
-        bevelThickness: 0.012,
-        bevelSize: 0.02,
-        bevelSegments: 1,
-      });
-      bladeG.translate(0, 0, -0.02);
-      const blade = part(sc, bladeG, mArmor, { p: [0, 0, 1.72], r: [0, -Math.PI / 2, 0], ol: 0.01 });
-      const edge = part(sc, bladeG, glowMat(P.main, 0.45), { p: [0, -0.03, 1.74], r: [0, -Math.PI / 2, 0], ol: 0 });
-      edge.scale.set(1.06, 1.04, 2.2);
-      glows.push(edge);
-      W.blade = blade;
-      W.gripR = grp(sc, [0, 0, -0.85]); // 오른손이 잡는 자리 (평소엔 자루 아래쪽, 벨 때는 가운데로)
-      W.gripL = grp(sc, [0, 0, 0.75]); // 벨 때 왼손이 받치는 자리
-      part(sc, GEO.box(0.1, 0.42, 0.07), mMain, { p: [0, 0.02, 1.72], ol: 0 });
-      part(sc, GEO.box(0.1, 0.1, 0.3), mMain, { p: [0, 0.08, 1.72], ol: 0 });
       const m = grp(gun, [0, 0, 1.72]);
       muzzles.push(m);
       part(m, GEO.plane(0.35, 0.35), glowMat(P.main, 0.5, { map: TEX.dot }), { ol: 0 });
@@ -329,18 +281,16 @@ export async function buildRose(variant, fx) {
   }
   // 드론
   const drones = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < (duel ? 3 : 2); i++) {
     const d = new THREE.Group();
     root.add(d);
-    d.scale.setScalar(0.6);
-    part(d, GEO.box(0.11, 0.62, 0.07), mArmor, { ol: 0.01 });
-    part(d, GEO.box(0.4, 0.11, 0.07), mArmor, { p: [0, 0.1, 0], ol: 0.01 });
-    const r = part(d, GEO.tor(0.3, 0.012, 6, 32), mMain, { p: [0, 0.1, 0], ol: 0 });
+    part(d, GEO.oct(0.14), mDark, { s: [1, 0.55, 1], ol: 0.01 });
+    const r = part(d, GEO.tor(0.19, 0.02, 6, 32), mMain, { r: [Math.PI / 2, 0, 0], ol: 0 });
     glows.push(r);
-    const eye = part(d, GEO.sph(0.05, 10, 8), mMain, { p: [0, 0.1, 0.07], ol: 0 });
+    const eye = part(d, GEO.sph(0.045, 10, 8), mSub, { p: [0, 0, 0.12], ol: 0 });
     glows.push(eye);
     part(d, GEO.plane(0.6, 0.6), glowMat(P.main, 0.35, { map: TEX.dot }), { ol: 0 });
-    drones.push({ g: d, a: (i / 4) * Math.PI * 2, eye });
+    drones.push({ g: d, a: (i / (duel ? 3 : 2)) * Math.PI * 2, eye });
   }
   // 발밑 오라
   const aura = part(root, GEO.ring(1.05, 1.12, 96), glowMat(P.main, 0.7), {
@@ -366,17 +316,6 @@ export async function buildRose(variant, fx) {
   A.idle = act(clips.Idle);
   A.shoot = act(clips.Shoot, false);
   A.charged = act(duel ? clips.SpinJump : clips.Charge, false);
-  // 사신 수녀: 온몸으로 베는 동작(Meshy 99 Reaping Swing · 237 Charged Axe Chop)에서 내리치는 순간이 발사 시각(0.7초 · 1.75초)에 오도록 잘라 쓴다
-  if (!duel && clips.Reap && clips.Chop) {
-    A.reap = act(
-      THREE.AnimationUtils.subclip(clips.Reap, 'ReapHit', Math.round(3.43 * 30), Math.round(4.95 * 30), 30),
-      false,
-    );
-    A.charged = act(
-      THREE.AnimationUtils.subclip(clips.Chop, 'ChopHit', Math.round(2.7 * 30), Math.round(6.3 * 30), 30),
-      false,
-    );
-  }
   A.flourish = act(clips.Victory, false);
   A.walk = clips.Walk ? act(clips.Walk) : null;
   if (A.walk) A.walk.timeScale = 1.8; // 영웅 이동 속도에 맞춘 빠른 걸음
@@ -398,23 +337,6 @@ export async function buildRose(variant, fx) {
     wp(root)
       .add(fwd().multiplyScalar(d))
       .setY(y + fx.y0);
-  // 낫 참격: 초승달이 앞으로 차례로 뻗어 나간다 (len = 닿는 거리 · R = 초승달 크기 · n = 개수)
-  const cutWave = (len, R, n) => {
-    const o = wp(root),
-      f = fwd();
-    for (let i = 0; i < n; i++)
-      wait(
-        () =>
-          fx.slash(o.clone().addScaledVector(f, 1 + (i * (len - R - 1)) / (n - 1)), 0, R, i % 2 ? P.sub : P.main, {
-            arc: 1.9,
-            dur: 0.22,
-            y: 1.1,
-            w: R * 0.28,
-            tilt: i % 2 ? -0.3 : 0.3,
-          }),
-        i * 40,
-      );
-  };
   let state = null,
     time = 0,
     lit = 1,
@@ -441,10 +363,7 @@ export async function buildRose(variant, fx) {
   function play(name) {
     if (name === 'attack') {
       if (duel) state = { name, t: 0, dur: 1.4, next: 0, k: 0 };
-      else {
-        state = { name, t: 0, dur: 1.5, fired: false };
-        if (A.reap && !moving) to(A.reap, 0.12);
-      }
+      else state = { name, t: 0, dur: 1.5, fired: false };
     } else if (name === 'special') {
       if (duel) {
         if (!moving) to(A.charged);
@@ -638,7 +557,7 @@ export async function buildRose(variant, fx) {
           }
         }
       } else if (state.name === 'attack') {
-        // 사신 수녀: 힘을 모아 → 낫으로 벤다 (참격이 앞으로 뻗어 나감 · 총알·빛줄기 없음)
+        // 저격: 충전 → 레일건
         const m = muzzles[0];
         if (t < 0.05 && !state.cv) {
           state.cv = true;
@@ -652,23 +571,24 @@ export async function buildRose(variant, fx) {
               .clone()
               .add(fwd().multiplyScalar(26))
               .setY(0.8 + fx.y0);
-          fx.slash(p, 0, 3.4, P.main, { arc: 2.8, y: 1.3, w: 0.9, tilt: -0.4, dur: 0.3 });
-          fx.slash(p, 0, 3.0, 0xffffff, { arc: 2.4, y: 1.3, w: 0.4, tilt: -0.4, dur: 0.24 });
-          cutWave(26, 2.2, 6);
-          fx.scar(p.clone().add(fwd().multiplyScalar(2)), b, P.main, { w: 0.35, dur: 0.7 });
+          fx.beam(a, b, P.main, { w: 0.22, dur: 0.45 });
+          fx.ring(a, P.sub, { r0: 0.1, r1: 1.4, dur: 0.3, y: a.y });
           fx.sparks(b, P.main, { n: 40, speed: 7 });
           fx.ring(b, P.main, { r1: 3, dur: 0.5 });
           fx.shake(0.35);
           hero.holder.position.z = -0.18;
           W.kick = 1;
+          W.flashK = 1;
+          W.big = false;
+          for (const v of W.vents) fx.sparks(wp(v), P.main, { n: 14, speed: 3, up: 1, dur: 0.4, size: 0.12 });
         }
       } else if (state.name === 'special') {
-        // 사신 수녀 강한 공격: 오래 힘을 모아 크게 내려벤다
+        // 오버차지 레일캐논
         const m = muzzles[0];
         if (!state.rings) {
           state.rings = [];
           fx.converge(() => wp(m), P.main, { n: 90, r: 3, dur: 1.6, size: 0.2 });
-          for (let i = 0; i < 0; i++) {
+          for (let i = 0; i < 3; i++) {
             const r = new THREE.Mesh(GEO.tor(0.35 + i * 0.12, 0.025, 6, 48), glowMat(i % 2 ? P.sub : P.main, 0.9));
             r.userData.keepGeo = true;
             const i0 = i;
@@ -694,10 +614,14 @@ export async function buildRose(variant, fx) {
           fx.flash('#ffc0d0', 0.55, 0.45);
           fx.shake(1.0);
           W.kick = 1.6;
-          fx.slash(p, 0, 5.2, P.main, { arc: 3, y: 1.5, w: 1.6, tilt: -0.5, dur: 0.42 });
-          fx.slash(p, 0, 4.6, 0xffffff, { arc: 2.6, y: 1.5, w: 0.7, tilt: -0.5, dur: 0.34 });
-          fx.slash(p, 0, 4.4, P.sub, { arc: 2.8, y: 1.1, w: 1.2, tilt: 0.45, dur: 0.5, dir: -1 });
-          cutWave(30, 3.6, 8);
+          W.flashK = 1;
+          W.big = true;
+          for (const v of W.vents) {
+            fx.sparks(wp(v), P.main, { n: 40, speed: 5, up: 2, dur: 0.8, size: 0.18 });
+            fx.pillar(wp(v), P.sub, { r: 0.15, h: 1.2, dur: 0.5 });
+          }
+          fx.beam(a, b, P.main, { w: 0.75, dur: 1.1, core: 0.4 });
+          fx.beam(a, b, P.sub, { w: 0.25, dur: 1.2, core: 0.5 });
           for (let i = 0; i < 4; i++)
             wait(() => fx.ring(a.clone().lerp(b, 0.2 + i * 0.2), P.main, { r1: 2.5, dur: 0.5, y: 0.1 }), i * 70);
           fx.scar(p.clone().add(fwd().multiplyScalar(2)), p.clone().add(fwd().multiplyScalar(30)), P.main, {
@@ -749,19 +673,19 @@ export async function buildRose(variant, fx) {
     const spread = state?.name === 'special' ? 0.25 : 0.06 * Math.sin(time * 2.2);
     for (const w of wingGroups) {
       w.g.rotation.z = w.s * -spread;
-      w.g.scale.setScalar(0.0001);
+      w.g.scale.setScalar(lit < 1 ? Math.max(0.0001, lit) : 1);
     }
-    const R = duel ? 1.4 : 1.3;
+    const R = duel ? 0.95 : 0.85;
     drones.forEach((d, i) => {
       const fast = state ? 2.6 : 0.9,
         a = d.a + time * fast,
-        y = 2.45 + Math.sin(time * 2 + i) * 0.1 + hover;
-      let pos = p.clone().add(new THREE.Vector3(Math.cos(a) * R, y, Math.sin(a) * R * 0.7 - 0.45));
+        y = 1.85 + Math.sin(time * 2 + i) * 0.1 + hover;
+      let pos = p.clone().add(new THREE.Vector3(Math.cos(a) * R, y, Math.sin(a) * R * 0.7 - 0.25));
       if (transform) {
         const k = easeOut(seg(transform.t, 1.6 + i * 0.12, 2.3 + i * 0.12));
         pos.lerp(p.clone().add(new THREE.Vector3(Math.cos(a) * 6, 4, Math.sin(a) * 6)), 1 - k);
       }
-      d.g.position.copy(root.worldToLocal(pos));
+      d.g.position.copy(pos);
       d.g.lookAt(
         p
           .clone()
@@ -776,12 +700,6 @@ export async function buildRose(variant, fx) {
       const k = easeOut(deploy);
       W.pivot.rotation.set(-1.45 * (1 - k), 0, 0.35 * (1 - k));
       const charging = state ? (state.name === 'special' ? clamp01(state.t / 1.75) : clamp01(state.t / 0.7)) : 0;
-      if (W.scythe) {
-        // 손에 쥔 큰 낫: 공격 때 가슴 높이로 내려 두 손으로 잡고, 힘을 모으는 동안 날을 뒤로 들어 올렸다가 내리친다
-        W.pivot.rotation.x -= 0.55 * charging * k;
-        W.pivot.position.set(0, -0.32 * k, 0.12 * k);
-        W.gripR.position.z = -0.85 + 0.85 * k;
-      }
       W.coils.forEach((c, i) => {
         c.rotation.z += dt * (1.5 + charging * 30) * (i % 2 ? -1 : 1);
         c.scale.setScalar(1 + charging * 0.15 * Math.sin(time * 30 + i));
@@ -798,7 +716,7 @@ export async function buildRose(variant, fx) {
       W.arc.scale.x *= 1 + open * 2;
       W.arc2.scale.x *= 1 + open * 2;
       // 충전 중 레일 사이 전기 방전
-      if (!W.scythe && charging > 0.1 && charging < 1 && Math.random() < 0.25 + open * 0.5) {
+      if (charging > 0.1 && charging < 1 && Math.random() < 0.25 + open * 0.5) {
         const z = 0.3 + Math.random() * 1.3,
           a = W.rails[0].g.localToWorld(new THREE.Vector3(0, (Math.random() - 0.5) * 0.1, z)),
           b = W.rails[1].g.localToWorld(
@@ -810,14 +728,8 @@ export async function buildRose(variant, fx) {
       W.kick = (W.kick || 0) * Math.pow(0.004, dt);
       W.gun.position.z = -W.kick * 0.35;
       W.gun.rotation.x = -W.kick * 0.25;
-      if (W.scythe) {
-        W.gun.rotation.z = Math.min(1.6, W.kick) * 2.2; // 벨 때 낫이 자루를 축으로 크게 돈다
-        hero.holder.updateMatrixWorld(true);
-        aimArm('Right', wp(W.gripR), 1);
-        aimArm('Left', wp(W.gripL), k);
-      }
       W.flashK = (W.flashK || 0) * Math.pow(0.0005, dt);
-      W.flash.scale.setScalar(W.scythe ? 0.0001 : Math.max(0.0001, W.flashK * (W.big ? 3 : 1.4)));
+      W.flash.scale.setScalar(Math.max(0.0001, W.flashK * (W.big ? 3 : 1.4)));
       W.flash.rotation.z += dt * 4;
     }
     for (const f of flames) f.scale.set(1, (0.7 + 0.3 * Math.random()) * (state ? 1.5 : 1) * lit, 1);
@@ -847,7 +759,7 @@ export async function buildRose(variant, fx) {
     assemble: startTransform,
     height: 2.4,
     center: 1.2,
-    name: duel ? '성총 집행' : '사신의 대낫',
+    name: duel ? '트윈 블래스터' : '네온 레일건',
     color: P.main,
     busy: () => !!(state || transform),
   };

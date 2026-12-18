@@ -45,10 +45,10 @@ test('PC growth menu hides noneligible Rose, offers Lv.0, and toggles the prior 
  node('awUnlock').onclick();await new Promise(setImmediate);
  assert.deepEqual(calls,[['unlock','gunner',0]]);
  assert.equal(node('awTitle').textContent,'각성 Lv.0');
- assert.equal(node('awSkill').textContent,'성스러운 심판');assert.equal(node('awUnlock').classes.has('hidden'),true);
+ assert.equal(node('awSkill').textContent,'장미 심판');assert.equal(node('awUnlock').classes.has('hidden'),true);
  node('awSkill').onclick();await new Promise(setImmediate);
  assert.equal(node('awSkill').textContent,'기본 스킬');
  node('awSkill').onclick();await new Promise(setImmediate);
- assert.equal(node('awSkill').textContent,'성스러운 심판');
+ assert.equal(node('awSkill').textContent,'장미 심판');
  assert.deepEqual(calls.slice(1),[['toggle','gunner',false],['toggle','gunner',true]]);
 });

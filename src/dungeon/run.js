@@ -99,7 +99,7 @@ export async function startDungeonRun() { setDmgCap(30); // U-11: 던전 피해 
   D.entry = SPI ? SS.takeEntry(spFrom) : DS.takeEntry(); G.dgEntryMode = D.entry.mode; if (!SPI && D.entry.mode !== 'practice') D.floors = FLOORS.slice(0, D.entry.maxFloors === 10 ? 10 : 5); // 🗼 T-7: 탑 = 출발 때 서버가 준 token (없으면 연습 탑)
   if(D.entry.blocked){$('loading').classList.add('hidden');go({town:1});return;}
   if (SPI) { const S = G.spire; Object.assign(S, { practice: D.entry.mode !== 'ranked', why: D.entry.why || null, token: D.entry.token || null, prevBest: D.entry.best || 0, pings: [], ft: [], chain: Promise.resolve() }); D.ft0 = 0; if (!S.practice) SS.spStatus().catch(() => {}); } // 5단계: 출발 때 서버가 준 1회용 입장 token (없으면 연습 원정 — 메달 없음)
-  await Sh.verifyOwned(); // 세라핌: 서버 소유 기록(hd3d_owned)만 믿음 — 저장 데이터의 영웅 값은 쓰지 않음
+  await Sh.verifyOwned(); // 로즈: 서버 소유 기록(hd3d_owned)만 믿음 — 저장 데이터의 영웅 값은 쓰지 않음
   await HG.refresh(); G.growthEnabled = HG.available(); G.focus = 0;
   if (D.entry.mode === 'ranked' && D.entry.owner && D.entry.owner !== Acc.A.user?.id) {
     $('loading').classList.add('hidden'); go({town:1}); return;

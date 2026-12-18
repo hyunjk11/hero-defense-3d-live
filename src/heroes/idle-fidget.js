@@ -41,6 +41,6 @@ export function idleAnim(h, dt, tgt) {
     h.idleT = 0;
     h.fidgetAt = 9 + ((h.fidN * 5) % 7);
     h.lookSeq = 3.3;
-  } // 딴짓 클립이 없는 모델(서윤·소총 세라핌): 고개만 좌우로 두리번
+  } // 딴짓 클립이 없는 모델(서윤·소총 로즈): 고개만 좌우로 두리번
   play(h.ch, 'Idle', { fade: 0.25 });
 }

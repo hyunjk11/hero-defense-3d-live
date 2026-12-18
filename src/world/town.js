@@ -1405,7 +1405,7 @@ export function buildTown(parent) {
     shutter: 0x3a7ac0,
     sign: '상점',
     signBg: '#8a2a22',
-    label: '💰 상점<small>✨ 유료 영웅 세라핌 · 서윤</small>',
+    label: '💰 상점<small>✨ 유료 영웅 로즈 · 서윤</small>',
     cls: 'shop',
     extra: (g, w, d, h, B, rh) => {
       for (let k = 0; k < 6; k++) {

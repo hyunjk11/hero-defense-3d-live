@@ -18,7 +18,7 @@ import { makeSwampEnemy } from './swamp-monsters.js';
 import { makeDragon, makeWolf, makeSlime, makeWisp, extraProp } from './monsters3d.js';
 
 // ================= 캐릭터 (KayKit glTF, 스켈레탈 애니메이션) =================
-const GL = {}; const ALL_ASSETS = ['archer_meshy', 'mage_meshy', 'warrior_meshy', 'gunner_meshy', 'sk_minion', 'sk_warrior', 'sk_rogue', 'w_axe', 'w_blade', 'w_shield_large_a', 'sk_mage', 'w_shield_large_b', 'rose_rifle_meshy', 'rose_rifle_gun', 'seoyun_meshy', 'sera_duel_meshy'];
+const GL = {}; const ALL_ASSETS = ['archer_meshy', 'mage_meshy', 'warrior_meshy', 'gunner_meshy', 'sk_minion', 'sk_warrior', 'sk_rogue', 'w_axe', 'w_blade', 'w_shield_large_a', 'sk_mage', 'w_shield_large_b', 'rose_rifle_meshy', 'rose_rifle_gun', 'seoyun_meshy'];
 // 지연 로딩 (P-2): 모델은 키마다 한 번만 불러옴(LOADING 에 promise 캐시). 필요한 것만 먼저(loadAssets(keys)) → 나머지는 loadBackground 로 하나씩 (판 중 버벅임 방지)
 // 몬스터: 모든 챕터가 같은 해골 모델 4개 + 무기 4개(약 1.9MB)를 공유 → '현재 챕터 몬스터' = MON_ASSETS 전체
 const MON_ASSETS = [...new Set(Object.values(ETYPES).flatMap(E => [E.model, E.w, E.sh]).filter(k => k && ALL_ASSETS.includes(k)))];
@@ -87,7 +87,7 @@ function extraClips(list, M) {
   for (const [n, up, lo] of M.mix || []) { const u = by(up), l = by(lo); if (!u || !l) continue; const k = u.duration / l.duration, bone = t => t.name.split('.')[0];
     const tr = [...u.tracks.filter(t => !LEG_RE.test(bone(t))).map(t => t.clone()), ...l.tracks.filter(t => LEG_RE.test(bone(t))).map(t => { const c = t.clone(); c.times = c.times.map(x => x * k); return c; })];
     list.push(new THREE.AnimationClip(n, u.duration, tr)); }
-  // graft = [이름, 바탕 클립, 자세 클립, 뼈 정규식]: 바탕 클립을 복제하고 정규식에 맞는 뼈의 회전을 자세 클립 첫 프레임 값으로 고정 (소총 세라핌: 숨쉬는 대기/달리기 몸 + 소총 든 팔)
+  // graft = [이름, 바탕 클립, 자세 클립, 뼈 정규식]: 바탕 클립을 복제하고 정규식에 맞는 뼈의 회전을 자세 클립 첫 프레임 값으로 고정 (소총 로즈: 숨쉬는 대기/달리기 몸 + 소총 든 팔)
   for (const [n, base, src, re] of M.graft || []) { const b = by(base), sc = by(src); if (!b || !sc) continue; const R = new RegExp(re);
     list.push(new THREE.AnimationClip(n, b.duration, b.tracks.map(t => { const bn = t.name.split('.')[0]; if (!R.test(bn) || !/quaternion$/.test(t.name)) return t.clone(); const st = sc.tracks.find(x => x.name === t.name); if (!st) return t.clone();
       const v = st.values.slice(0, 4); return new THREE.QuaternionKeyframeTrack(t.name, [0, b.duration], [...v, ...v]); }))); }
@@ -116,16 +116,14 @@ const MESHY = {
       ['CastCharged', 'RightForeArm', [1, 0, 0], 30, .1, .45, .1], ['CastCharged', 'RightHand', [1, 0, 0], 30, .6, 2.2, .15]] },
   archer_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'IdleLookAround', '2H_Ranged_Shoot': 'Shoot', Ranged_Skill: 'ShootQuick' },
     aim: { Shoot: -2.15, ShootQuick: -1.7, ShootCharged: -1.75 }, hitAt: .27, strike: { '2H_Ranged_Shoot': .27 }, fidget: ['IdleLookAround', 'Sway'] }, // hitAt = 활을 끝까지 당겼다 놓는 순간(두 손 거리 최대 직후) // 사격 클립은 몸이 옆으로 서서 활이 왼쪽(+X)을 겨눔 → 활 방향이 정면(목표)이 되게 모델 회전
-  // Meshy 총사 세라핌: 쌍권총(왼손·오른손 뼈에 스킨). ShootLoop = Shoot 1.1–2.7초(뽑기 동작 제외) 반복, ShootCharged = 회전 사격(스킬), Flourish = 총 돌리기(선택 화면·승리)
-  gunner_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'Flourish', Melee_Show: 'Flourish' }, sub: [['ShootLoop', 'Shoot', 1.1, 2.7]], mix: [['ShootStand', 'ShootWalk', 'Idle']], fidget: ['Flourish', 'Pray', 'IdleLookAround'] }, // Pray = 한쪽 무릎을 꿇고 기도 후 일어섬 (Meshy 동작 365) // 각 팔과 손이 같은 사격 방향을 겨누게 gunPose 에서 보정
-  sera_duel_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'Flourish', Melee_Show: 'Flourish' }, sub: [['ShootLoop', 'Shoot', 1.1, 2.7]], mix: [['ShootStand', 'ShootWalk', 'Idle']], fidget: ['Flourish', 'Pray', 'IdleLookAround'] }, // 심판의 집행자 전용 몸(금 십자가 망토 + 긴 권총). 동작과 설정은 기본 몸과 같다
-  // 세라핌 2차 전직 '사신 수녀' 전용 몸 (총 없는 세라핌 + Meshy 소총 동작). 소총은 별도 강체 모델 rose_rifle_gun → 오른손 손잡이·왼손 받침을 각 팔 관절로 맞춤 (늘어남 없음)
+  // Meshy 총사 로즈: 쌍권총(왼손·오른손 뼈에 스킨). ShootLoop = Shoot 1.1–2.7초(뽑기 동작 제외) 반복, ShootCharged = 회전 사격(스킬), Flourish = 총 돌리기(선택 화면·승리)
+  gunner_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'Flourish', Melee_Show: 'Flourish' }, sub: [['ShootLoop', 'Shoot', 1.1, 2.7]], mix: [['ShootStand', 'ShootWalk', 'Idle']], fidget: ['Flourish', 'Tuck', 'IdleLookAround'] }, // Tuck = 총 든 손을 모자챙 옆으로 척 (Meshy 동작 315) // 각 팔과 손이 같은 사격 방향을 겨누게 gunPose 에서 보정
+  // 로즈 2차 전직 '장미 저격수' 전용 몸 (총 없는 로즈 + Meshy 소총 동작). 소총은 별도 강체 모델 rose_rifle_gun → 오른손 손잡이·왼손 받침을 각 팔 관절로 맞춤 (늘어남 없음)
   // Ready 팔 + 원래 대기/달리기 몸. AimR/AimRun 은 팔 IK로 조준하며 원본 Aim의 큰 상체 비틀림을 재사용하지 않음.
-  rose_rifle_meshy: { fidget: ['Pray', '@doze'], /* 대기 딴짓: 낫을 한 손에 들고 한쪽 무릎을 꿇어 기도(Pray = Meshy 동작 365) · 서서 꾸벅 졸기 */ alias: { Idle: 'IdleR', Running_A: 'Run', Death_A: 'Death', Cheer: 'Flourish', Melee_Show: 'Flourish', ShootStand: 'IdleR', ShootWalk: 'Run', ShootLoop: 'IdleR', ShootCharged: 'IdleR', IdleLookAround: 'IdleR', Walk: 'Run' }, /* 겨누는 자세 없음: 싸울 때도 낫을 세워 들고 있다가 CutA·CutB(기본 공격)·CutBig(Q·E)으로 온몸으로 벤다 */
-    sub: [['CutA', 'Reap', 3.95, 4.75], ['CutB', 'SlashL', .5, 1.3], ['CutBig', 'Chop', 3.4, 5.3]], strike: { CutA: .32, CutB: .3, CutBig: 1.05 },
+  rose_rifle_meshy: { fidget: ['Tuck', '@doze'], /* 대기 딴짓: 총을 한 손으로 내리고 왼손으로 모자챙 고쳐쓰기(Tuck = Meshy 동작 315, 왼팔을 챙까지 올림) · 서서 꾸벅 졸기 */ tilt: [['Tuck', 'LeftArm', [1, 0, 0], -110, 1.5, 3.1, .5]], alias: { Idle: 'IdleR', Running_A: 'Run', Death_A: 'Death', Cheer: 'Flourish', Melee_Show: 'Flourish', ShootStand: 'AimR', ShootWalk: 'AimRun', ShootLoop: 'AimR', ShootCharged: 'AimR', IdleLookAround: 'IdleR', Walk: 'Run' },
     graft: [['IdleR', 'IdleBase', 'Ready', '(Shoulder|Arm|ForeArm|Hand)$'], ['AimR', 'IdleBase', 'Ready', '(Shoulder|Arm|ForeArm|Hand)$'], ['AimRun', 'Run', 'Ready', '(Shoulder|Arm|ForeArm|Hand)$']],
     calm: [{ clips: ['Hit'], bones: ['LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'], k: .85, ref: 'Ready' }],
-    rifle: { s: .85, anchor: [-.24, 1.38, .12], grip: [.44, -.01, 0], fore: [-.10, .06, 0], muz: [-.95, .085, .008], aim: ['AimR', 'AimRun'], one: ['Death', 'Flourish', 'Pray', 'CutA', 'CutB', 'CutBig'], pitch: .05, swing: 1.15, carry: 1.05 } },
+    rifle: { s: .85, anchor: [-.24, 1.38, .12], grip: [.44, -.01, 0], fore: [-.10, .06, 0], muz: [-.95, .085, .008], aim: ['AimR', 'AimRun'], one: ['Death', 'Flourish', 'Tuck'], pitch: .05 } },
   // Meshy 격투가 진서윤 (고양이 귀 후드 = 몸 메시 일부, 무기·부착물 없음). 클립: /workspace/seoyun3d (merge.json · build.mjs), 타격 시점은 heroes/fighter.js HIT
   // JabLs/JabRs = 가드에서 왼/오른 잽 · SpinK = 회전 돌려차기 · ChargeIn/ChargeHold = 장풍 기 모으기(두 손 가슴 앞) · PalmS = 두 손 장풍 내지르기 · SlamS = 뛰어올라 내려찍기 · QuakeS = 제자리 땅 내려치기(백호진천권, 주먹을 머리 위로 → 1.15초에 땅)
   seoyun_meshy: { fidget: ['Sway', '@doze', 'ScratchS'], /* 대기 딴짓: 서서 꾸벅 졸기(@doze = 머리만 끄덕, hero.js) · 머리 긁적이기(Meshy 동작 36을 2026-12-11 재리깅 뼈대에서 옮겨 붙임 · 머리가 커서 손이 파묻히므로 아래팔을 35° 바깥으로) */ tilt: [['Scratch', 'RightForeArm', [1, 0, 0], -35, .5, 3.4, .3]], alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'CheerJ', Melee_Show: 'SpinK', IdleLookAround: 'Combat' },
@@ -193,7 +191,7 @@ function flashCh(ch, on, col = 0xffffff) {
   for (let i = 0; i < M.length; i++) M[i].material = on ? flashVar(ch.shBase[i], col) : ch.shBase[i];
 }
 const heroClips = () => GL.warrior_meshy.animations, skClips = () => GL.sk_minion.animations;
-// alt = 전직 전용 몸 모델 (세라핌 사신 수녀 소총 몸). 모델이 아직 없거나 소품이 없으면 기본 모델 (안정성 우선)
+// alt = 전직 전용 몸 모델 (로즈 장미 저격수 소총 몸). 모델이 아직 없거나 소품이 없으면 기본 모델 (안정성 우선)
 const altOk = alt => !!(alt && GL[alt] && MESHY[alt] && (!MESHY[alt].rifle || GL.rose_rifle_gun));
 function makeHeroModel(cls, key0, alt) {
   const want = key0 || (altOk(alt) ? alt : CLASSES[cls].model), key = FB[want] || want, M = MESHY[key], ch = makeChar(key, M ? M.h || 2.8 : 2.5, M ? GL[key].animations : heroClips(), .032);
@@ -202,7 +200,7 @@ function makeHeroModel(cls, key0, alt) {
     if (M.aim) { ch.aim = M.aim; ch.yawT = 0; const up = ch.mixer.update.bind(ch.mixer); ch.mixer.update = dt => { ch.root.rotation.y += (ch.yawT - ch.root.rotation.y) * Math.min(1, dt * 16); return up(dt); }; }
     if (key === 'mage_meshy') { const hand = ch.root.getObjectByName('RightHand'), st = ch.root.getObjectByName('StaffTip'); if (st) ch.tip = st; /* 새 루나(2026-12-09): 손에 붙인 지팡이 모델의 수정 위치 */ else if (hand) { const hp = hand.getWorldPosition(new THREE.Vector3()), tip = new THREE.Object3D();
       tip.position.copy(hand.worldToLocal(staffTop(ch, hp))); hand.add(tip); ch.tip = tip; } } // 지팡이 수정 위치
-    else if (key === 'gunner_meshy' || key === 'sera_duel_meshy') { gunMuzzles(ch); gunPose(ch); }
+    else if (key === 'gunner_meshy') { gunMuzzles(ch); gunPose(ch); }
     else if (M.rifle) rifleRig(ch, M.rifle);
     else if (key === 'archer_meshy') { const hand = ch.root.getObjectByName('LeftHand'); if (hand) { const tip = new THREE.Object3D(); tip.position.copy(hand.worldToLocal(bowGrip(ch, hand.getWorldPosition(new THREE.Vector3())))); hand.add(tip); ch.tip = tip; } } } // 활 손잡이(왼손에 스킨된 활) = 화살 발사 지점
   if (FB[want]) fallbackLook(ch, cls); // 대체 모델: 색조 + 고양이 귀 후드 (절차적)
@@ -237,7 +235,7 @@ function gunMuzzles(ch) {
     for (const r of [0, Math.PI / 2]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.55, .55), mat); p.rotation.y = r; p.position.y = .12; f.add(p); }
     const disk = new THREE.Mesh(new THREE.PlaneGeometry(.42, .42), mat); disk.rotation.x = Math.PI / 2; f.add(disk); f.scale.setScalar(1 / ws); f.visible = false; m.add(f); ch.flashes.push({ g: f, t: 0, s: 1 / ws, mat }); }
 }
-// ---- 소총 (사신 수녀): 강체 무기의 손잡이와 전방 받침에 두 손을 맞춤.
+// ---- 소총 (장미 저격수): 강체 무기의 손잡이와 전방 받침에 두 손을 맞춤.
 // 사격 중에는 상체 회전 피드백 대신 각 팔 관절을 보정하며, 사망/환호 때는 오른손을 따라감.
 function rifleRig(ch, R) {
   const src = GL.rose_rifle_gun && GL.rose_rifle_gun.scene; if (!src) return; const gun = new THREE.Group(), body = src.clone(true); body.scale.setScalar(R.s); gun.add(body); ch.g.add(gun);

@@ -22,7 +22,7 @@ ok('notices_pending', L.pendingNotices(NS, ['2'], now).map(x => x.id).join() ===
 let ds = []; for (let i = 0; i < 250; i++) ds = L.dismissNotice(ds, i); ok('dismiss_cap', ds.length === L.NOTICE_KEEP && ds.at(-1) === '249' && L.dismissNotice(['1'], 1).length === 1);
 ok('notice_state', L.noticeState(NS[0], now) === 'on' && L.noticeState(NS[2], now) === 'off' && L.noticeState(NS[3], now) === 'wait' && L.noticeState(NS[4], now) === 'ended');
 ok('local_iso', L.localToIso('') === null && L.localToIso('zz') === null && L.isoToLocal(L.localToIso('2026-10-22T09:30')) === '2026-10-22T09:30' && L.isoToLocal(null) === '');
-ok('log_detail', L.logDetail({ detail: { item: 'hero_gunner', reason: '오지급' } }) === '세라핌 · 사유: 오지급' && L.logDetail({ detail: { title: 't', recipients: 3, reward: { souls: 1 } } }, () => '영혼석 1') === '「t」 · 영혼석 1 · 3명' && L.logDetail({}) === '');
+ok('log_detail', L.logDetail({ detail: { item: 'hero_gunner', reason: '오지급' } }) === '로즈 · 사유: 오지급' && L.logDetail({ detail: { title: 't', recipients: 3, reward: { souls: 1 } } }, () => '영혼석 1') === '「t」 · 영혼석 1 · 3명' && L.logDetail({}) === '');
 ok('action_names', ['order_approve', 'order_reject', 'order_refund', 'mail_send', 'broadcast', 'hero_grant', 'hero_revoke', 'ban', 'unban', 'notice_create', 'notice_update', 'notice_deactivate', 'admin_add', 'admin_remove'].every(k => L.ACTION_N[k]));
 ok('broadcast_text', L.broadcastConfirmText(12, '영혼석 300').includes('12명') && L.broadcastConfirmText(3, '').indexOf('보상') < 0);
 // ---- 아이템 · 조각(전직 정수) 지급 (src/account/rewarditems.js + progress.applyMail) ----

@@ -18,8 +18,7 @@ export const FOCUS_PERK = {
   fighter: { n: '연타 여파', d: '4번째 공격마다 추가 타격(공격력 50%)과 짧은 기절', every: 4, k: .5, stun: .4, col: 0xffd08a },
 };
 const DEF = { n: '집중 타격', d: '4번째 공격마다 추가 피해(공격력 50%)', every: 4, k: .5, col: 0xffe066 };
-const THORN_PERK = { ...FOCUS_PERK.gunner, n: '급소 베기' }; /* 사신 수녀(낫): 효과는 총사와 같고 이름만 */
-export const focusPerk = cls => (cls === 'gunner' && ((hero && hero.adv) || G.adv || {}).k === 'thorn' ? THORN_PERK : FOCUS_PERK[cls] || DEF);
+export const focusPerk = cls => FOCUS_PERK[cls] || DEF;
 const css = c => '#' + c.toString(16).padStart(6, '0');
 const ok = e => e && !e.dead && e.dying === undefined && !(e.immT > G.t);
 const d2 = (e, x, z) => { const dx = e.g.position.x - x, dz = e.g.position.z - z; return dx * dx + dz * dz; };
@@ -28,7 +27,7 @@ G.focusN = 0; // 완성 효과 발동 횟수 (계측)
 G.focusHit = t => {
   const h = hero; if (!h || !t || !G.growthEnabled || G.dungeon || (G.focus || 0) < FOCUS_MAX) return;
   const K = focusPerk(h.cls); h.focusHits = (h.focusHits || 0) + 1; if (h.focusHits % K.every) return;
-  const dmg = stat.dmg() * K.k * ((h.adv && h.adv.atk.basicK) || 1), p = t.g.position, col = css(K.col); G.focusN++;
+  const dmg = stat.dmg() * K.k, p = t.g.position, col = css(K.col); G.focusN++;
   if (K.r) {
     for (const e of G.enemies) { if (!ok(e) || (K.ground && e.E.fly) || d2(e, p.x, p.z) > K.r * K.r) continue; hurt(e, dmg, col, false); if (K.slow) { e.slowT = Math.max(e.slowT || 0, K.slow); e.slowAmt = Math.max(e.slowAmt || 0, .3); } }
     ringFx(p, K.r, K.col, .35); emit(PB, p.x, .6, p.z, 14, K.col, 5, .5, 0, .8);

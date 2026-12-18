@@ -27,7 +27,7 @@ for (const h of VISIBLE_HEROES) { const C = S.sortieC(h, {}), F = S.finalStats(C
   near(F.cd, C.cd * .92 * .92 * .9 * M.cd); near(F.dps, F.dmg * F.rate * (1 + .17 * (F.critX - 1))); ok();
   const R = S.finalStats(CLASSES.mechanic, null, { robo: true }); near(R.range, CLASSES.mechanic.range * 1.45); ok();
   const T = S.finalStats(CLASSES.warrior, null, { M: blessMods({ tank: 1 }, 'tank') }); near(T.taken, .6 * .75); ok(); }
-// 4) 사신 수녀 치명 +15% (전직 atk.crit) · 치명 확률 100% 초과는 기대값에서 100% 로
+// 4) 장미 저격수 치명 +15% (전직 atk.crit) · 치명 확률 100% 초과는 기대값에서 100% 로
 { const C = S.sortieC('gunner', { perm: { hp: 0, atk: 0 }, adv: ADV.gunner.thorn, eq: { crit: 95 } }), F = S.finalStats(C, { crit: 95 }, { cls: 'gunner' });
   near(F.crit, 110); near(S.critMul(F.crit, F.critX), 1.5); near(F.dps, C.dmg * C.rate * 1.5); ok(); }
 // 5) 전투력: 단조 증가 (장비가 좋아지면 오름) · 정수

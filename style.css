@@ -535,7 +535,7 @@ body:not(.dungeonRun) #dgAuto,body.dungeonRun.dgAllAuto #autoSkillBtn{display:no
 .dgCard.pick.on{box-shadow:0 0 14px color-mix(in srgb,var(--hc) 60%,transparent);border-style:solid}.dgCard.pick.off{opacity:.55;border-style:dashed;filter:saturate(.6)}
 .dgCard.pick:active{transform:scale(.97)}.dgChk{position:absolute;top:6px;right:8px;font-size:12px;font-weight:bold;padding:1px 7px;border-radius:9px;background:#00000066;color:#c8b8e0}
 .dgCard.pick.on .dgChk{background:var(--hc);color:#1a1020}.dgPickN{text-align:center;font-size:13px;color:#e8d8ff;margin-top:6px}.dgPickN b{color:var(--gold-hi);font-size:15px}
-.card[data-cls=gunner]{border-color:#cfd8ea}.card.paid[data-cls=gunner]{box-shadow:0 0 18px #cfd8ea55}.card.paid[data-cls=gunner] h2{color:#eef2fb}.card[data-cls=fighter]{border-color:#ff9a3a}.card.paid.fighter{box-shadow:0 0 18px #ff9a3a55}.card.paid.fighter h2{color:#ffc890}
+.card[data-cls=fighter]{border-color:#ff9a3a}.card.paid.fighter{box-shadow:0 0 18px #ff9a3a55}.card.paid.fighter h2{color:#ffc890}
 .advSoon{padding:14px 10px;line-height:1.6}
 /* 던전 5단계: 오늘 남은 입장 · 던전 메달 · 던전 상점 · 결과 메달 */
 .dgDay{text-align:center;font-size:13px;color:#e8d8ff;margin-top:8px;line-height:1.5}.dgDay b{color:var(--gold-hi);font-size:15px}.dgDay small{color:#a898c0}

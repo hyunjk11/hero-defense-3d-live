@@ -72,7 +72,7 @@ export const SP_AFFIX = [
   { id: 'frenzy', icon: '😡', n: '광폭', desc: '체력 30% 이하 몬스터의 공격 +30%', tier: 'mid', on: true, at: .3, k: 1.3 },
   { id: 'curse', icon: '💔', n: '저주', desc: '영웅 회복 −50% (층 사이 회복 · 재생의 축복)', tier: 'mid', on: true, k: .5 },
   { id: 'resM', icon: '🔮', n: '마법 저항', desc: '마법사 영웅(루나)의 피해 −35%', tier: 'mid', on: true, role: 'caster', k: .65 },
-  { id: 'resR', icon: '🏹', n: '원거리 저항', desc: '원거리 영웅(실바·세라핌)의 피해 −35%', tier: 'mid', on: true, role: 'ranged', k: .65 },
+  { id: 'resR', icon: '🏹', n: '원거리 저항', desc: '원거리 영웅(실바·로즈)의 피해 −35%', tier: 'mid', on: true, role: 'ranged', k: .65 },
 ];
 export const SP_AFFIX_BY = Object.fromEntries(SP_AFFIX.map(a => [a.id, a]));
 export const SP_CLASH = [['horde', 'elite'], ['resM', 'resR'], ['blessed', 'curse']]; // 같은 층에 같이 안 나옴

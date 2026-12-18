@@ -24,12 +24,12 @@ export const ADV = {
       skill: 'bloodspin', sk: '피의 회오리', sd: '지속 2.5→4초 · 회전 반경 +20% · 회전 중 이동 +30%', tower: { cannon: { dmg: 1.05 } }, td: '대포 타워 피해 +5%', ws: 1.2 },
   },
   gunner: {
-    duel: { n: '심판의 집행자', icon: '🔫', c: '#e8ecf5', col: 0xe8ecf5, d: '공격속도 ×1.2 · 6번째 탄마다 도탄(3명, 각 50%) 확정 — 지속 화력', mod: { rate: 1.2 }, atk: { ricoEvery: 6, ricoN: 3, ricoK: .5 },
-      skill: 'rose+', sk: '최후의 기도+', sd: '지속 +40% · 탄 수 +30% · 피해 ×2.1', tower: { arrow: { rate: 1.05 } }, td: '화살 타워 공속 +5%', ws: 1, model: 'sera_duel_meshy' },
-    // 2026-10-22 교체: 가시 장미 포격수(🥀 소폭발·장미 포탄) → 사신 수녀. 키 'thorn' 유지 = 기존 저장의 2차 전직이 비용 없이 그대로 새 분기가 됨
+    duel: { n: '장미 결투가', icon: '🌹', c: '#ff9ad0', col: 0xff9ad0, d: '공격속도 ×1.2 · 6번째 탄마다 도탄(3명, 각 50%) 확정 — 지속 화력', mod: { rate: 1.2 }, atk: { ricoEvery: 6, ricoN: 3, ricoK: .5 },
+      skill: 'rose+', sk: '로즈 피니시+', sd: '지속 +40% · 탄 수 +30% · 피해 ×2.1', tower: { arrow: { rate: 1.05 } }, td: '화살 타워 공속 +5%', ws: 1 },
+    // 2026-10-22 교체: 가시 장미 포격수(🥀 소폭발·장미 포탄) → 장미 저격수. 키 'thorn' 유지 = 기존 저장의 2차 전직이 비용 없이 그대로 새 분기가 됨
     // 느리지만 강한 소총: 관통(3명 100/70/50%) · 치명 +15% · 보스/정예 +20%. model/prop = 이 분기일 때만 지연 로딩하는 소총 모델(실패하면 쌍권총 모델)
-    thorn: { n: '사신 수녀', icon: '💀', c: '#8fb8ff', col: 0x8fb8ff, d: '공격속도 ×0.2 · 피해 ×2.5 · 기본 공격 피해 ×2.25 · 멈춰 서서만 벰 · 사거리 ×1.4 · 낫 참격이 일직선 3명 관통(100/70/50%) · 치명타 확률 +15% · 기본 공격 보스/정예 피해 +20% · 보스에게 주는 모든 피해 +30%', mod: { rate: .2, dmg: 2.5, range: 1.4 }, atk: { basicK: 2.25, paceK: 4 / 9, still: 1, pierce: [1, .7, .5], pierceW: .75, crit: 15, bossK: 1.2, bossDmg: 1.3 },
-      skill: 'pierceshot', sk: '생명수확', sd: '사신이 나타나 0.6초 뒤 직선 위 모든 적(보스 포함)을 1100%로 베고, 깎은 체력만큼 다친 아군 타워를 회복(타워마다 최대 체력의 20%까지)', tower: { arrow: { rng: 1.08 } }, td: '화살 타워 사거리 +8%', ws: 1, model: 'rose_rifle_meshy', prop: 'rose_rifle_gun' },
+    thorn: { n: '장미 저격수', icon: '🎯', c: '#c8174a', col: 0xc8174a, d: '공격속도 ×0.45 · 피해 ×2.5 · 사거리 ×1.4 · 소총 탄이 일직선 3명 관통(100/70/50%) · 치명타 확률 +15% · 기본 공격 보스/정예 피해 +20% · 보스에게 주는 모든 피해 +30%', mod: { rate: .45, dmg: 2.5, range: 1.4 }, atk: { pierce: [1, .7, .5], pierceW: .75, crit: 15, bossK: 1.2, bossDmg: 1.3 },
+      skill: 'pierceshot', sk: '관통 저격', sd: '0.6초 조준 → 직선 위 모든 적(보스 포함)에게 1100% 관통 저격', tower: { arrow: { rng: 1.08 } }, td: '화살 타워 사거리 +8%', ws: 1, model: 'rose_rifle_meshy', prop: 'rose_rifle_gun' },
   },
   // 서윤(2026-10-24, 기획 /workspace/plans/SEOYUN_ADV_2026-10-23.md): 권법 특화 vs 기공술 특화. 동작 = heroes/fighter.js (ftOpt 로 전직 수치를 읽음 — FT 전역 상수는 불변)
   // atk: fin 3타 완성 뒤 다음 유효 근접 타격 추가 피해 · leech 콤보 피해 회복 비율 · leechCap 콤보 1회 회복 상한(최대 체력 비율) / jpFull 완전 충전 시간 · jpFullMul 완전 장풍 배수 · jpWMul 판정 폭 배수 · jpSlow/jpSlowT 장풍 둔화
@@ -58,7 +58,7 @@ export function applyAdv(C, A) {
 // 기본 DPS 감각 = 적 1명에게 내는 초당 피해 (그 적에게 남는 불꽃 · 전직 치명타 기대값(×1.5) 포함 · 두 번째 대상/도탄/관통/방어 무시/저체력/보스 추가 피해 같은 상황 효과 제외)
 export const ADV_CRIT_X = 1.5;
 export function advDps(h, b) { const C = b ? applyAdv(CLASSES[h], ADV[h][b]) : CLASSES[h], a = (b && ADV[h][b].atk) || {};
-  let k = 1; if (a.burn) k += a.burn.t * a.burn.k; if (a.crit) k *= 1 + a.crit / 100 * (ADV_CRIT_X - 1); if (a.basicK) k *= a.basicK; return C.dmg * C.rate * k; }
+  let k = 1; if (a.burn) k += a.burn.t * a.burn.k; if (a.crit) k *= 1 + a.crit / 100 * (ADV_CRIT_X - 1); return C.dmg * C.rate * k; }
 // 무리 DPS 감각 (적 n명이 영웅 앞에 모여 있을 때 초당 총피해): 도탄 = ricoEvery 발마다 (n-1)명까지 ricoK · 관통 = 뒤 대상이 사선(폭 0.75) 안에 들어오는 비율 line 만큼 추가
 // line 기본 0.1 = 부채꼴 무리 실측(tests/rose_rifle.py --dps: 9명 부채꼴에서 관통 추가분 ≈ 0) · line 1 = 한 줄로 늘어선 행렬(관통이 빛나는 상황)
 export function advSwarmDps(h, b, n = 6, line = .1) { const d = advDps(h, b), a = (b && ADV[h][b].atk) || {};
@@ -66,7 +66,7 @@ export function advSwarmDps(h, b, n = 6, line = .1) { const d = advDps(h, b), a 
   if (a.pierce) return d * (1 + line * a.pierce.slice(1, n).reduce((x, y) => x + y, 0));
   if (a.targets) return d * (1 + Math.min(a.targets - 1, n - 1) * a.k2);
   return d; }
-// 전직 전용 모델 (세라핌 사신 수녀 = 소총 몸 + 소총 소품). 없으면 []
+// 전직 전용 모델 (로즈 장미 저격수 = 소총 몸 + 소총 소품). 없으면 []
 export const advModels = A => (A && A.model ? [A.model, ...(A.prop ? [A.prop] : [])] : []);
 // 타워 보너스 (연구 resMods 결과에 곱). 출정 영웅의 분기만 — A 없으면 모두 1/0
 export function advTowerMods(A, type) { const t = (A && A.tower && A.tower[type]) || {}; return { dmg: t.dmg || 1, rate: t.rate || 1, rng: t.rng || 1, splash: t.splash || 1, slowAdd: t.slowAdd || 0, br: t.br || {} }; }

@@ -203,7 +203,7 @@ function bootPlan() {
   if ((QS.has('test') || QS.has('skipintro')) && !QS.has('lazy')) return { first: ASSETS, bg: [] };
   let h = 'mage'; try { const s = accLoad(); if (CLASSES[s.hero] && !isHidden(s.hero)) h = s.hero; } catch (e) {}
   const heroes = CLASSES[h].paid ? [h, 'mage'] : [h], uniq = a => [...new Set(a)];
-  if (DUNGEON && QS.has('run')) return { first: uniq([...MON_ASSETS, ...pickParty([...DG_BASE, ...DG_PAID].filter(c => !isHidden(c)), loadPick()).flatMap(c => heroAssets(c, true))]), bg: [] }; // 던전 원정: 몬스터 + 고른 파티 (유료 영웅은 소유 확인 전이라 고른 대로 받음 · 실제 파티가 다르면 startDungeonRun 이 나머지를 받음) (세라핌은 소유 확인 전이라 같이 받음)
+  if (DUNGEON && QS.has('run')) return { first: uniq([...MON_ASSETS, ...pickParty([...DG_BASE, ...DG_PAID].filter(c => !isHidden(c)), loadPick()).flatMap(c => heroAssets(c, true))]), bg: [] }; // 던전 원정: 몬스터 + 고른 파티 (유료 영웅은 소유 확인 전이라 고른 대로 받음 · 실제 파티가 다르면 startDungeonRun 이 나머지를 받음) (로즈는 소유 확인 전이라 같이 받음)
   if (STAGE && QS.has('run')) return { first: uniq([...MON_ASSETS, ...heroes.flatMap(c => heroAssets(c, true))]), bg: [] };
   const first = uniq(heroes.flatMap(c => heroAssets(c))), order = [...MON_ASSETS, ...VISIBLE_HEROES.filter(c => !CLASSES[c].paid).flatMap(c => heroAssets(c)), ...VISIBLE_HEROES.filter(c => CLASSES[c].paid).flatMap(c => heroAssets(c, true))];
   return { first, bg: uniq(order).filter(k => !first.includes(k)) };

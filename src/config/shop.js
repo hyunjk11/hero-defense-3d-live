@@ -6,8 +6,8 @@ export const ADMIN_EMAIL = ''; // UI 표시용. 실제 권한은 서버(supabase
 export const SHOP = {
   tables: { orders: 'hd3d_orders', mail: 'hd3d_mail', owned: 'hd3d_owned' },
   items: {
-    hero_gunner: { kind: 'hero', hero: 'gunner', n: '유료 영웅 · 총사 세라핌', price: ROSE_PRICE, tag: '한정 영웅',
-      desc: '쌍권총을 든 수녀. 눈부시게 빠른 좌우 교차 연사와 회전 난사 스킬 「최후의 기도」, 전용 전설 쌍권총(도탄 난사 · 은빛 탄막)까지!' },
+    hero_gunner: { kind: 'hero', hero: 'gunner', n: '유료 영웅 · 총사 로즈', price: ROSE_PRICE, tag: '한정 영웅',
+      desc: '분홍 장미의 쌍권총잡이. 눈부시게 빠른 좌우 교차 연사와 회전 난사 스킬 「로즈 피니시」, 전용 전설 쌍권총(도탄 난사 · 장미 탄막)까지!' },
     hero_fighter: { kind: 'hero', hero: 'fighter', n: '유료 영웅 · 격투가 서윤', price: SEOYUN_PRICE, tag: '신규 영웅',
       desc: '고양이 귀 후드를 쓴 주황빛 격투가. 눈에 안 보이는 주먹 2연타와 회전 돌려차기, 멀리 있는 적에게는 기를 모아 날리는 관통 장풍, 필살기 「냥냥 진각」으로 뛰어올라 땅을 내려찍어 모두 기절!' },
   },

@@ -1,5 +1,4 @@
-// 세라핌 심판의 집행자 E '천 개의 성흔' 연출 (2026-12-18 장미에서 교체): 바닥 성흔 문양 + 솟아오르는 거대한 빛의 십자가
-// + 둘레를 도는 작은 십자가들 + 깃털 폭풍 → 성광 폭발. 파일·함수 이름은 예전 그대로 둔다(불러 쓰는 곳과 테스트가 이 이름을 쓴다).
+// 로즈 장미 결투가 E '천 송이 장미' 연출 (2026-12-16): 바닥 장미 문양 + 거대한 장미 + 꽃잎 회오리 → 만개 폭발.
 // 연출만 한다. 판정·피해·정리는 heroes/advance-e.js. 무작위 수를 쓰지 않는다 (게임 난수와 무관).
 import * as THREE from 'three';
 
@@ -7,6 +6,13 @@ const TAU = Math.PI * 2;
 const clamp = x => Math.max(0, Math.min(1, x));
 const ease = k => 1 - (1 - clamp(k)) ** 3;
 const frac = x => x - Math.floor(x);
+// 겹마다: 꽃잎 수, 크기, 오므린 각, 다 핀 각, 중심에서의 거리, 색(안쪽일수록 진한 진홍) (안쪽 겹이 먼저 서 있고 바깥 겹이 크게 벌어진다)
+const LAYERS = [
+  { n: 4, size: 0.66, shut: 0.02, open: 0.16, out: 0.04, tint: 0x9c2348 },
+  { n: 5, size: 0.8, shut: 0.06, open: 0.42, out: 0.1, tint: 0xc43a66 },
+  { n: 7, size: 0.94, shut: 0.1, open: 0.76, out: 0.16, tint: 0xe8709a },
+  { n: 9, size: 1.08, shut: 0.16, open: 1.12, out: 0.22, tint: 0xffffff },
+];
 
 function material(opacity, extra = {}) {
   return new THREE.MeshBasicMaterial({
@@ -20,21 +26,23 @@ function material(opacity, extra = {}) {
     ...extra,
   });
 }
-// 깃털 한 장: 가운데가 넓고 양 끝이 뾰족하다. 밑동 금빛 → 끝 흰색
-function featherGeometry(cols, rows) {
+// 꽃잎 한 장: 밑동이 좁고 위가 둥글며 안쪽으로 오목하다. 밑동 진홍 → 가운데 분홍 → 끝 흰 분홍
+function petalGeometry(cols, rows) {
   const pos = [],
     col = [],
     index = [],
-    base = new THREE.Color(0xffd36a),
-    tip = new THREE.Color(0xffffff),
+    deep = new THREE.Color(0x8c0030),
+    mid = new THREE.Color(0xf0206f),
+    tip = new THREE.Color(0xff9cc8),
     c = new THREE.Color();
   for (let j = 0; j <= rows; j++) {
     const v = j / rows,
-      half = 0.2 * Math.sin(Math.PI * (0.06 + 0.9 * v)) ** 0.7;
+      half = 0.5 * Math.sin(Math.PI * (0.12 + 0.76 * v)) ** 0.8;
     for (let i = 0; i <= cols; i++) {
       const u = (i / cols) * 2 - 1;
-      pos.push(u * half, v, -0.12 * (1 - u * u) * Math.sin(Math.PI * v));
-      c.copy(base).lerp(tip, clamp(v * 1.6));
+      pos.push(u * half, v - 0.12 * u * u * v, -0.3 * (1 - u * u) * Math.sin(Math.PI * v) + 0.24 * v ** 3);
+      c.copy(deep).lerp(mid, clamp(v * 1.7));
+      c.lerp(tip, clamp((v - 0.62) / 0.38) * 0.85);
       col.push(c.r, c.g, c.b);
       if (i < cols && j < rows) {
         const a = j * (cols + 1) + i,
@@ -43,38 +51,6 @@ function featherGeometry(cols, rows) {
       }
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(index);
-  return g;
-}
-// 십자가 한 개(세로 기둥 + 가로대), 발밑이 원점. 높이 1. 아래 금빛 → 위 흰색
-function crossGeometry(thick) {
-  const pos = [],
-    col = [],
-    index = [],
-    low = new THREE.Color(0xe89a1c),
-    high = new THREE.Color(0xffe9a8),
-    c = new THREE.Color();
-  const box = (x0, x1, y0, y1) => {
-    for (const z of [-thick, thick]) {
-      const n = pos.length / 3;
-      for (const [x, y] of [
-        [x0, y0],
-        [x1, y0],
-        [x1, y1],
-        [x0, y1],
-      ]) {
-        pos.push(x, y, z);
-        c.copy(low).lerp(high, clamp(y * 1.2));
-        col.push(c.r, c.g, c.b);
-      }
-      index.push(n, n + 1, n + 2, n, n + 2, n + 3);
-    }
-  };
-  box(-0.07, 0.07, 0, 1);
-  box(-0.3, 0.3, 0.62, 0.76);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -98,75 +74,44 @@ function ribbon(steps, width, color, at) {
   g.setIndex(index);
   return g;
 }
-// 바닥 원
-const circle = r => k => {
-  const a = k * TAU;
+// 다섯 잎 장미 곡선 (바닥 문양)
+const roseCurve = (phase, depth) => k => {
+  const a = k * TAU,
+    r = 1 - depth + depth * Math.abs(Math.cos(2.5 * a + phase));
   return [Math.sin(a) * r, 0, Math.cos(a) * r, Math.sin(a), 0, Math.cos(a), 1];
 };
-// 바닥 십자의 한 획: 중심을 지나는 곧은 띠 (끝으로 갈수록 흐려진다)
-const stroke = (angle, len) => k => {
-  const d = (k * 2 - 1) * len;
-  return [
-    Math.sin(angle) * d,
-    0,
-    Math.cos(angle) * d,
-    Math.cos(angle),
-    0,
-    -Math.sin(angle),
-    1 - Math.abs(k * 2 - 1) ** 3,
-  ];
-};
 
-// root 아래에 붙는다. radius = 실제 피해 반경, time = 연출이 시작된 뒤 흐른 시간, end = 성광 폭발 시각
+// root 아래에 붙는다. radius = 실제 피해 반경, time = 꽃이 피기 시작한 뒤 흐른 시간, end = 만개 폭발 시각
 export function createRoseBloom(root, p, radius, end, mobile = false) {
   const g = new THREE.Group();
-  g.name = 'stigmata-bloom';
+  g.name = 'rose-bloom';
   g.position.set(p.x, p.y, p.z);
   root.add(g);
 
   const floor = new THREE.Group();
   floor.position.y = 0.16;
-  const hot = new THREE.Color(0xffd36a),
-    white = new THREE.Color(0xffffff);
+  const hot = new THREE.Color(0xff2f8a),
+    white = new THREE.Color(0xfff0f7);
   const marks = [
-    new THREE.Mesh(ribbon(96, 0.03, hot, circle(1)), material(0.95)),
-    new THREE.Mesh(ribbon(96, 0.014, white, circle(0.86)), material(0.95)),
-    new THREE.Mesh(ribbon(64, 0.02, hot, circle(0.42)), material(0.95)),
+    new THREE.Mesh(ribbon(100, 0.035, hot, roseCurve(0, 0.34)), material(0.95)),
+    new THREE.Mesh(ribbon(100, 0.016, white, roseCurve(Math.PI / 2, 0.34)), material(0.95)),
+    new THREE.Mesh(ribbon(64, 0.022, hot, roseCurve(0, 0)), material(0.95)),
   ];
-  const sign = new THREE.Group();
-  sign.add(
-    new THREE.Mesh(ribbon(24, 0.05, white, stroke(0, 0.84)), material(0.95)),
-    new THREE.Mesh(ribbon(24, 0.05, white, stroke(Math.PI / 2, 0.5)), material(0.95)),
-    new THREE.Mesh(ribbon(24, 0.02, hot, stroke(Math.PI / 4, 0.84)), material(0.95)),
-    new THREE.Mesh(ribbon(24, 0.02, hot, stroke(-Math.PI / 4, 0.84)), material(0.95)),
-  );
-  sign.children[1].position.z = -0.22;
-  floor.add(...marks, sign);
+  floor.add(...marks);
   g.add(floor);
 
-  // 가운데 거대한 십자가: 서로 직각인 두 장이라 어느 쪽에서 봐도 십자로 보인다
-  const crossGeo = crossGeometry(0.02),
-    crossMat = material(1),
-    haloMat = material(0.18);
-  const big = new THREE.Group();
-  for (let i = 0; i < 2; i++) {
-    const m = new THREE.Mesh(crossGeo, crossMat);
-    m.rotation.y = (i * Math.PI) / 2;
+  const petal = petalGeometry(6, 7),
+    roseSize = radius * 0.68;
+  const roseMat = material(1, { depthWrite: true }); // 꽃잎끼리 앞뒤가 맞게 깊이를 쓴다
+  const layers = LAYERS.map(spec => {
+    const m = new THREE.InstancedMesh(petal, roseMat, spec.n);
+    const tint = new THREE.Color(spec.tint);
+    for (let i = 0; i < spec.n; i++) m.setColorAt(i, tint);
+    m.frustumCulled = false;
     m.renderOrder = 13;
-    const h = new THREE.Mesh(crossGeo, haloMat);
-    h.rotation.y = (i * Math.PI) / 2;
-    h.scale.set(1.35, 1.02, 1.35);
-    h.renderOrder = 12;
-    big.add(m, h);
-  }
-  g.add(big);
-
-  // 둘레를 도는 작은 십자가들 (성흔): 하늘에서 내려와 바닥에 꽂힌다
-  const ringN = mobile ? 8 : 12;
-  const small = new THREE.InstancedMesh(crossGeo, crossMat, ringN * 2);
-  small.frustumCulled = false;
-  small.renderOrder = 13;
-  g.add(small);
+    g.add(m);
+    return { m, spec };
+  });
 
   const swirlMat = material(0.8);
   const swirl = new THREE.Group();
@@ -185,13 +130,16 @@ export function createRoseBloom(root, p, radius, end, mobile = false) {
 
   const count = mobile ? 70 : 150,
     stormMat = material(1);
-  const storm = new THREE.InstancedMesh(featherGeometry(2, 4), stormMat, count);
+  const storm = new THREE.InstancedMesh(petalGeometry(2, 2), stormMat, count);
   storm.frustumCulled = false;
   storm.renderOrder = 15;
   g.add(storm);
 
-  const o = new THREE.Object3D();
+  const o = new THREE.Object3D(),
+    tilt = new THREE.Object3D();
+  o.add(tilt);
   o.rotation.order = 'YXZ';
+  const matrix = new THREE.Matrix4();
 
   return {
     group: g,
@@ -200,40 +148,32 @@ export function createRoseBloom(root, p, radius, end, mobile = false) {
         after = Math.max(0, time - end),
         burst = ease(after / 0.5),
         fade = 1 - clamp((after - 0.12) / 0.48);
-      // 바닥 문양: 고리는 서로 반대로 돌고 폭발 때 밖으로 번진다
+      // 바닥 문양: 서로 반대로 돌고 폭발 때 밖으로 번진다
       floor.scale.setScalar(Math.max(0.001, radius * grow * (1 + 0.12 * burst)));
       marks[0].rotation.y = time * 0.9;
       marks[1].rotation.y = -time * 1.3;
-      sign.rotation.y = time * 0.35;
-      for (const m of [...marks, ...sign.children]) m.material.opacity = 0.95 * fade;
-      // 거대한 십자가: 땅에서 솟아오르다가 폭발 순간 하늘로 치솟으며 굵어진다
-      const rise = 0.35 + 0.65 * ease(time / Math.max(0.1, end)),
-        pulse = 1 + 0.05 * Math.sin(time * 22) * (after ? 0 : 1),
-        h = radius * 1.15 * grow * rise * (1 + 0.45 * burst);
-      big.scale.set(h * pulse * (1 + 0.25 * burst), Math.max(0.001, h), h * pulse * (1 + 0.25 * burst));
-      big.rotation.y = time * 0.8;
-      crossMat.opacity = 0.92 * fade;
-      haloMat.opacity = 0.18 * fade * (1 + burst);
-      // 작은 십자가: 안쪽·바깥쪽 두 줄. 차례로 내려와 꽂히고 폭발 때 밖으로 밀려난다
-      for (let i = 0; i < ringN * 2; i++) {
-        const outer = i >= ringN,
-          k = (i % ringN) / ringN,
-          drop = ease((time - 0.1 - k * 0.5 - (outer ? 0.25 : 0)) / 0.3),
-          a = k * TAU + (outer ? 0.26 : 0) + time * (outer ? -0.5 : 0.7),
-          r = radius * (outer ? 0.92 : 0.58) * (1 + 0.35 * burst),
-          size = radius * (outer ? 0.34 : 0.26) * drop;
-        o.position.set(Math.sin(a) * r, 0.15 + (1 - drop) * radius * 1.4, Math.cos(a) * r);
-        o.rotation.set(0, a, 0);
-        o.scale.setScalar(Math.max(0.001, size));
-        o.updateMatrix();
-        small.setMatrixAt(i, o.matrix);
+      for (const m of marks) m.material.opacity = 0.95 * fade;
+      // 거대한 장미: 봉오리에서 서서히 피다가 폭발 순간 활짝
+      const open = 0.45 * ease(time / Math.max(0.1, end)) + 0.55 * burst,
+        pulse = 1 + 0.05 * Math.sin(time * 22) * (after ? 0 : 1);
+      roseMat.opacity = fade;
+      for (const { m, spec } of layers) {
+        for (let i = 0; i < spec.n; i++) {
+          const a = (i / spec.n) * TAU + spec.size * 5 + time * 0.8;
+          o.position.set(Math.sin(a) * spec.out * roseSize, 0.15, Math.cos(a) * spec.out * roseSize);
+          o.rotation.set(0, a, 0);
+          o.scale.setScalar(Math.max(0.001, spec.size * roseSize * grow * pulse * (1 + 0.45 * burst)));
+          tilt.rotation.set(spec.shut + (spec.open - spec.shut) * open * 1.25, 0, 0);
+          o.updateMatrixWorld(true);
+          m.setMatrixAt(i, matrix.copy(tilt.matrixWorld));
+        }
+        m.instanceMatrix.needsUpdate = true;
       }
-      small.instanceMatrix.needsUpdate = true;
       // 회오리 띠
       swirl.rotation.y = -time * 7;
       swirl.scale.set(grow * (1 + 0.5 * burst), Math.max(0.001, grow * (1 - 0.5 * burst)), grow * (1 + 0.5 * burst));
       swirlMat.opacity = 0.8 * grow * (1 - clamp(after / 0.3));
-      // 깃털: 돌며 솟구치다가 폭발 때 사방으로 날아간다
+      // 꽃잎: 돌며 솟구치다가 폭발 때 사방으로 날아간다
       stormMat.opacity = fade;
       for (let i = 0; i < count; i++) {
         const lane = frac(i * 0.569841),
@@ -242,15 +182,16 @@ export function createRoseBloom(root, p, radius, end, mobile = false) {
           r = radius * (0.25 + 0.75 * lane) * (1 - 0.35 * lift) + burst * radius * (0.45 + 0.55 * lane),
           y = 0.2 + lift * radius * 1.25 + burst * (0.8 - 1.6 * lift);
         o.position.set(Math.sin(a) * r, Math.max(0.15, y), Math.cos(a) * r);
-        o.rotation.set(time * (2 + lane * 3) + i, a, i);
-        o.scale.setScalar(Math.max(0.001, (0.5 + 0.4 * frac(i * 0.3247)) * grow));
-        o.updateMatrix();
-        storm.setMatrixAt(i, o.matrix);
+        o.rotation.set(time * (3 + lane * 4) + i, a, i);
+        o.scale.setScalar(Math.max(0.001, (0.26 + 0.26 * frac(i * 0.3247)) * grow));
+        tilt.rotation.set(0, 0, 0);
+        o.updateMatrixWorld(true);
+        storm.setMatrixAt(i, matrix.copy(tilt.matrixWorld));
       }
       storm.instanceMatrix.needsUpdate = true;
     },
     dispose() {
-      small.dispose();
+      for (const { m } of layers) m.dispose();
       storm.dispose();
     },
   };

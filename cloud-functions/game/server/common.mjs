@@ -17,7 +17,7 @@ export function week(ms) { const d = new Date(day(ms) + 'T00:00:00Z'); d.setUTCD
 export const shiftDay = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 export const paidHeroes = ['gunner', 'mechanic', 'fighter'];
 export const heroes = ['warrior', 'archer', 'mage', ...paidHeroes];
-export const itemNames = { hero_gunner: '총사 세라핌', hero_mechanic: '메카닉 버들', hero_fighter: '격투가 서윤' };
+export const itemNames = { hero_gunner: '총사 로즈', hero_mechanic: '메카닉 버들', hero_fighter: '격투가 서윤' };
 export const itemReward = item => typeof item === 'string' && item !== 'hero_mechanic' && Object.hasOwn(itemNames, item) ? { hero: item.slice(5) } : null;
 export function validItem(x) {
   return !!x && typeof x === 'object' && !Array.isArray(x) && x.k === 'gear' && Object.keys(x).every(k => ['k','s','h','g','c','set'].includes(k))

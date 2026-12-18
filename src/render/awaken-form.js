@@ -24,16 +24,7 @@ export const AWAKEN_FORM = Object.freeze({
   thorn: 'rail',
 });
 // 게임 영웅 키(약 2.8)에 맞춘 크기 · 로봇은 조금 크게 남김
-const SCALE = {
-  seraph: 0.7,
-  buster: 0.7,
-  catgun: 1.1,
-  catshield: 1.1,
-  beastdragon: 1.1,
-  beasttiger: 1.1,
-  twin: 1.25,
-  rail: 1.25,
-};
+const SCALE = { seraph: 0.7, buster: 0.7, catgun: 1.1, catshield: 1.1, beastdragon: 1.1, beasttiger: 1.1, twin: 1.25, rail: 1.25 };
 // 게임은 ACES 톤매핑 + 블룸이라 샘플 무대보다 밝게 뜸 → 빛 효과 색과 모델 자체 발광을 낮춤
 const FX_DIM = 0.35,
   MODEL_EMISSIVE = 0.34; // 발광: 샘플 값의 34%
@@ -118,16 +109,12 @@ export function prepareAwakenForm(hero) {
       if (st.f.beast) beastHooks(st.f);
       else if (st.f.hooks)
         st.f.hooks.shot = (big, o) => {
-          if (st.on && id === 'rail') {
-            // 사신 수녀: 총소리 대신 베는 소리
-            G.Snd?.play?.('sword', { pos: st.hero.g.position, rate: big ? 0.5 : 0.8, vol: 1.28, force: true });
-            G.Snd?.whoosh?.(st.hero.g.position, big ? 0.45 : 0.25, 400, 3200, 0.48);
-          } else if (st.on)
+          if (st.on)
             G.Snd?.gun?.(
               st.hero.g.position,
               o || (big ? { rate: 0.62, vol: 1.25, big: true } : { rate: 0.97 + Math.random() * 0.08, vol: 0.8 }),
             );
-        }; // 세라핌: 실제 사격음 대신 변신 동작의 발사 순간에
+        }; // 로즈: 실제 사격음 대신 변신 동작의 발사 순간에
       st.f.root.traverse(m => {
         dim(m);
         if (m.isMesh && m.material?.emissiveMap) m.material.emissive.multiplyScalar(MODEL_EMISSIVE);
@@ -152,9 +139,7 @@ export function awakenFormCast(hero) {
   if (!st || st.failed) return;
   if (!st.on && st.cd > 0.2) return; // 0.2초 = E 쿨과 프레임 차이 여유 · 변신 쿨타임이 남음 → E 공격만 나감
   if (st.id === 'beastdragon')
-    st.rush = {
-      root: scene.children.findLast(o => o.userData.awakening === 'dragon' && o.name.startsWith('advance-e:')),
-    };
+    st.rush = { root: scene.children.findLast(o => o.userData.awakening === 'dragon' && o.name.startsWith('advance-e:')) };
   if (st.on) {
     if (G.t - (st.lastSp ?? -99) >= 9) {
       st.queue = 'special';

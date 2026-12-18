@@ -34,17 +34,14 @@ const branchE={
  frost:[opt('spread','퍼지는 눈보라','E 반경 +20% · 피해 -12%',{eRadius:1.2,eMul:.88}),opt('center','응축 빙설','E 반경 -20% · 피해 +20%',{eRadius:.8,eMul:1.2})],
  paladin:[opt('quakewide','성광 확산','E 충격 반경 +20% · 보호막 흡수 -20%',{eRadius:1.2,eShield:.8}),opt('quakestrike','응축 방벽','E 보호막 흡수 +25% · 지속 -25%',{eShield:1.25,eDuration:.75})],
  berserk:[opt('quakewide','넓은 혈전','E 범위 +20% · 피해 -10%',{eRadius:1.2,eMul:.9}),opt('quakestrike','집중 혈전','E 범위 -20% · 피해 +20%',{eRadius:.8,eMul:1.2})],
- duel:[opt('fan','넓은 성흔','E 반경 +20% · 피해 -10%',{eRadius:1.2,eMul:.9}),opt('beam','빠른 성흔','E 반경 -20% · 쿨 -12%',{eRadius:.8,eCd:.88})],
- thorn:[opt('fan','넓은 참격','E 명중 폭 +20% · 피해 -10%',{eRadius:1.2,eMul:.9}),opt('beam','예리한 날','E 명중 폭 -20% · 쿨 -12%',{eRadius:.8,eCd:.88})],
+ duel:[opt('fan','만발','E 반경 +20% · 피해 -10%',{eRadius:1.2,eMul:.9}),opt('beam','빠른 개화','E 반경 -20% · 쿨 -12%',{eRadius:.8,eCd:.88})],
+ thorn:[opt('fan','넓은 조준','E 명중 폭 +20% · 피해 -10%',{eRadius:1.2,eMul:.9}),opt('beam','정밀 장전','E 명중 폭 -20% · 쿨 -12%',{eRadius:.8,eCd:.88})],
  tiger:[opt('dashwide','넓은 연격','E 범위 +20% · 피해 -10%',{eRadius:1.2,eMul:.9}),opt('dashstrike','압축 연격','E 피해 +20% · 밀치기 -40%',{eMul:1.2,eKnock:.6})],
  dragon:[opt('dashwide','넓은 묘풍','E 명중 폭 +20% · 피해 -10%',{eRadius:1.2,eMul:.9}),opt('dashstrike','압축 묘풍','E 피해 +20% · 비행거리 -25%',{eMul:1.2,eReach:.75})],
 };
-// 사신 수녀(낫): 총사와 같은 id·같은 효과, 이름과 설명만 낫에 맞춤 (탄창·사격 대신 베기)
-const thornBasic=[opt('stack','거듭 베기','같은 대상 기본 피해: 벨 때마다 +9%, 최대 +16% · 첫 베기 −4%',{stack:true}),opt('switch','새 제물','새 대상 첫 베기 +18% · 이어 베기 −4%',{switch:true})];
-const thornFinal=[opt('sustain','끈질긴 낫','같은 적 2타째부터 기본 피해 +20% · 새 대상 첫 타 -10%',{sustain:true}),opt('mobile','멈춰 베기','이동을 멈춘 뒤 6초 동안 기본 피해 +15%',{halt:true})];
 const paladinOperation=[opt('assault','공세 운용','Q 피해·E 흡수 +8%, 쿨 -6% · 받는 피해 +8%',{qMul:1.08,eShield:1.08,qCd:.94,eCd:.94,taken:1.08}),operation[1]];
 const dragonFinal=[opt('pursuit','기공 연투','E 후 6초간 장풍 기본 피해 +25% · 근접 -8%',{pursuitRanged:true,melee:.92}),final.fighter[1]];
-export const treeOptions=(hero,branch,tier)=>!branches[hero]?.includes(branch)?[]:tier===15?(branch==='thorn'?thornBasic:basic[hero]):tier===20?q[branch]||[]:tier===30?branchE[branch]:tier===40?(branch==='paladin'?paladinOperation:operation):tier===50?(branch==='dragon'?dragonFinal:branch==='thorn'?thornFinal:final[hero]):[];
+export const treeOptions=(hero,branch,tier)=>!branches[hero]?.includes(branch)?[]:tier===15?basic[hero]:tier===20?q[branch]||[]:tier===30?branchE[branch]:tier===40?(branch==='paladin'?paladinOperation:operation):tier===50?(branch==='dragon'?dragonFinal:final[hero]):[];
 export function cleanTrees(value) {
   const out={}; for(const [h,bs] of Object.entries(branches)) for(const b of bs) {
     const r=value?.[h]?.[b]; if(!r||typeof r!=='object')continue;
@@ -75,12 +72,11 @@ export function changeTree(trees,hero,branch,level,preset,tier,choice) {
 export const treeImpactMul=(m,target)=>m?.execute?(target&&target.hp<=target.max*.35?1.25:.96):1;
 export function basicTreeMul(h,target,mode='ranged',now=0,deferImpact=false) {
   const m=h.treeMods||treeMods(h.tree);let k=m.basic*(target?.E?.boss||target?.elite?m.boss:m.normal)*(mode==='melee'?m.melee:m.ranged);
-  if(m.stack||m.switch||m.sustain){const same=h.treeTarget===target;const step=h.adv&&h.adv.atk&&h.adv.atk.still&&h.adv.atk.basicK||1;h.treeChain=same?Math.min(4,(h.treeChain||0)+step):0;h.treeTarget=target;k*=m.stack?(same?1+.04*h.treeChain:.96):(m.switch?(same?.96:1.18):1);if(m.sustain)k*=same?(h.treeChain>=(step>1?2:3)?1.2:1):.9;}
+  if(m.stack||m.switch||m.sustain){const same=h.treeTarget===target;h.treeChain=same?Math.min(4,(h.treeChain||0)+1):0;h.treeTarget=target;k*=m.stack?(same?1+.04*h.treeChain:.96):(m.switch?(same?.96:1.18):1);if(m.sustain)k*=same?(h.treeChain>=3?1.2:1):.9;}
   if(!deferImpact)k*=treeImpactMul(m,target);
   if(m.pressure)k*=target?.E?.boss||target?.elite?1.25:.94;
   if(m.siege&&target?.g&&h.g){const d=Math.hypot(target.g.position.x-h.g.position.x,target.g.position.z-h.g.position.z);k*=d>=7?1.2:d<4?.9:1;}
   if(m.mobile)k*=h.treeMoving?1.18:.94;
-  if(m.halt){if(h.treeMoved){h.treeHaltUntil=now+6;h.treeMoved=0;}if(now<(h.treeHaltUntil||0))k*=1.15;}
   if(m.pursuit&&mode==='melee'&&now<(h.treeFollowUntil||0))k*=1.3;
   if(m.pursuitRanged&&mode==='ranged'&&now<(h.treeFollowUntil||0))k*=1.25;
   if(m.flow){if(mode==='ranged')h.treeFlowUntil=now+4;else if(now<(h.treeFlowUntil||0))k*=1.25;}

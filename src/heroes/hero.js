@@ -51,8 +51,8 @@ function setControlled(h) { if (!h) return; hero = G.hero = G.curHero = h; heroH
 // 던전 축복(판 한정, data/dungeon.js blessMods): G.dgM 은 던전 원정 중에만 있음 → 일반 판은 NOM(전부 1/0) = 기존과 동일
 const NOM = { rate: 1, dmg: 1, crit: 0, critD: 0, range: 1, cd: 1, taken: 1 }, dgm = (h = hero) => (G.dgM && h && G.dgM(h)) || NOM;
 const stat = {
-  dmg: (focus = G.focus, target, mode) => { const M = dgm(), b = hero.C.dmg * (G.growthEnabled ? focusMods(focus).dmg : 1 + .15 * G.ups.atk) * (hero.adv ? advAtkMul() : 1) * M.dmg * (G.advMods?.hDmg || 1), q = hero.eq, cc = ((q && q.crit) || 0) + ((hero.adv && hero.adv.atk.crit) || 0) + M.crit; stat.crit = cc > 0 && Math.random() * 100 < cc; return (stat.crit ? b * (1.5 + (((q && q.critD) || 0) + M.critD) / 100) : b)*(G.procHit||1)*(mode?basicTreeMul(hero,target,mode,G.t)/(G.atkPace||1):1); }, // 치명타 = 장비 + 전직(사신 수녀 +15%). stat.crit = 마지막 계산이 치명타였는지
-  rate: () => hero.C.rate * (G.growthEnabled ? focusMods(G.focus).rate : 1 + .1 * G.ups.spd) * dgm().rate * (hero.treeMods?.rate||1) * (G.advMods?.hRate || 1) * (G.atkPace || 1), procK:G.procK=(icd,hits,hard)=>{const pace=(G.atkPace||1)*(hero.adv&&hero.adv.atk.paceK||1);if(pace===1)return 1;const rn=Math.max(.01,stat.rate()),ro=rn/pace,T=r=>hard?Math.max(icd||0,hits/r):(icd||0)+hits/r;return T(rn)/T(ro);}, basicDmg:(target,mode='ranged',deferImpact=false)=>stat.dmg()/(G.atkPace||1)*basicTreeMul(hero,target,mode,G.t,deferImpact), range: () => hero.C.range * (G.growthEnabled ? 1 : 1 + .08 * G.ups.rng) * dgm().range * (hero.treeMods?.basicRange||1) * (G.advMods?.hRange || 1),
+  dmg: (focus = G.focus, target, mode) => { const M = dgm(), b = hero.C.dmg * (G.growthEnabled ? focusMods(focus).dmg : 1 + .15 * G.ups.atk) * (hero.adv ? advAtkMul() : 1) * M.dmg * (G.advMods?.hDmg || 1), q = hero.eq, cc = ((q && q.crit) || 0) + ((hero.adv && hero.adv.atk.crit) || 0) + M.crit; stat.crit = cc > 0 && Math.random() * 100 < cc; return (stat.crit ? b * (1.5 + (((q && q.critD) || 0) + M.critD) / 100) : b)*(G.procHit||1)*(mode?basicTreeMul(hero,target,mode,G.t)/(G.atkPace||1):1); }, // 치명타 = 장비 + 전직(장미 저격수 +15%). stat.crit = 마지막 계산이 치명타였는지
+  rate: () => hero.C.rate * (G.growthEnabled ? focusMods(G.focus).rate : 1 + .1 * G.ups.spd) * dgm().rate * (hero.treeMods?.rate||1) * (G.advMods?.hRate || 1) * (G.atkPace || 1), procK:G.procK=(icd,hits,hard)=>{const pace=G.atkPace||1;if(pace===1)return 1;const rn=Math.max(.01,stat.rate()),ro=rn/pace,T=r=>hard?Math.max(icd||0,hits/r):(icd||0)+hits/r;return T(rn)/T(ro);}, basicDmg:(target,mode='ranged',deferImpact=false)=>stat.dmg()/(G.atkPace||1)*basicTreeMul(hero,target,mode,G.t,deferImpact), range: () => hero.C.range * (G.growthEnabled ? 1 : 1 + .08 * G.ups.rng) * dgm().range * (hero.treeMods?.basicRange||1) * (G.advMods?.hRange || 1),
   skillMul: (focus = G.focus) => (hero.C.levelSkill || 1) * (G.growthEnabled ? focusMods(focus).skill : 1 + .25 * G.ups.skill) * (1 + ((hero.eq && hero.eq.skill) || 0) / 100), skillCd: () => (G.advMods?.hCd || 1) * skillCdMul(activePacts()) * treeCooldown(hero.C.cd * (G.growthEnabled ? focusMods(G.focus).cd : Math.pow(.92, G.ups.skill)) * (1 - Math.min(40, (hero.eq && hero.eq.cdr) || 0) / 100) * dgm().cd,hero.C.cd,hero.treeMods?.qCd||1),
 };
 G.heroStat = stat; // 테스트용 (현재 문맥 영웅의 공격력·공속·사거리…)
@@ -174,17 +174,17 @@ function updHero(dt) {
   else { h.stuckT = 0; h.stuckD = 1e9; }
   if (!moving && !passAt(h.g.position.x, h.g.position.z)) { h.stuckT += dt; if (h.stuckT > 2) unstuck(); }
   h.g.position.y += (groundY(h.g.position.x, h.g.position.z) - h.g.position.y) * Math.min(1, dt * 10);
-  h.treeMoving=moving&&Math.hypot(h.g.position.x-treeX,h.g.position.z-treeZ)>1e-5;if(h.treeMoving)h.treeMoved=1;
+  h.treeMoving=moving&&Math.hypot(h.g.position.x-treeX,h.g.position.z-treeZ)>1e-5;
   const rest = practiceRest(h), rng = stat.range(); let tgt = null, bd = rng * rng;
   if (!rest) for (const e of G.enemies) { if (e.dead || e.immT > G.t) continue; const dx = e.g.position.x - h.g.position.x, dz = e.g.position.z - h.g.position.z, d = dx * dx + dz * dz; if (d < bd && (!MELEE_ONLY[h.cls] || !e.E.fly)) { bd = d; tgt = e; } }
   if (tgt && h.adv && h.adv.atk.prio === 'hp') tgt = advPick(rng) || tgt;
   if (!rest && h.aiTgt) { const a = h.aiTgt; if (!a.dead && !(a.immT > G.t) && (a.g.position.x - h.g.position.x) ** 2 + (a.g.position.z - h.g.position.z) ** 2 < rng * rng && (!MELEE_ONLY[h.cls] || !a.E.fly)) tgt = a; } // 던전 AI 집중 대상 (마법사: 밀집 지점) — 일반 판에는 없음 // 전직 저격수: 체력 높은 적(보스) 우선
   h.cd -= dt; h.atkT -= dt; if (h.gunT > 0) h.gunT -= dt;
   if (h.eCastT > 0) h.face = h.eCastAngle ?? h.face;
-  else if (h.roseT > 0) asSkill(updRose, dt); // 최후의 기도 중: 일반 사격 대신 난사
-  else if (h.snipeT > 0) { h.snipeT -= dt; h.face = h.snipeA; } // 사신 수녀 관통 저격 조준 중: 일반 사격 없음, 방향 고정
-  else if (h.cls === 'gunner' && tgt) { if (!(moving && h.adv && h.adv.atk.still)) h.face = Math.atan2(tgt.g.position.x - h.g.position.x, tgt.g.position.z - h.g.position.z); // 총사: 이동 중에도 목표를 겨누며 연사
-    if (h.cd <= 0 && !(moving && h.adv && h.adv.atk.still)) { h.cd = 1 / stat.rate(); h.gunT = Math.max(.45, h.cd + .15); /* 소총(느린 연사): 다음 발까지 조준 유지 */ const t0 = tgt; later(.02, () => { if (!t0.dead && hero.dead <= 0 && !practiceRest(hero)) { gunAttack(t0); if (hero.lsk) legendProc(t0); G.focusHit?.(t0); } }); } }
+  else if (h.roseT > 0) asSkill(updRose, dt); // 로즈 피니시 중: 일반 사격 대신 난사
+  else if (h.snipeT > 0) { h.snipeT -= dt; h.face = h.snipeA; } // 장미 저격수 관통 저격 조준 중: 일반 사격 없음, 방향 고정
+  else if (h.cls === 'gunner' && tgt) { h.face = Math.atan2(tgt.g.position.x - h.g.position.x, tgt.g.position.z - h.g.position.z); // 총사: 이동 중에도 목표를 겨누며 연사
+    if (h.cd <= 0) { h.cd = 1 / stat.rate(); h.gunT = Math.max(.45, h.cd + .15); /* 소총(느린 연사): 다음 발까지 조준 유지 */ const t0 = tgt; later(.02, () => { if (!t0.dead && hero.dead <= 0 && !practiceRest(hero)) { gunAttack(t0); if (hero.lsk) legendProc(t0); G.focusHit?.(t0); } }); } }
   else if (h.cls === 'fighter' && !rest) fighterTick(dt, tgt, moving); // 격투가: 3연타 / 사거리 밖 원거리·비행 적에게 장풍 충전 (fighter.js)
   else if (tgt && h.spinT <= 0) { const want = Math.atan2(tgt.g.position.x - h.g.position.x, tgt.g.position.z - h.g.position.z); if (!moving) h.face = want;
     if (h.cd <= 0) { h.cd = 1 / stat.rate();

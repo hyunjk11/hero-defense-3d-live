@@ -27,7 +27,7 @@ export const GEAR_NAMES = {
   archer: [['낡은 사냥 활', '참나무 활'], ['숲지기의 장궁', '바람결 활'], ['은월의 활', '매의 눈 장궁'], ['폭풍추적자', '별빛 사수의 활'], ['세계수의 활 이그드라', '태양궁 아폴리아']],
   mage: [['견습생 지팡이', '참나무 지팡이'], ['수정 지팡이', '불씨 지팡이'], ['비전의 홀', '서리꽃 지팡이'], ['심연의 지팡이', '성운의 홀'], ['대현자의 지팡이 아르카나', '별을 삼킨 홀']],
   warrior: [['녹슨 장검', '병사의 검'], ['기사의 장검', '강철 대검'], ['푸른 서약의 검', '사자심장 대검'], ['용살자의 대검', '폭군의 검'], ['성검 엑스칼리온', '파멸의 대검 라그나']],
-  gunner: [['낡은 부싯돌 쌍권총', '견습 총사의 쌍권총'], ['은탄 쌍권총', '십자 문양 쌍권총'], ['황혼의 쌍권총', '가시덤불 쌍권총'], ['붉은 달 쌍권총', '폭풍의 쌍권총'], ['성녀의 쌍권총 로자리오', '심홍의 쌍권총 블러디크로스']],
+  gunner: [['낡은 부싯돌 쌍권총', '견습 총사의 쌍권총'], ['은탄 쌍권총', '장미 문양 쌍권총'], ['황혼의 쌍권총', '가시덤불 쌍권총'], ['붉은 달 쌍권총', '폭풍의 쌍권총'], ['장미여왕의 쌍권총 로제아', '심홍의 쌍권총 블러디로즈']],
   mechanic: [['낡은 렌치 건틀릿', '견습 정비공의 건틀릿'], ['강철 드릴 건틀릿', '증기 해머 건틀릿'], ['초록불 파일벙커', '덩굴 드릴암'], ['광산왕의 굴착기', '천둥 해머 암'], ['버들의 개조암 그린기어', '대지분쇄 드릴 타이탄']],
   fighter: [['낡은 손붕대', '견습 격투가의 손붕대'], ['강철 너클 붕대', '고양이 발 손붕대'], ['맹호 손붕대', '바람가르기 너클'], ['천둥 고양이 너클', '진각의 손붕대'], ['서윤의 냥냥 너클 캣츠포', '맹묘권 타이거팡']],
   armor: [['천 갑옷', '가죽 조끼'], ['사슬 갑옷', '수호자의 가죽갑옷'], ['미스릴 흉갑', '은빛 판금'], ['용비늘 갑옷', '성기사의 판금'], ['여신의 가호 갑주', '불사조 깃털 망토']],
@@ -179,8 +179,8 @@ export function unequip(save, hero, slot) { if (save.eq[hero]) delete save.eq[he
 
 // ---------- 저장 정리/병합 ----------
 const fin = (v, lo, hi, d = lo) => { v = Math.floor(+v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
-// 무기 영웅 키 별칭 (직접 입력한 세이브 호환): 총/권총/세라핌 → gunner 등
-export const HERO_ALIAS = { gun: 'gunner', guns: 'gunner', pistol: 'gunner', rose: 'gunner', '총사': 'gunner', '세라핌': 'gunner', bow: 'archer', '궁수': 'archer', staff: 'mage', '마법사': 'mage', sword: 'warrior', '전사': 'warrior', mech: 'mechanic', mecha: 'mechanic', robot: 'mechanic', drill: 'mechanic', wrench: 'mechanic', gauntlet: 'mechanic', budeul: 'mechanic', '메카닉': 'mechanic', '버들': 'mechanic', '정비공': 'mechanic', fighter: 'fighter', fist: 'fighter', brawler: 'fighter', seoyun: 'fighter', '격투가': 'fighter', '서윤': 'fighter', '진서윤': 'fighter' };
+// 무기 영웅 키 별칭 (직접 입력한 세이브 호환): 총/권총/로즈 → gunner 등
+export const HERO_ALIAS = { gun: 'gunner', guns: 'gunner', pistol: 'gunner', rose: 'gunner', '총사': 'gunner', '로즈': 'gunner', bow: 'archer', '궁수': 'archer', staff: 'mage', '마법사': 'mage', sword: 'warrior', '전사': 'warrior', mech: 'mechanic', mecha: 'mechanic', robot: 'mechanic', drill: 'mechanic', wrench: 'mechanic', gauntlet: 'mechanic', budeul: 'mechanic', '메카닉': 'mechanic', '버들': 'mechanic', '정비공': 'mechanic', fighter: 'fighter', fist: 'fighter', brawler: 'fighter', seoyun: 'fighter', '격투가': 'fighter', '서윤': 'fighter', '진서윤': 'fighter' };
 export const heroKey = h => { if (typeof h !== 'string') return h; const k = h.trim().toLowerCase(); return HERO_ALIAS[k] || k; }; // 대소문자·공백 무시
 export function cleanItem(x, heroes) {
   if (x && (x.uq || (typeof x.id === 'string' && x.id.startsWith('u_')))) return null; // retired item tombstone
