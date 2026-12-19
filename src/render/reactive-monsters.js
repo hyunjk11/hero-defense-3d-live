@@ -77,6 +77,7 @@ export function makeReactiveEnemy(E) {
   let eggPack = null;
   let ribbon = null;
   let ringBase = null;
+  let tuft = null;
 
   const eye = (parent, x, y, z, size = 0.1) => {
     part(parent, 'bone', x, y, z, size, size, size * 0.6, orb);
@@ -366,6 +367,34 @@ export function makeReactiveEnemy(E) {
       [-0.05, 0.42, -0.14],
     ])
       part(eggPack, 'light', x, y, z, 0.05, 0.05, 0.03, orb);
+  } else if (form === 'egg') {
+    // 용알: 점박이 크림색 알, 나뭇가지 둥지, 금 간 틈으로 새는 불빛
+    M.bone.color.setHex(0xfff3d6);
+    M.plate.color.setHex(0xf0a050);
+    M.spot = mat(0xe0503a);
+    M.twig = mat(0x8a6038);
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + 0.3,
+        yy = 0.42 + (i % 3) * 0.22,
+        r = 0.42 * Math.sqrt(Math.max(0.1, 1 - ((yy - 0.6) / 0.6) ** 2));
+      part(squash, 'spot', Math.sin(a) * r, yy, Math.cos(a) * r, 0.085, 0.085, 0.05, orb);
+    }
+    for (let i = 0; i < 7; i++) {
+      const a = i * 0.9;
+      beam(
+        inner,
+        [Math.sin(a) * 0.6, 0.1, Math.cos(a) * 0.6],
+        [Math.sin(a + 1.2) * 0.62, 0.2, Math.cos(a + 1.2) * 0.62],
+        0.04,
+        'twig',
+      );
+    }
+  } else if (form === 'whelp') {
+    // 새끼룡: 주황 몸, 노란 배와 날개, 꼬리 끝 불씨
+    M.body.color.setHex(0xff7a3a);
+    M.plate.color.setHex(0xffd24a);
+    tuft = group(tails[0], 0, 0.07, -0.52);
+    part(tuft, 'light', 0, 0.1, 0, 0.09, 0.24, 0.09, cone);
   } else if (form === 'boiler') {
     M.body.color.setHex(0x3f8f86);
     M.plate.color.setHex(0xd98b3a);
@@ -480,6 +509,9 @@ export function makeReactiveEnemy(E) {
         m.gone = true;
         stuck.forEach((n, i) => dropBit(n, { vx: (i - 1) * 2.4, vy: 4 + i * 0.6, life: 1.6 }));
         if (umbrella && !m.dropped) dropBit(umbrella, { mode: 'leaf', life: 2.2 });
+        const q = e.g.position;
+        if (form === 'egg') emit(P, q.x, E.h * 0.5, q.z, 16, 0xfff3d6, 4, 0.7, -10, 0.5);
+        if (form === 'whelp') emit(P, q.x, E.h * 0.6, q.z, 10, 0xff8a2a, 3, 0.5, -3, 0.4);
       }
       return;
     }
@@ -522,6 +554,31 @@ export function makeReactiveEnemy(E) {
       inner.rotation.z = glow > 0.5 ? Math.sin(G.t * 34) * 0.035 : 0;
       if (glow > 0.45 && Math.random() < dt * 24 * glow)
         emit(P, e.g.position.x, E.h, e.g.position.z, 1, 0xffd0c0, 0.6, 0.6, 2.4, 0.5);
+    }
+    if (form === 'egg') {
+      squash.rotation.x = Math.sin(G.t * 2.1 + m.phase) * 0.05;
+      if (Math.random() < dt * (1.5 + glow * 20))
+        emit(P, e.g.position.x, E.h * 0.7, e.g.position.z, 1, 0xffb040, 0.6, 0.6, 1.8, 0.3);
+    }
+    if (form === 'whelp') {
+      const hic = Math.max(0, Math.sin(G.t * 2.4 + m.phase * 0.1)) ** 24;
+      inner.position.y += Math.abs(Math.sin(m.phase * 1.5)) * walk * 0.14 * scale;
+      wings.forEach((n, i) => (n.rotation.z = (i ? -1 : 1) * (0.2 + Math.sin(G.t * 22) * 0.5)));
+      if (head) head.rotation.x = -hic * 0.5;
+      tuft.scale.setScalar(1 + Math.sin(G.t * 19) * 0.25 + hic);
+      if (hic > 0.6 && Math.random() < dt * 40)
+        emit(
+          P,
+          e.g.position.x,
+          E.h * 0.85,
+          e.g.position.z,
+          1,
+          Math.random() < 0.6 ? 0xff8a2a : 0xffd24a,
+          1.6,
+          0.35,
+          1.5,
+          0.15,
+        );
     }
     if (form === 'keeper') {
       eggPack.rotation.z = Math.sin(m.phase) * 0.13 * (0.3 + walk);
