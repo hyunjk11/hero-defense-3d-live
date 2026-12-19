@@ -38,7 +38,7 @@ export const GEAR_NAMES = {
 
 // 신화 무기 전용 자동 효과. 전설 스킬 뽑기 목록(LSK)과 따로 둔다 (data/gear-proc-pc.js equipProc가 함께 찾는다)
 export const MSK = {
-  foxcall: { h: 'fighter', type: 'proc', n: '구미호 강림', chance: .1, icd: 0, mul: 1, color: 0xff6fae, d: '기본 공격 적중 시 10% 확률로 구미호를 8초 동안 소환 — 0.5초마다 가까운 적을 물어 공격력 100% 피해(비행 포함), 사라질 때 여우불 폭발로 주변에 300% · 소환 중 다시 발동하면 시간 연장 · 초월마다 구미호 피해 +10%p' },
+  foxcall: { h: 'fighter', type: 'proc', n: '구미호 강림', chance: .1, icd: 0, mul: 1, color: 0xff6fae, d: '기본 공격 적중 시 10%(천기권사 장풍은 20%) 확률로 구미호를 8초 동안 소환 — 0.5초마다 가까운 적을 물어 공격력 100% 피해(비행 포함), 사라질 때 여우불 폭발로 주변에 300% · 소환 중 다시 발동하면 시간 연장 · 초월마다 구미호 피해 +10%p' },
 };
 export const LSK = {
   multishot: { h: 'archer', type: 'proc', n: '멀티샷', chance: .25, icd: 1.2, mul: .6, d: '공격 시 25% 확률로 화살 5발을 부채꼴로 발사 (각 60% 피해)' },

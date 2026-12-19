@@ -66,7 +66,7 @@ function shieldFactor(e, src) {
   e.lastShield = { ang, red, kind: src.kind }; return 1 - red;
 }
 // 피해 미터: 실제로 깎인 체력만 기록 (주인 = G.mWho 가 정해졌으면 그것(null = 타워·공용), 아니면 현재 영웅 G.curHero) · 종류 G.mK (1 = 스킬)
-function hurt(e, dmg, color, big, src, ignoreArmor = false) { if (e.dead) return hurt0(e, dmg, color, big, src, ignoreArmor); const tw = G.mTw, w = G.mWho, own = w === undefined ? G.curHero : w, dm = own ? own.dm : G.dmOther;
+function hurt(e, dmg, color, big, src, ignoreArmor = false) { if (e.dead) return hurt0(e, dmg, color, big, src, ignoreArmor); if (G.mK && G.gumihoArmed && G.gumihoSkillHit) G.gumihoSkillHit(e); const tw = G.mTw, w = G.mWho, own = w === undefined ? G.curHero : w, dm = own ? own.dm : G.dmOther;
   if (own && !tw && own.myth && G.gumihoHit) G.gumihoHit(own, e, dmg);
   if (G.castleResearch && own && !tw) dmg *= 1 + .005 * castleHeroRank(G, own);
   if (own && !tw && e.E.boss) dmg *= own.adv?.atk?.bossDmg || 1; /* 단일 전문 전직의 보스 추가 피해 (data/advance.js bossDmg) */

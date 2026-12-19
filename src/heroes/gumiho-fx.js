@@ -115,6 +115,16 @@ function tick(now) {
   requestAnimationFrame(tick);
   const hs = G.heroes?.length ? G.heroes : G.hero ? [G.hero] : [];
   for (const h of hs) {
+    if (!h?.bellArm || h.bellArm > G.t) continue;
+    const p = h.g.position,
+      e = near(p.x, p.z, 14).sort(
+        (a, b) =>
+          Math.hypot(a.g.position.x - p.x, a.g.position.z - p.z) -
+          Math.hypot(b.g.position.x - p.x, b.g.position.z - p.z),
+      )[0];
+    bellStun(h, e ? e.g.position.clone() : null);
+  }
+  for (const h of hs) {
     if (!h?.g) continue;
     const on = !!h.myth?.full && !(h.dead > 0) && !!h.g.parent;
     if (on && !h.gumihoAura) h.gumihoAura = aura();
@@ -489,23 +499,39 @@ G.gumihoBell = own => {
   emit(P, p.x, p.y + 2.4, p.z, 8, GOLD, 2.5, 0.5, 0, 1);
   Snd.play('glass', { pos: p, vol: 0.2, rate: 1.9 });
   if (own.bellN % BELL.every) return;
-  for (const e of near(p.x, p.z, BELL.r)) {
+  // 5번째 울림: 이 스킬이 처음 맞은 적 자리에서 터진다 (monsters/enemy.js hurt → G.gumihoSkillHit). 2.5초 안에 아무도 안 맞으면 가장 가까운 적 자리
+  own.bellArm = G.t + 2.5;
+  G.gumihoArmed = (G.gumihoArmed || 0) + 1;
+};
+function bellStun(own, q) {
+  own.bellArm = 0;
+  G.gumihoArmed = Math.max(0, (G.gumihoArmed || 0) - 1);
+  if (!q) return;
+  for (const e of near(q.x, q.z, BELL.r)) {
     if (e.E.fly) continue;
     e.stunT = Math.max(e.stunT || 0, e.E.boss ? BELL.stunBoss : BELL.stun);
     e.frozen = false;
     G.gumihoN.bellStun++;
     emit(P, e.g.position.x, e.g.position.y + 1.6, e.g.position.z, 6, GOLD, 2, 0.5);
   }
-  ringFx(p, BELL.r, GOLD, 0.5);
-  ringFx(p, BELL.r * 0.6, 0xffffff, 0.4);
-  Snd.play('glass', { pos: p, vol: 0.3, rate: 0.6 });
+  ringFx(q, BELL.r, GOLD, 0.5);
+  ringFx(q, BELL.r * 0.6, 0xffffff, 0.4);
+  emit(PB, q.x, q.y + 1.5, q.z, 14, GOLD, 5, 0.5, 0, 1);
+  Snd.play('glass', { pos: q, vol: 0.3, rate: 0.6 });
+}
+G.gumihoSkillHit = e => {
+  const own = G.mWho === undefined ? G.curHero : G.mWho;
+  if (own?.bellArm > G.t && e?.g) bellStun(own, e.g.position.clone());
 };
 
 let skT = 0;
 // 게임 한 걸음마다 (main.js step). 시간 수동 진행(G.sim)에서도 같이 간다.
 G.gumihoTick = dt => {
   const now = G.t * 1000;
-  if (G.t < skT) for (const f of foxes.slice()) foxGone(f); // 새 판
+  if (G.t < skT) {
+    for (const f of foxes.slice()) foxGone(f); // 새 판
+    G.gumihoArmed = 0;
+  }
   skT = G.t;
   for (const f of foxes.slice()) foxTick(f, dt, now);
   const hs = G.heroes?.length ? G.heroes : G.hero ? [G.hero] : [];

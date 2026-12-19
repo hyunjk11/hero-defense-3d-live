@@ -124,12 +124,14 @@
 | `grow` | core/state.js · dungeon/run.js · ui/flow.js · ui/practice.js | 7 | 기본 상태 (state.js 초기값) |
 | `GROW` | main.js | 3 | main.js 가 노출하는 값/함수 |
 | `growthEnabled` | dungeon/run.js · ui/flow.js · ui/practice.js | 1 |  |
+| `gumihoArmed` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoBell` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoCall` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoHit` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoN` | heroes/gumiho-fx.js | 0 | 계측/카운터 (테스트·통계용) |
 | `gumihoOrb` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoRig` | heroes/gumiho-fx.js | 0 |  |
+| `gumihoSkillHit` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoTick` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoWard` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoWardInfo` | heroes/gumiho-fx.js | 0 |  |
