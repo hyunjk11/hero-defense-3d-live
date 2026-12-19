@@ -920,7 +920,7 @@ function chip() {
     el.id = 'advChip';
     el.type = 'button';
     el.className = 'gbtn sm';
-    el.title = '모험 도감 · 고른 카드';
+    el.title = '모험 도감 · 고른 카드 (K)';
     el.onpointerdown = e => e.stopPropagation();
     el.onclick = e => {
       e.stopPropagation();

@@ -343,6 +343,44 @@ function foxBody() {
   return g;
 }
 const foxes = [];
+// 입에서 쏘는 기파: 굵은 속심 + 옅은 겉빛, 0.2초 동안 가늘어지며 사라진다
+const beams = [],
+  BEAM_GEO = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true).rotateX(Math.PI / 2);
+function beamFx(x0, y0, z0, x1, y1, z1) {
+  const g = new THREE.Group(),
+    len = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+  for (const [r, c, o] of [
+    [0.34, COL, 0.45],
+    [0.15, 0xffffff, 0.9],
+  ]) {
+    const b = new THREE.Mesh(BEAM_GEO, ADD(c, o));
+    b.scale.set(r, r, len);
+    b.userData.o = o;
+    g.add(b);
+  }
+  g.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  g.lookAt(x1, y1, z1);
+  scene.add(g);
+  beams.push({ g, t: 0 });
+}
+function beamTick(dt, clear) {
+  for (let i = beams.length - 1; i >= 0; i--) {
+    const b = beams[i],
+      k = 1 - (b.t += dt) / 0.2;
+    if (k <= 0 || clear) {
+      scene.remove(b.g);
+      for (const c of b.g.children) c.material.dispose();
+      beams.splice(i, 1);
+      continue;
+    }
+    for (const c of b.g.children) {
+      c.scale.x = c.scale.y = (c.scale.x / Math.max(0.05, b.k || 1)) * k;
+      c.material.opacity = c.userData.o * k;
+    }
+    b.k = k;
+  }
+}
+
 function foxGone(f) {
   scene.remove(f.m);
   f.m.traverse(o => {
@@ -353,11 +391,15 @@ function foxGone(f) {
   if (i >= 0) foxes.splice(i, 1);
   if (f.own.gFox === f) f.own.gFox = null;
 }
-G.gumihoN = { call: 0, bite: 0, end: 0, ward: 0, wardBurst: 0, bell: 0, bellStun: 0 };
+G.gumihoN = { call: 0, bite: 0, beam: 0, paw: 0, end: 0, ward: 0, wardBurst: 0, bell: 0, bellStun: 0 };
 // 평타가 맞을 때마다 (heroes/fighter.js). 다른 전설 효과와 달리 맞은 적이 그 타격에 죽어도 굴린다 — 한 방에 잡는 판에서도 구미호가 나오게.
 const FOX_RANGED = 0.2, // 천기권사 장풍 적중
   FOX_SPEED = 13, // 날아가는 빠르기 (칸/초)
-  FOX_BITE = 2.2, // 이 거리 안에 들어와야 문다
+  FOX_BITE = 2.4, // 이 거리 안이면 앞발로 친다
+  FOX_BEAM = 11, // 이 거리 안이면 입에서 기파를 쏜다
+  FOX_SHOT = 0.7, // 기파 한 발 = 구미호 피해의 70% (0.5초마다)
+  FOX_PAW = 0.5, // 앞발 한 대 = 구미호 피해의 50% (0.25초마다)
+  FOX_RUSH = 3, // 같은 적에게 기파를 이만큼 쏘면 달려든다
   FOX_ALT = 1.7; // 떠 있는 높이
 G.gumihoTry = (own, tgt, ranged) => {
   const ch = ranged && own.adv?.k === 'dragon' ? FOX_RANGED : FOX.chance;
@@ -383,7 +425,9 @@ G.gumihoCall = (own, tgt, dmg) => {
       dmg: d,
       m: foxBody(),
       run: G.tiles,
-      lunge: 0,
+      paw: 0,
+      shot: 0,
+      beams: 0,
       to: null,
     };
     f.m.position.set(p.x + 1.2, p.y + FOX_ALT, p.z + 0.6);
@@ -423,23 +467,55 @@ function foxTick(f, dt, now) {
     dist = e => Math.hypot(e.g.position.x - m.position.x, e.g.position.z - m.position.z);
   if (!alive(f.tgt) || !G.enemies.includes(f.tgt))
     f.tgt = G.enemies.filter(alive).reduce((best, e) => (!best || dist(e) < dist(best) ? e : best), null);
+  if (f.tgt !== f.last) {
+    f.last = f.tgt;
+    f.beams = 0;
+  }
   const tgt = f.tgt,
     q = tgt ? tgt.g.position : null,
-    inBite = tgt && dist(tgt) <= FOX_BITE;
-  if (inBite && G.t >= f.next) {
-    f.next = G.t + FOX.tick;
-    f.lunge = 0.22;
-    asOwner(own, () => hurt(tgt, f.dmg, '#ff9ac8', false));
-    G.gumihoN.bite++;
-    emit(P, q.x, q.y + 1, q.z, 6, COL, 3.5, 0.3);
+    D = tgt ? dist(tgt) : 0,
+    inPaw = tgt && D <= FOX_BITE,
+    rush = f.beams >= FOX_RUSH; // 같은 적에게 기파를 몇 번 쏘고도 안 죽으면 달려들어 앞발로 친다
+  if (tgt && G.t >= f.next) {
+    if (inPaw) {
+      // 근접: 앞발 연타. 0.25초마다 절반 피해씩 (0.5초에 구미호 피해 100% — 전과 같음)
+      f.next = G.t + FOX.tick / 2;
+      f.paw = 0.3;
+      f.side = -(f.side || 1);
+      asOwner(own, () => hurt(tgt, f.dmg * FOX_PAW, '#ff9ac8', false));
+      G.gumihoN.bite++;
+      G.gumihoN.paw++;
+      const sx = Math.cos(m.rotation.y) * 0.45 * f.side,
+        sz = -Math.sin(m.rotation.y) * 0.45 * f.side;
+      emit(P, q.x + sx, q.y + 1, q.z + sz, 5, COL, 4, 0.22);
+      emit(P, q.x + sx, q.y + 1, q.z + sz, 2, 0xffffff, 2.5, 0.18);
+      Snd.play('hit', { pos: q, vol: 0.12, rate: 1.5 + 0.2 * f.side });
+    } else if (D <= FOX_BEAM) {
+      // 원거리: 입에서 기파. 0.5초마다 구미호 피해의 70%
+      f.next = G.t + FOX.tick;
+      f.shot = 0.22;
+      f.beams++;
+      const mx = m.position.x + Math.sin(m.rotation.y) * 1.1,
+        mz = m.position.z + Math.cos(m.rotation.y) * 1.1,
+        my = m.position.y + 0.95,
+        ty = q.y + (tgt.E.fly ? 0.3 : 1);
+      beamFx(mx, my, mz, q.x, ty, q.z);
+      asOwner(own, () => hurt(tgt, f.dmg * FOX_SHOT, '#ffc2dd', false));
+      G.gumihoN.bite++;
+      G.gumihoN.beam++;
+      emit(PB, q.x, ty, q.z, 8, COL, 4.5, 0.3);
+      emit(P, mx, my, mz, 4, 0xffffff, 2, 0.2);
+      Snd.play('zap', { pos: m.position, vol: 0.1, rate: 1.4 });
+    }
   }
-  const goalX = q ? q.x : hp.x + Math.cos(a * 0.9) * 2.5,
+  // 움직임: 기파 사거리 밖이면 다가가고, 사거리 안이면 떠서 쏜다. 달려들 때와 앞발로 칠 때는 바짝 붙는다
+  const stopAt = !q ? 0.1 : rush || inPaw ? FOX_BITE * 0.6 : FOX_BEAM * 0.75,
+    goalX = q ? q.x : hp.x + Math.cos(a * 0.9) * 2.5,
     goalZ = q ? q.z : hp.z + Math.sin(a * 0.9) * 2.5,
     dx = goalX - m.position.x,
     dz = goalZ - m.position.z,
     L = Math.hypot(dx, dz),
-    stop = q ? FOX_BITE * 0.6 : 0.1,
-    step = Math.min(Math.max(0, L - stop), FOX_SPEED * dt);
+    step = Math.min(Math.max(0, L - stopAt), FOX_SPEED * dt);
   if (L > 0.05) {
     let d = Math.atan2(dx, dz) - m.rotation.y;
     d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -447,22 +523,24 @@ function foxTick(f, dt, now) {
     m.position.x += (dx / L) * step;
     m.position.z += (dz / L) * step;
   }
-  // 떠 있는 높이: 물 때만 목표 높이로 내려꽂는다 (비행 적은 그 높이로 올라간다)
+  // 떠 있는 높이: 앞발로 칠 때만 적 높이로 내려온다 (비행 적은 그 높이로 올라간다)
   const fly = hp.y + FOX_ALT + 0.18 * Math.sin(a * 3),
-    wantY = f.lunge > 0 && q ? q.y + (tgt.E.fly ? 0.2 : 0.5) : fly;
-  m.position.y += (wantY - m.position.y) * Math.min(1, dt * (f.lunge > 0 ? 18 : 5));
-  m.userData.body.rotation.x = f.lunge > 0 ? 0.45 : step > 0.01 ? 0.12 : 0;
+    low = (inPaw || f.paw > 0) && q,
+    wantY = low ? q.y + (tgt.E.fly ? 0 : 0.25) : fly;
+  m.position.y += (wantY - m.position.y) * Math.min(1, dt * (low ? 14 : 5));
+  // 앞발로 칠 때는 몸을 세우고, 기파를 쏠 때는 반동으로 살짝 젖힌다
+  m.userData.body.rotation.x = f.paw > 0 ? -0.5 : f.shot > 0 ? -0.22 * (f.shot / 0.22) : step > 0.01 ? 0.12 : 0;
+  m.userData.body.rotation.z = f.paw > 0 ? 0.18 * (f.side || 1) : 0;
   m.userData.glow.position.y = hp.y + 0.06 - m.position.y; // 그림자 고리는 땅에 남는다
-  const k = 1,
-    spd = step / Math.max(dt, 1e-3);
   const U = m.userData.body.userData.U;
   if (U) {
-    const sp = spd * k; // 실제로 움직인 빠르기에 발을 맞춘다
-    U.uGait.value += dt * Math.min(22, 5 + sp * 3.2);
-    U.uAmp.value = f.lunge > 0 ? 0.6 : Math.min(0.5, 0.12 + sp * 0.12);
+    const sp = step / Math.max(dt, 1e-3); // 실제로 움직인 빠르기에 발을 맞춘다
+    U.uGait.value += dt * (f.paw > 0 ? 34 : Math.min(22, 5 + sp * 3.2));
+    U.uAmp.value = f.paw > 0 ? 0.95 : Math.min(0.5, 0.12 + sp * 0.12);
     U.uTime.value = a;
   }
-  if (f.lunge > 0) f.lunge -= dt;
+  if (f.paw > 0) f.paw -= dt;
+  if (f.shot > 0) f.shot -= dt;
   const left = f.until - G.t;
   m.visible = left > 1 || Math.floor(a * 10) % 2 === 0; // 사라지기 1초 전부터 깜빡임
 }
@@ -558,6 +636,7 @@ G.gumihoTick = dt => {
     for (const f of foxes.slice()) foxGone(f); // 새 판
     G.gumihoArmed = 0;
   }
+  beamTick(dt, G.t < skT);
   skT = G.t;
   for (const f of foxes.slice()) foxTick(f, dt, now);
   const hs = G.heroes?.length ? G.heroes : G.hero ? [G.hero] : [];
