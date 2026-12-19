@@ -1413,3 +1413,4 @@ body.practiceLooking :is(#build,#ups){display:none!important}
 .hcard .heroBadge.awk2{--awk:#6fd8ff;--awkHue:150deg}.hcard .heroBadge.awk3{--awk:#8aa2ff;--awkHue:190deg}.hcard .heroBadge.awk4{--awk:#c990ff;--awkHue:225deg}
 .hcard .heroBadge.awk5{--awk:#ff84d4;--awkHue:275deg}.hcard .heroBadge.awk6{--awk:#ff6a5c;--awkHue:320deg;box-shadow:0 0 0 1px #ffd97a,0 0 8px #ff6a5c99}
 body.drawn-game-icons .hcard .heroBadge.level.awk svg{filter:hue-rotate(var(--awkHue)) saturate(1.6) brightness(1.1) drop-shadow(0 0 3px var(--awk))}
+body.mobileApp #practiceLook{width:188px}body.mobileApp .practiceLookBtns button{padding:0 9px;min-width:0}
