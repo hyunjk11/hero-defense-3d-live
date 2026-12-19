@@ -2,7 +2,7 @@ import { rankParty, cleanEntryParty } from './sortie-party.js';
 import * as HG from './hero-growth.js';
 // One daily entry per account (server) or per guest save (this device).
 import { guestDungeonLeft, startGuestDungeon, finishGuestDungeon } from './dungeon-local.js';
-import { A, sessionId, ensureClient, load, store, saveAllowed, SAVE_WAIT_MESSAGE } from './account.js';
+import { A, sessionId, ensureClient, load, store, saveAllowed, SAVE_WAIT_MESSAGE, reloadAuthoritative } from './account.js';
 import { isBannedErr, isMissingErr } from './adminlogic.js';
 import { DG_REASON } from '../data/dungeon.js';
 import { ls } from '../core/store.js';
@@ -60,6 +60,7 @@ export async function dgStart() {
   if (error) { if (isBannedErr(error)) return { blocked: true, msg: '계정이 정지되어 던전에 입장할 수 없어요.' }; setErr(error); return { blocked: true, msg: DGS.msg }; }
   if (!data || data.ok === false) { if (data && data.reason === 'daily_limit') { DGS.left = 0; DGS.used = +data.used || DGS.used; } return { blocked: true, msg: DG_REASON[data && data.reason] || '입장할 수 없어요.' }; }
   DGS.left = Math.max(0, +data.left || 0); DGS.used = +data.used || 0;
+  if (data.ticket) await reloadAuthoritative();
   ss.set(TOK, JSON.stringify({ t: String(data.token), u, party, maxFloors: data.floors_limit === 10 ? 10 : 5, at: Date.now() })); return { mode: 'ranked', token: String(data.token), maxFloors: data.floors_limit === 10 ? 10 : 5 };
 }
 // 연습 원정 표시 (새로고침 뒤 run.js 가 읽음)
@@ -91,6 +92,19 @@ export async function dgFinish(token, floors, win) {
   DGS.medals = Math.max(0, +data.total || 0);
   HG.receipt(data, owner);
   return { xp: data.xp || 0, growth: data.growth, ok: true, souls: +data.souls || 0, medals: +data.medals || 0, total: DGS.medals, floors: +data.floors || 0, win: !!data.win, capped: !!data.capped, mail: data.mail || null };
+}
+// 던전 소탕 (2026-12-19): 소탕권 1장 + 입장 1회(오늘 무료 입장, 없으면 입장권)로 10층 완주 보상을 바로. 보상은 우편으로 온다 → { ok, msg, souls, medals, mail, item }
+const SWEEP_REASON = { not_cleared: '10층을 끝까지 깬 기록이 있어야 소탕할 수 있어요.', no_sweep: '소탕권이 없어요.', active_run: '진행 중인 원정이 있어요.', missing_save: '저장 데이터를 찾지 못했어요.' };
+export async function dgSweep(hero) {
+  if (!uid()) return { ok: false, msg: '로그인한 계정만 던전 소탕을 쓸 수 있어요.' };
+  if (!saveAllowed()) return { ok: false, msg: SAVE_WAIT_MESSAGE };
+  const owner = uid(), { data, error } = await rpc('hd3d_dungeon_sweep', { p_hero: hero });
+  if (uid() !== owner) return { ok: false, msg: '계정이 변경됐어요.' };
+  if (error) return { ok: false, msg: isMissingErr(error) ? UPDATE_NEEDED : isBannedErr(error) ? '계정이 정지되어 소탕할 수 없어요.' : offline(error) ? '서버에 연결할 수 없어요.' : '소탕 실패: ' + (error.message || '') };
+  if (!data || data.ok === false) return { ok: false, msg: SWEEP_REASON[data && data.reason] || DG_REASON[data && data.reason] || '소탕할 수 없어요.' };
+  DGS.medals = Math.max(0, +data.total || 0); DGS.left = 0; DGS.used = Math.max(1, DGS.used);
+  await reloadAuthoritative();
+  return { ok: true, souls: +data.souls || 0, medals: +data.medals || 0, mail: data.mail || null, item: data.item || null };
 }
 // The server records both misses and drops against the run token. Retrying cannot reroll.
 export async function dgBossDrop(token, hero) {

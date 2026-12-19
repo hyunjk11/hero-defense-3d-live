@@ -145,8 +145,9 @@ body.mobileApp{
 .mobileApp #scr_town .twRail .railBtn>span{display:block;font-size:10.5px;line-height:1.1;letter-spacing:-.4px;white-space:nowrap;color:#e9dfc4}
 .mobileApp #scr_town .twRail .railBtn>small{position:absolute;right:2px;top:1px;font-size:9px;line-height:1;padding:1px 2px;background:#120f1cd9;border-radius:4px}
 .mobileApp #scr_town .twRail #twMore .moreDots{font-style:normal;font-size:19px;line-height:1}
-.mobileApp #scr_town .twRail :is([data-go="lab"],[data-go="shop"],[data-go="bless"],#twAdvBook){position:absolute;bottom:calc(100% + 6px);z-index:5}
-.mobileApp #scr_town .twRail:not(.railMore) :is([data-go="lab"],[data-go="shop"],[data-go="bless"],#twAdvBook){display:none}
+.mobileApp #scr_town .twRail :is([data-go="lab"],[data-go="shop"],[data-go="bless"],[data-go="myth"],#twAdvBook){position:absolute;bottom:calc(100% + 6px);z-index:5}
+.mobileApp #scr_town .twRail:not(.railMore) :is([data-go="lab"],[data-go="shop"],[data-go="bless"],[data-go="myth"],#twAdvBook){display:none}
+.mobileApp #scr_town .twRail [data-go="myth"]{right:238px}
 .mobileApp #scr_town .twRail [data-go="lab"]{right:179px}
 .mobileApp #scr_town .twRail [data-go="shop"]{right:120px}
 .mobileApp #scr_town .twRail [data-go="bless"]{right:61px}

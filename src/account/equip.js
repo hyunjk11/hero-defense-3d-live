@@ -2,7 +2,7 @@
 import { DEFAULT_HERO, isHidden } from '../data/heroes.js';
 import { CHSET, chOdds, CH_KEYS } from '../data/items.js';
 import { HERO_E } from '../data/hero-e.js';
-import { BOSS_SETS } from '../data/boss-sets.js';
+import { BOSS_SETS, MYTH_T, isMyth } from '../data/boss-sets.js';
 export const setOf = it => it && !it.uq ? BOSS_SETS[it.set] || CHSET[it.c] || null : null;
 import { unpackItem } from './storpack.js';
 export { CHSET };
@@ -70,13 +70,14 @@ export function makeItem(slot, hero, g, r = Math.random, ch) {
   else { const k = C ? wpick(ACC_MAIN, C.accW, r) : pick(ACC_MAIN, r); it.m = [k, MAIN[k][g]]; it.n = cn('acc') || pick(GEAR_NAMES.acc[g], r); }
   const pool = Object.keys(SUBV).filter(k => k !== it.m[0]);
   for (let i = 0; i < SUBN[g]; i++) { const k = C ? pool.splice(pool.indexOf(wpick(pool, C.subW, r)), 1)[0] : pool.splice(Math.floor(r() * pool.length), 1)[0]; it.sub.push([k, Math.round(SUBV[k] * (1 + .4 * g) * (.7 + r() * .6))]); }
+  if (C && C.main && C.main[s]) it.m = C.main[s].slice();
   const u = legendKey(it); if (u) it.u = u; // 난수 소비 없음 (기존 시드 결과 유지)
   if (BOSS_SETS[ch]) it.set = ch; else if (C) it.c = +ch;
   return it;
 }
 
 export const allItems = save => [...(save.inv || []), ...(save.stor || [])];
-export const mainVal = it => Math.round(it.m[1] * (1 + .1 * it.e) * 10) / 10;
+export const mainVal = it => Math.round(it.m[1] * (1 + .1 * it.e) * (1 + .2 * (it.t || 0)) * 10) / 10;
 export function itemStats(it) { const o = {}; if (!it) return o; o[it.m[0]] = mainVal(it); for (const [k, v] of it.sub) o[k] = (o[k] || 0) + v; return o; }
 export function power(it) { const s = itemStats(it); return Math.round(Object.values(s).reduce((a, b) => a + b, 0) * 10 + it.g * 20); }
 // 영웅이 장착한 장비 합산 보너스 (%)
@@ -87,7 +88,7 @@ export function setBonuses(save, hero) {
 }
 export function bonus(save, hero) { const o = {}; for (const it of equippedItems(save, hero)) for (const [k, v] of Object.entries(itemStats(it))) o[k] = Math.round(((o[k] || 0) + v) * 10) / 10;
   for (const b of setBonuses(save, hero)) for (const [k, v] of Object.entries(b.stats)) o[k] = (o[k] || 0) + v; return o; }
-export const canEquip = (it, hero) => it && (it.s !== 'weapon' || it.h === hero);
+export const canEquip = (it, hero) => it && (it.s !== 'weapon' || it.h === hero) && (!BOSS_SETS[it.set] || !BOSS_SETS[it.set].hero || BOSS_SETS[it.set].hero === hero);
 export function isEquipped(save, id) { return Object.values(save.eq || {}).some(e => Object.values(e || {}).includes(id)); }
 
 // ---------- 보상 ----------
@@ -151,7 +152,7 @@ const afford = (s, c) => s.souls >= c.souls && s.mat.steel >= c.steel && s.mat.c
 const pay = (s, c) => { s.souls -= c.souls; s.mat.steel -= c.steel; s.mat.crystal -= c.crystal; };
 // 반환 [save, 결과]  결과: 'ok' | 'fail' | 'max' | 'poor' | 'none'
 export function enhance(save, id, r = Math.random) { const it = save.inv.find(x => x.id === id); if (!it) return [save, 'none']; if (it.e >= MAXE) return [save, 'max']; const c = enhCost(it); if (!afford(save, c)) return [save, 'poor']; pay(save, c); if (r() * 100 < ENH_RATE[it.e]) { it.e++; return [save, 'ok']; } return [save, 'fail']; }
-export function dismantle(save, ids) { const got = { steel: 0, crystal: 0 }; let n = 0; for (const id of ids) { const i = save.inv.findIndex(x => x.id === id); if (i < 0 || isEquipped(save, id) || save.inv[i].uq || isLocked(save,id)) continue; /* 고유는 분해 불가 */ const y = dismantleYield(save.inv[i]); got.steel += y.steel; got.crystal += y.crystal; save.inv.splice(i, 1); n++; } save.mat.steel += got.steel; save.mat.crystal += got.crystal; return [save, got, n]; }
+export function dismantle(save, ids) { const got = { steel: 0, crystal: 0 }; let n = 0; for (const id of ids) { const i = save.inv.findIndex(x => x.id === id); if (i < 0 || isEquipped(save, id) || save.inv[i].uq || isLocked(save,id) || isMyth(save.inv[i])) continue; /* 고유는 분해 불가 */ const y = dismantleYield(save.inv[i]); got.steel += y.steel; got.crystal += y.crystal; save.inv.splice(i, 1); n++; } save.mat.steel += got.steel; save.mat.crystal += got.crystal; return [save, got, n]; }
 // 제작: ch(클리어한 챕터)를 고르면 그 챕터 세트 (비용 +20%). ch 없으면 예전 그대로
 export const SET_COST = 1.2;
 export const craftCost = (R, ch) => (ch ? Object.fromEntries(Object.entries(R.cost).map(([k, v]) => [k, Math.ceil(v * SET_COST)])) : R.cost);
@@ -187,7 +188,7 @@ export function cleanItem(x, heroes) {
   if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !SLOT_KEYS.includes(x.s)) return null; const g = fin(x.g, 0, 4);
   const okStat = k => Object.prototype.hasOwnProperty.call(STAT, k), m = Array.isArray(x.m) && okStat(x.m[0]) ? [x.m[0], Math.max(0, Math.min(100, +x.m[1] || 0))] : null; if (!m) return null;
   const it = { id: x.id.slice(0, 16), s: x.s, g, n: String(x.n || '장비').slice(0, 24), m, sub: (Array.isArray(x.sub) ? x.sub : []).filter(p => Array.isArray(p) && okStat(p[0])).slice(0, 3).map(p => [p[0], Math.max(0, Math.min(100, +p[1] || 0))]), e: fin(x.e, 0, MAXE) };
-  if (x.s === 'weapon') { const h = heroKey(x.h); if (!heroes.includes(h)) return null; it.h = h; const u = legendKey({ ...it, u: x.u }); if (u) it.u = u; } if (BOSS_SETS[x.set] && g === BOSS_SETS[x.set].grade && BOSS_SETS[x.set].names[it.h || it.s]) it.set = x.set; else if (x.c) it.c = Number(x.c); return it;
+  if (x.s === 'weapon') { const h = heroKey(x.h); if (!heroes.includes(h)) return null; it.h = h; const u = legendKey({ ...it, u: x.u }); if (u) it.u = u; } if (BOSS_SETS[x.set] && g === BOSS_SETS[x.set].grade && BOSS_SETS[x.set].names[it.h || it.s]) { it.set = x.set; if (BOSS_SETS[x.set].myth) { const t = fin(x.t, 0, MYTH_T); if (t) it.t = t; } } else if (x.c) it.c = Number(x.c); return it;
 }
 export function cleanEquip(d, e, heroes) {
   const seen = new Set(), all = (Array.isArray(d.inv) ? d.inv : []).map(x => cleanItem(x, heroes)).filter(x => x && !seen.has(x.id) && seen.add(x.id)), keep = new Set(all.slice(0, bagCap(d) + 20));

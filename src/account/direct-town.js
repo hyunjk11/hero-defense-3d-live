@@ -3,7 +3,12 @@
 import * as GR from '../data/growth.js';
 import * as SX from './steel.js';
 import * as AD from '../data/advance.js';
-export const TOWN_ACTIONS = ['research', 'bar', 'exchange', 'advance'];
+import * as MY from './myth.js';
+import { sweep } from './progress.js';
+import { STAGES } from '../data/stages.js';
+import { SLOT_KEYS } from './equip.js';
+export const TOWN_ACTIONS = ['research', 'bar', 'exchange', 'advance', 'myth_buy', 'myth_up', 'sweep'];
+const ID = /^[A-Za-z0-9_]{1,16}$/;
 export function townArgs(a) {
   const fail = () => {
     throw Object.assign(new Error('INVALID_ARGUMENT'), { code: 'INVALID_ARGUMENT' });
@@ -12,6 +17,15 @@ export function townArgs(a) {
   if (a.p_action === 'exchange' && (!Number.isInteger(a.p_count) || a.p_count < 1 || a.p_count > SX.XCH.daily)) fail();
   if (a.p_action === 'advance' && (!AD.ADV_HEROES.includes(a.p_hero) || !AD.branchesOf(a.p_hero).includes(a.p_branch)))
     fail();
+  if (
+    a.p_action === 'myth_buy' &&
+    (!MY.MYTH_ITEMS.includes(a.p_item) || (a.p_item === 'gear' ? !SLOT_KEYS.includes(a.p_slot) : 'p_slot' in a))
+  )
+    fail();
+  if (a.p_action === 'myth_up' && (!ID.test(a.p_item || '') || !ID.test(a.p_source || '') || a.p_item === a.p_source))
+    fail();
+  if (a.p_action === 'sweep' && !Object.hasOwn(STAGES, a.p_item)) fail();
+  if (a.p_action === 'myth_up') return { mat: a.p_source };
   return a.p_action === 'research'
     ? { type: a.p_type, stat: a.p_stat }
     : a.p_action === 'exchange'
@@ -20,7 +34,7 @@ export function townArgs(a) {
         ? { branch: a.p_branch }
         : {};
 }
-export function applyTown(save, args, { now = Date.now(), growth } = {}) {
+export function applyTown(save, args, { now = Date.now(), growth, random = Math.random } = {}) {
   const s = structuredClone(save),
     a = args.action;
   if (a === 'research') {
@@ -55,6 +69,18 @@ export function applyTown(save, args, { now = Date.now(), growth } = {}) {
     }
     s.adv = { ...s.adv, [args.hero]: { b: args.branch, n: cur ? (s.adv[args.hero]?.n || 1) + 1 : 1 } };
     return { save: s, result: { ok: true, reason: 'ok' } };
+  }
+  if (a === 'myth_buy') {
+    const [, reason, got] = MY.mythBuy(s, args.item, args.slot, now, random);
+    return { save: s, result: { ok: reason === 'ok', reason, ...(got ? { got } : {}) } };
+  }
+  if (a === 'myth_up') {
+    const [, reason, got] = MY.transcend(s, args.item, args.mat);
+    return { save: s, result: { ok: reason === 'ok', reason, ...(got ? { got } : {}) } };
+  }
+  if (a === 'sweep') {
+    const [next, reason, got] = sweep(s, args.item, now, random);
+    return { save: next, result: { ok: reason === 'ok', reason, ...(got ? { got } : {}) } };
   }
   throw Object.assign(new Error('DIRECT_UNSUPPORTED'), { code: 'DIRECT_UNSUPPORTED' });
 }

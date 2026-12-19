@@ -6,6 +6,7 @@ import { codexExtra } from '../ui/codex-extra.js';
 import { book, bump } from '../account/adventure-book.js';
 import * as Acc from '../account/account.js';
 import { randomItem, chestOdds } from '../account/equip.js';
+import { silviaLoot } from '../account/myth.js';
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { $, mulberry32, esc } from '../core/util.js';
@@ -984,21 +985,37 @@ function special(type, hpMul, goldV, scale, tag) {
 }
 // 특별한 손님 보상 = 장비 상자 1개 (골드 대신). 로그인: 처치 수를 정산 때 서버에 알리고 서버가 뽑는다 · 게스트: 바로 뽑아 판 보상에 넣는다
 function visitorLoot(silvia = false) {
-  if (!G.perm || !G.hero || G.stage?.hard) return;
+  if (!G.perm || !G.hero) return;
+  const hard = !!G.stage?.hard;
+  if (hard && !silvia) return;
+  let shards = 0;
   if (Acc.A.user) {
     if (!Acc.A.sb?.serverEconomy) return;
-    // 서버 정산은 손님 처치를 판마다 정해진 수까지만 받는다 → 실비아는 손님 수에 더하지 않고, 손님을 하나도 못 잡은 판에서만 1로 센다
-    if (silvia) G.runSilvia = 1;
-    else A.visN++;
-    G.runVisitors = Math.max(A.visN, G.runSilvia ? 1 : 0);
-  } else
-    (G.runDrops ||= []).push(
-      randomItem(G.hero.cls, chestOdds(Math.floor(G.wave / 5) + 1), Math.random, undefined, G.dropCh),
-    );
+    // 서버 정산: 손님은 판마다 정해진 수까지, 실비아는 손님과 따로 한 번 (하드는 완료 기록에 실어 보낸다)
+    if (silvia) {
+      G.runSilvia = 1;
+      if (G.xpRun) G.xpRun.silvia = 1;
+    } else A.visN++;
+    G.runVisitors = A.visN;
+  } else {
+    if (silvia)
+      Acc.update(d => {
+        shards = silviaLoot(d, hard).shards;
+        return d;
+      });
+    if (!hard)
+      (G.runDrops ||= []).push(
+        randomItem(G.hero.cls, chestOdds(Math.floor(G.wave / 5) + 1), Math.random, undefined, G.dropCh),
+      );
+  }
   banner(
-    silvia && Acc.A.user
-      ? '🎁 실비아 처치! 장비 상자 + 영혼석 300 (결과 화면에서 받아요)'
-      : '🎁 장비 상자 획득! 마을에서 열어 보세요',
+    !silvia
+      ? '🎁 장비 상자 획득! 마을에서 열어 보세요'
+      : !Acc.A.user
+        ? `🎁 실비아 처치! 실비아의 조각 +${shards}`
+        : hard
+          ? '🎁 실비아 처치! 실비아의 조각 (결과 화면에서 받아요)'
+          : '🎁 실비아 처치! 실비아의 조각 + 장비 상자 + 영혼석 300 (결과 화면에서 받아요)',
     '#ffe9a8',
     2400,
   );

@@ -129,7 +129,7 @@ function orb(from, tgt, dir, mul) {
   G.ftN.jpWeak++; const m = new THREE.Mesh(new THREE.SphereGeometry(.35, 14, 10), ADD(hero.ft.o.slow ? 0x9af0ff : 0xffc06a, .9)); m.position.copy(from); scene.add(m); const dmg = stat.dmg(undefined,tgt,'ranged') * mul; let t = 0;
   Snd.play('bolt', { pos: from, rate: 1.3 }); Snd.whoosh(from, .3, 800, 2400, .3);
   FX.push(dt => { t += dt; const aim = tgt && !tgt.dead ? tgt.g.position.clone().setY(tgt.E.fly ? tgt.g.position.y + 3 : tgt.g.position.y + 1) : m.position.clone().addScaledVector(dir, 5); const v = aim.clone().sub(m.position), L = v.length(), st = 26 * dt;
-    if (L <= st + .3 || t > 1.2) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); if (tgt && !tgt.dead && L <= st + .5) { hurt(tgt, dmg, '#ffd08a', false); G.ftN.jpHits++; jpSlow(tgt); emit(P, aim.x, aim.y, aim.z, 14, ORANGE, 4, .3); pawMark(aim, .45, .25); if (hero.lsk) legendProc(tgt, { mode: 'ranged' }); } return false; }
+    if (L <= st + .3 || t > 1.2) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); if (tgt && !tgt.dead && L <= st + .5) { hurt(tgt, dmg, '#ffd08a', false); G.ftN.jpHits++; jpSlow(tgt); if (G.gumihoOrb) G.gumihoOrb(hero, tgt, dmg); emit(P, aim.x, aim.y, aim.z, 14, ORANGE, 4, .3); pawMark(aim, .45, .25); if (hero.lsk) legendProc(tgt, { mode: 'ranged' }); } return false; }
     m.position.addScaledVector(v.normalize(), st); emit(P, m.position.x, m.position.y, m.position.z, 2, ORANGE, .6, .25, 0, 0); return true; });
 }
 // 완전 충전: 관통 기파 (직선 길이 12 · 폭 1.3, 비행 포함 모든 적 250%) — 구간 판정(느린 프레임에서도 건너뛰지 않음)
@@ -140,7 +140,7 @@ function wave(from, dir, mul) {
   FX.push(dt => { const st = 34 * dt, px = g.position.x, pz = g.position.z; g.position.addScaledVector(dir, st); dist += st; g.rotation.z += dt * 8; const p = g.position;
     emit(PB, p.x, p.y, p.z, 2, 0xffc84a, .6, .35, 0, .3); emit(P, p.x, p.y, p.z, 5, 0xffe0a0, 1.6, .4, 0, .4);
     const seg = e => { const ex = e.g.position.x - px, ez = e.g.position.z - pz, t = Math.max(0, Math.min(st, ex * dir.x + ez * dir.z)), qx = ex - dir.x * t, qz = ez - dir.z * t; return qx * qx + qz * qz; };
-    for (const e of alive()) if (!hit.has(e) && seg(e) < o.jpW * o.jpW) { hit.add(e); G.ftN.jpHits++; hurt(e, dmg, '#ffd86a', true); jpSlow(e); emit(P, e.g.position.x, 1.4, e.g.position.z, 18, 0xffe08a, 6, .4);
+    for (const e of alive()) if (!hit.has(e) && seg(e) < o.jpW * o.jpW) { hit.add(e); G.ftN.jpHits++; hurt(e, dmg, '#ffd86a', true); if (G.gumihoWave) G.gumihoWave(hero, e, dmg, hit.size); jpSlow(e); emit(P, e.g.position.x, 1.4, e.g.position.z, 18, 0xffe08a, 6, .4);
       if (!proc && hero.lsk && pawCanProc(e, { mode: 'ranged' })) { proc = true; legendProc(e, { mode: 'ranged' }); } }
     if (dist < o.jpLen) return true; scene.remove(g); g.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); emit(P, p.x, p.y, p.z, 30, ORANGE, 7, .5); return false; });
 }

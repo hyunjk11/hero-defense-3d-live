@@ -56,7 +56,62 @@ export const ABYSSAL = {
     },
   ],
 };
-export const BOSS_SETS = { morvia: MORVIA, abyssal: ABYSSAL };
+// 신화 장비 '구미호 천령' (2026-12-19): 진서윤(fighter) 전용. 안쪽 등급은 전설(4)과 같고, myth 표시로 '신화'라고 부른다.
+// 주 능력치는 main 에 고정(굴리지 않음) · 같은 부위 신화를 재료로 초월(it.t 0..5, 단계마다 주 능력치 +20%).
+// 얻는 길: 실비아 처치(아주 낮은 확률) · 실비아의 조각 교환 (account/myth.js)
+export const GUMIHO_FX = Object.freeze({
+  boss: 1.3, // 2세트: 보스에게 주는 피해
+  taken: 0.9, // 2세트: 받는 피해
+  boss2: 1.45, // 3초월 부위가 2개 이상이면 2세트 강화
+  awCd: 0.8, // 3세트: 각성 변신 쿨타임
+  mark: 3, // 3세트 백호권성: 표식 3번에 폭발
+  burst: 1.0, // 폭발 = 그 타격의 100% 추가 피해
+  splash: 0.5, // 주변(반경 r)에는 50%
+  r: 2.5,
+  pierce: 2, // 3세트 천기권사: 완전 충전 장풍이 처음 맞힌 2명을 한 번 더 · 약한 장풍은 뒤의 적 2명까지
+  pr: 4,
+  full: 1.5, // 세 부위 모두 5초월: 폭발·관통 피해 1.5배 + 오라
+});
+export const GUMIHO = {
+  key: 'gumiho',
+  n: '구미호 천령',
+  badge: '❖',
+  color: '#ff6fae',
+  source: '실비아 처치 · 조각 교환',
+  grade: 4,
+  myth: true,
+  hero: 'fighter',
+  names: Object.fromEntries(
+    Object.entries({ fighter: '구미호 천령 권갑', armor: '구미호 천령 도복', acc: '구미호 방울 목걸이' }).map(
+      ([k, n]) => [k, [null, null, null, null, n]],
+    ),
+  ),
+  main: { weapon: ['atk', 30], armor: ['hp', 25], acc: ['cdr', 15] },
+  accW: { skill: 4, cdr: 3 },
+  subW: { atk: 3, skill: 4, crit: 3 },
+  bonuses: [
+    {
+      pieces: 2,
+      stats: {},
+      effect: 'gumiho2',
+      desc: '보스에게 주는 피해 +30%, 받는 피해 −10%. 3초월 부위가 둘 이상이면 보스 피해 +45%.',
+    },
+    {
+      pieces: 3,
+      stats: {},
+      effect: 'gumiho3',
+      desc: '각성 변신 쿨타임 −20%. 백호권성: 타격마다 표식, 3번 쌓이면 터져 그 타격의 100% 추가 피해(주변 50%). 천기권사: 완전 충전 장풍이 처음 맞힌 적 2명을 한 번 더 타격, 약한 장풍은 뒤의 적 2명까지 더 맞힘. 세 부위 모두 5초월이면 추가 피해 1.5배 + 오라.',
+    },
+  ],
+};
+export const BOSS_SETS = { morvia: MORVIA, abyssal: ABYSSAL, gumiho: GUMIHO };
+export const MYTH_T = 5; // 초월 최대 단계
+export const isMyth = it => !!(it && BOSS_SETS[it.set]?.myth);
+export function mythSpec(slot, set = 'gumiho') {
+  const s = ['weapon', 'armor', 'acc'].includes(slot) ? slot : 'armor',
+    S = BOSS_SETS[set];
+  return { k: 'gear', s, g: S.grade, set: S.key, ...(s === 'weapon' ? { h: S.hero } : {}) };
+}
 export const MORVIA_HEROES = ['warrior', 'archer', 'mage', 'gunner', 'fighter'];
 export function morviaSpec(slot, hero) {
   const s = ['weapon', 'armor', 'acc'].includes(slot) ? slot : 'armor';

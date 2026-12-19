@@ -12,6 +12,7 @@ import { G } from '../core/state.js';
 import { CLASSES } from '../data/heroes.js';
 import { FLOORS, dungeonRole, ROLE_N, DG_PAID, DG_OPEN, DG_MAX, DG_REWARD, DG_SHOP, DG_SHOP_BY, DG_TITLES, dungeonParty, pickParty, togglePick, shopState } from '../data/dungeon.js';
 import * as DS from '../account/dungeon.js';
+import { mythView } from '../account/myth.js';
 import { banner } from './hud.js';
 import * as AD from '../data/advance.js';
 import * as E from '../account/equip.js';
@@ -42,12 +43,13 @@ function wire(p) { $('dgClose').onclick = () => closeDungeon(); p.querySelectorA
 const SPH = { tabs, card: (s, c, on) => card(s, c, on), dgPick: () => loadPick(), wire, isOpen: () => open, view: () => view };
 const titleTxt = () => DS.DGS.titles.map(t => DG_TITLES[t]).filter(Boolean).join(' ');
 function dayHtml() { const D = DS.DGS;
-  if (D.st === 'guest' || !Acc.A.user) return `<span class="dgPr">게스트 · 오늘 ${D.left ?? 1}/1회 · 이 기기에 저장</span>`;
+  const tk = mythView(Acc.load()).tk, tkHtml = tk ? ` · 🎟 입장권 <b>${tk}</b>` : '';
+  if (D.st === 'guest' || !Acc.A.user) return `<span class="dgPr">게스트 · 오늘 ${D.left ?? 1}/1회${tkHtml} · 이 기기에 저장</span>`;
   if (D.st === 'missing' || D.st === 'error') return '<span class="dgUpd">입장 정보를 불러오지 못했어요</span>';
   if (D.st !== 'ok') return '<span class="dim">입장 정보 확인 중…</span>';
-  return `오늘 <b id="dgLeft">${D.left}</b>/${D.limit}회 · 🏅 <b id="dgMedals">${D.medals}</b><small> · 매일 0시 초기화</small>`; }
+  return `오늘 <b id="dgLeft">${D.left}</b>/${D.limit}회 · 🏅 <b id="dgMedals">${D.medals}</b>${tkHtml}<small> · 매일 0시 초기화</small>`; }
 
-function paintDay() { const d = $('dgDay'); if (d) d.innerHTML = dayHtml(); const b = $('dgStart'); if (b && !departing) { const none = ['ok', 'guest'].includes(DS.DGS.st) && DS.DGS.left === 0; b.disabled = none; b.textContent = none ? '오늘 입장 끝 (0시 초기화)' : '🔮 던전 입장'; }
+function paintDay() { const d = $('dgDay'); if (d) d.innerHTML = dayHtml(); const b = $('dgStart'); if (b && !departing) { const tk = mythView(Acc.load()).tk, none = ['ok', 'guest'].includes(DS.DGS.st) && DS.DGS.left === 0 && !tk; b.disabled = none; b.textContent = none ? '오늘 입장 끝 (0시 초기화)' : DS.DGS.left === 0 && tk ? `🎟 입장권으로 입장 (${tk}장)` : '🔮 던전 입장'; }
   const m = $('dgShopMedals'); if (m) m.textContent = DS.DGS.medals; }
 function refreshDay() { DS.dgStatus().then(() => { if (open) { if (view === 'shop') renderShop(); else if (view === 'party') paintDay(); } }).catch(() => {});
   if (SP_OPEN) SS.spStatus().then(() => { if (open && view === 'spire') SU.refreshSpire($('dgPanel')); }).catch(() => {}); }

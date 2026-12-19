@@ -124,6 +124,9 @@
 | `grow` | core/state.js · dungeon/run.js · ui/flow.js · ui/practice.js | 7 | 기본 상태 (state.js 초기값) |
 | `GROW` | main.js | 3 | main.js 가 노출하는 값/함수 |
 | `growthEnabled` | dungeon/run.js · ui/flow.js · ui/practice.js | 1 |  |
+| `gumihoHit` | heroes/gumiho-fx.js | 0 |  |
+| `gumihoOrb` | heroes/gumiho-fx.js | 0 |  |
+| `gumihoWave` | heroes/gumiho-fx.js | 0 |  |
 | `gunN` | heroes/gunner.js | 7 | 계측/카운터 (테스트·통계용) |
 | `GW` | main.js | 20 | main.js 가 노출하는 값/함수 |
 | `hardParty` | heroes/hard-party.js · ui/practice.js | 0 |  |
@@ -160,6 +163,7 @@
 | `mouseGround` | main.js | 24 | main.js 가 노출하는 값/함수 |
 | `mTw` | combat/projectiles.js · world/towers.js | 0 |  |
 | `mWho` | combat/projectiles.js · dungeon/run.js · world/castle-skill.js · world/towers.js | 3 |  |
+| `mythLast` | ui/myth.js | 0 |  |
 | `navigating` | ui/flow.js | 0 | 페이지 이동 전 저장 대기: 시뮬레이션과 게임 키 입력을 멈춤 |
 | `nextStep` | main.js | 1 | main.js 가 노출하는 값/함수 |
 | `night` | core/state.js · main.js | 1 | 기본 상태 (state.js 초기값) |
@@ -174,6 +178,7 @@
 | `openBlessing` | ui/flow.js | 6 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `openDungeon` | ui/dungeon.js | 21 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `openLab` | ui/lab.js | 4 | 함수 훅 (다른 모듈·테스트가 호출) |
+| `openMyth` | ui/myth.js | 0 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `pacts` | ui/flow.js | 0 |  |
 | `partyAI` | dungeon/run.js · heroes/hard-party.js · heroes/practice-party.js · ui/practice.js | 6 |  |
 | `pathStats` | main.js · world/pathfinding.js | 1 |  |

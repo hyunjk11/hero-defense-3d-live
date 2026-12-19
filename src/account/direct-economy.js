@@ -268,6 +268,7 @@ export async function directGear(store, user, args, options) {
       : TOWN_ACTIONS.includes(input.action)
         ? applyTown(p.data, evaluated, {
             now: c.now,
+            random: c.random,
             growth: input.action === 'advance' ? await c.get('growth_wallet', c.uid) : undefined,
           })
         : applyGear(p.data, evaluated, c.random);

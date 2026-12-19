@@ -57,6 +57,7 @@ export { equipLine, goTown } from './result.js'; // 기존 import 경로 호환
 import { shop as shopBld, SHOP_P, shopFront } from '../world/town.js';
 import { dungeon as dungeonBld, DUNGEON_P, dungeonFront } from '../world/town.js';
 import { initDungeonUI, openDungeon, closeDungeon } from './dungeon.js';
+import { initMythUI, openMyth } from './myth.js';
 import { DG_OPEN } from '../data/dungeon.js';
 let dgNear = false;
 let shopNear = false; const closeShopUI = () => { closeShop(true); closeMail(true); };
@@ -221,7 +222,7 @@ function refreshTown() {
   renderLab();
   if (G.screen !== 'town') return;
   refreshGrowthUI(); const s = HG.viewSave(), A = Acc.A, cls = Sh.usableHero(s.hero), L = s.heroLv[cls];
-  $('twSouls').textContent = s.souls; $('twSteel').textContent = s.mat.steel; $('twCrystal').textContent = s.mat.crystal; $('twBagN').textContent = `${s.inv.length}/${E.bagCap(s)}`; $('twStorN').textContent = `${(s.stor || []).length}/${SG.storCap(s)}`; $('twBagN').classList.toggle('full', s.inv.length >= E.CAP); $('twBag').classList.toggle('hasNew', codexClaimable(s)); /* Q-4a 도감 보상 배지 */
+  $('twSouls').textContent = s.souls; $('twSteel').textContent = s.mat.steel; $('twCrystal').textContent = s.mat.crystal; $('twBagN').textContent = `${s.inv.length}/${E.bagCap(s)}`; $('twStorN').textContent = `${(s.stor || []).length}/${SG.storCap(s)}`; $('twBagN').classList.toggle('full', s.inv.length >= E.CAP); if ($('twShard')) $('twShard').textContent = s.myth?.sh ? '❖' + s.myth.sh : ''; $('twBag').classList.toggle('hasNew', codexClaimable(s)); /* Q-4a 도감 보상 배지 */
   { const rb = railBadges(s, cls); document.querySelectorAll('#twRail .railBtn[data-go]').forEach(b => b.classList.toggle('hasNew', !!rb[b.dataset.go])); } /* 레일 배지: 연구 가능 · 축복 가능 */
   const nc = (s.chests || []).length; $('twChest').classList.toggle('hidden', !nc); $('twChestN').textContent = nc;
   $('twBonus').innerHTML = `<div class="lbl">${heroN(cls)} 장비 보너스</div>` + bonusHtml(E.bonus(s, cls)); $('twBest').textContent = s.bestWave; $('twRuns').textContent = s.stats.runs; $('twKills').textContent = s.stats.kills;
@@ -295,11 +296,11 @@ function bindUI() {
   $('mnNickSave').onclick = async () => { Snd.play('ui'); await Acc.saveNick($('mnNick').value); refreshMenu(); };
   $('mnAuth').onclick = async () => { Snd.play('ui'); try { if (Acc.A.user) { await Acc.signOut(); } else Acc.A.mode = ''; if (G.screen === 'town') leaveTown(); show('login'); refreshLogin(); } catch (e) { banner(e.message, '#ffb0a0', 5000); } };
   // U-9a/Q-15 (2026-10-23): 오른쪽 '시설 바로가기' 레일 — 걷지 않고 바로 패널 열기 (걷기 경로는 그대로). 다른 큰 패널은 닫고 엶
-  const railGo = { smith: () => { closeDungeon(true); closeBless(); closeShopUI(); closeStageSel(true); openSmith(); }, lab: () => { closeDungeon(true); doOpenLab(); }, shop: () => { closeDungeon(true); doOpenShop(); }, dungeon: () => openDungeon(), bless: () => { closeDungeon(true); openBless(); } };
+  const railGo = { smith: () => { closeDungeon(true); closeBless(); closeShopUI(); closeStageSel(true); openSmith(); }, lab: () => { closeDungeon(true); doOpenLab(); }, shop: () => { closeDungeon(true); doOpenShop(); }, dungeon: () => openDungeon(), bless: () => { closeDungeon(true); openBless(); }, myth: () => { closeDungeon(true); closeBless(); closeShopUI(); closeLab(true); closeSmith(true); closeInv(); closeStats(); closeStageSel(true); openMyth(); } };
   document.querySelectorAll('#twRail .railBtn[data-go]').forEach(b => { if (b.dataset.go === 'dungeon' && !DG_OPEN) b.classList.add('hidden'); b.onclick = e => { e.stopPropagation(); setMobileHeroPicker(false); const f = railGo[b.dataset.go]; if (f) f(); }; });
   $('twPractice').onclick = () => { setMobileHeroPicker(false); if (!Acc.saveAllowed()) return; preparePractice(); go({ practice: true }); };
   $('twGo').onclick = () => { setMobileHeroPicker(false); closeDungeon(true); closeBless(); closeShopUI(); closeLab(true); closeSmith(true); closeInv(); closeStats(); openStageSel(); };
-  initStageSel({ challenge: () => depart(), start: (id, repeat) => departStage(id, repeat) }); $('twMenu').onclick = () => { Snd.play('ui'); closeBless(); closeShopUI(); closeLab(true); closeSmith(true); closeInv(); closeStats(); closeStageSel(true); setMobileHeroPicker(false); openTownSettings(); };
+  initStageSel({ challenge: () => depart(), start: (id, repeat) => departStage(id, repeat), sweep: () => openMyth('sweep') }); $('twMenu').onclick = () => { Snd.play('ui'); closeBless(); closeShopUI(); closeLab(true); closeSmith(true); closeInv(); closeStats(); closeStageSel(true); setMobileHeroPicker(false); openTownSettings(); };
   $('retreat').onclick = async () => { if (G.phase !== 'build') { Snd.play('error'); return; } if (!(await askConfirm({ title: '마을로 귀환', icon: '🏠', body: '지금까지의 보상을 가지고 마을로 귀환할까요?', ok: '귀환' }))) return; if (G.phase !== 'build') { Snd.play('error'); return; } onRunEnd('retreat'); };
   $('overTown').onclick = () => goTown();
   $('overRetry').onclick = () => { if (STAGE) departStage(STAGE.id); else if (DUNGEON) reload(); else go({ challenge: true }); }; // Q-6: 스테이지 판은 같은 스테이지 재도전 (보상은 onRunEnd 에서 이미 저장)
@@ -318,7 +319,7 @@ function bindUI() {
   };
   bindTownField(townFieldTap);
   $('blessClose').onclick = () => closeBless(); $('twBag').onclick = () => { setMobileHeroPicker(false); closeShopUI(); closeStageSel(true); closeLab(true); openInv(); }; $('twStor').onclick = () => { setMobileHeroPicker(false); closeShopUI(); closeStageSel(true); closeLab(true); openInv('stor'); }; $('twChest').onclick = () => { if (revealing()) return; closeShopUI(); closeStageSel(true); closeLab(true); closeBless(); openChestUI(); };
-  initDungeonUI({ closeOthers: () => { closeBless(); closeShopUI(); closeLab(true); closeSmith(true); closeInv(); closeStats(); closeStageSel(true); } });
+  initMythUI(); initDungeonUI({ closeOthers: () => { closeBless(); closeShopUI(); closeLab(true); closeSmith(true); closeInv(); closeStats(); closeStageSel(true); } });
   initNotice();
   initShop({ onChange: () => refreshTown(), closeOthers: k => { closeBless(); closeLab(true); closeSmith(true); closeInv(); closeStats(); closeStageSel(true); if (k !== 'shop') closeShop(true); if (k !== 'mail') closeMail(true); }, cheer: () => { if (th) { play(th, 'Cheer', { once: true }); th.cheerT = 1.6; } } });
   Sh.onShop(() => { if (th && G.screen === 'town' && th.cls !== Sh.usableHero(Acc.load().hero)) spawnTownHero(); refreshTown(); refreshMenu(); }); // 서버 소유권 갱신 → 마을 영웅 모델도 맞춤

@@ -132,11 +132,11 @@ async function directReturn(reason){
  const job=(async()=>{
   try{
    if(!run)throw new Error('출정 기록을 확인하지 못했습니다.');
-   const r=await runDirectNormal({challenge:!stage,args:{p_token:run.token,p_wave:wave,p_kills:kills,p_stars:stars,p_drops:Acc.A.sb?.serverEconomy?[]:G.runDrops||[],...(!stage||Acc.A.sb?.serverEconomy?{p_bossKills:G.runBossKills||[]}: {}),...(Acc.A.sb?.serverEconomy&&G.runVisitors>0&&!stage?.hard?{p_visitors:G.runVisitors,...(G.runSilvia?{p_silvia:1}:{})}:{})},checkpoint:{run,completed:G.completedWaves||0,win:clear,stars}});
+   const r=await runDirectNormal({challenge:!stage,args:{p_token:run.token,p_wave:wave,p_kills:kills,p_stars:stars,p_drops:Acc.A.sb?.serverEconomy?[]:G.runDrops||[],...(!stage||Acc.A.sb?.serverEconomy?{p_bossKills:G.runBossKills||[]}: {}),...(Acc.A.sb?.serverEconomy&&!stage?.hard?{...(G.runVisitors>0?{p_visitors:G.runVisitors}:{}),...(G.runSilvia?{p_silvia:1}:{})}:{})},checkpoint:{run,completed:G.completedWaves||0,win:clear,stars}});
    if(!current())return;if(!r?.ok)throw new Error('보상 저장을 확인하지 못했습니다.');
    G.runSaved=true;G.xpPendingWrite=Promise.resolve(true);
    sessionStorage.setItem('hd3d_live_lastRun',JSON.stringify({reason,resultShown:clear,wave,kills,got:r.souls,best:!!r.best,loot:r.loot,stage:stage?.id,stars,first:r.first,unlocked:r.unlocked}));
-   reward.textContent=`획득 영혼석 +${r.souls}`;
+   reward.textContent=`획득 영혼석 +${r.souls}${r.shards?` · 실비아의 조각 +${r.shards}`:''}`;
    if(clear){
      finishNormalClear({got:r.souls,loot:r.loot,info:{souls:0,first:r.first,unlocked:r.unlocked}});
    }else if(button){button.disabled=false;button.onclick=goTown;}
@@ -163,7 +163,7 @@ ${HELL_MATERIAL.name} +${reward.hellMaterial}${reward.skin?' · 균열 포탑 �
     if (G.completedWaves>=STAGE.waves&&$('scNext')) normalClearActions(false);
     return;
   }
-  el.textContent=`공용 XP +${xp}${reward?`\n영혼석 +${reward.souls} · 상자 ${reward.chests}개${target}${reward.skin?' · 균열 포탑 외형 획득':''}${reward.steel||reward.crystal?"\n보관함 초과분 재료 전환":""}`:''}`;
+  el.textContent=`공용 XP +${xp}${reward?`\n영혼석 +${reward.souls} · 상자 ${reward.chests}개${reward.shards?` · 실비아의 조각 +${reward.shards}`:''}${target}${reward.skin?' · 균열 포탑 외형 획득':''}${reward.steel||reward.crystal?"\n보관함 초과분 재료 전환":""}`:''}`;
   if(STAGE?.hard&&G.completedWaves>=STAGE.waves&&$('scNext'))normalClearActions(false);
 }
 HG.onGrowth(refreshRunXP);

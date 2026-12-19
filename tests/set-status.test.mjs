@@ -9,19 +9,20 @@ const { setCard, equippedSetsHtml } = await import('../src/ui/setview.js');
 let checks = 0;
 const seed = () => { let x=42; return () => ((x=x*16807%2147483647)/2147483647); };
 for (const key of SET_KEYS) for (let count=0; count<=3; count++) {
-  const inv=E.SLOT_KEYS.map((slot,i)=>({...E.makeItem(slot,'mage',key==='morvia'?3:i+1,seed(),key),id:`slot-${i}`}));
-  const s={inv,stor:[],eq:{mage:Object.fromEntries(inv.slice(0,count).map(it=>[it.s,it.id]))},codex:{}};
-  const before=JSON.stringify(s), state=setStatuses(s,'mage').find(x=>x.key===key);
+  const H=setDefinition(key).hero||'mage'; // 영웅 전용 세트(신화)는 그 영웅으로
+  const inv=E.SLOT_KEYS.map((slot,i)=>({...E.makeItem(slot,H,key==='morvia'?3:i+1,seed(),key),id:`slot-${i}`}));
+  const s={inv,stor:[],eq:{[H]:Object.fromEntries(inv.slice(0,count).map(it=>[it.s,it.id]))},codex:{}};
+  const before=JSON.stringify(s), state=setStatuses(s,H).find(x=>x.key===key);
   assert.equal(state.count,count);
-  assert.deepEqual(state.tiers.filter(t=>t.active).map(t=>t.stats),E.setBonuses(s,'mage').map(t=>t.stats));
+  assert.deepEqual(state.tiers.filter(t=>t.active).map(t=>t.stats),E.setBonuses(s,H).map(t=>t.stats));
   const base={...s,inv:inv.map(it=>({...it,c:undefined,set:undefined}))};
-  const actual=E.bonus(s,'mage'), ordinary=E.bonus(base,'mage'), delta={};
+  const actual=E.bonus(s,H), ordinary=E.bonus(base,H), delta={};
   for(const t of state.tiers.filter(t=>t.active))for(const[k,v]of Object.entries(t.stats))delta[k]=(delta[k]||0)+v;
   for(const k of new Set([...Object.keys(actual),...Object.keys(ordinary)]))assert.ok(Math.abs((actual[k]||0)-(ordinary[k]||0)-(delta[k]||0))<1e-8);
   const L={perm:{hp:0,atk:0},eq:actual};
-  const F=finalStats(sortieC('mage',L),actual,{cls:'mage'});
-  if(delta.hp)assert.ok(F.hp>finalStats(sortieC('mage',{...L,eq:ordinary}),ordinary,{cls:'mage'}).hp);
-  if(delta.skill)assert.ok(F.skillMul>finalStats(sortieC('mage',{...L,eq:ordinary}),ordinary,{cls:'mage'}).skillMul);
+  const F=finalStats(sortieC(H,L),actual,{cls:H});
+  if(delta.hp)assert.ok(F.hp>finalStats(sortieC(H,{...L,eq:ordinary}),ordinary,{cls:H}).hp);
+  if(delta.skill)assert.ok(F.skillMul>finalStats(sortieC(H,{...L,eq:ordinary}),ordinary,{cls:H}).skillMul);
   const html=setCard(state,'시험 영웅');
   assert.equal((html.match(/setTier active/g)||[]).length,state.tiers.filter(t=>t.active).length);
   assert.ok(html.includes(`${count}/3부위 장착`));

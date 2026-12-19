@@ -13,6 +13,7 @@ import { VISIBLE_HEROES } from '../src/data/heroes.js';
 import { changeTree, treeBuild } from '../src/data/skill-tree.js';
 import { HELL_VERSION, HELL_STAGES, cleanHell, hellMaterialCount, relicOf } from '../src/data/hell.js';
 import { HARD_STAGES, cleanHard, hardReward } from '../src/data/hard.js';
+import { silviaLoot } from '../src/account/myth.js';
 import { INFERNO_VERSION, INFERNO_STAGES, cleanPacts, heatOf, cleanInferno, infernoStars, infernoReward } from '../src/data/inferno.js';
 import { cleanTarget, validTarget } from '../src/data/repeat-target.js';
 import { HARD_REWARD_VERSION } from '../src/data/hard-collection.js';
@@ -212,6 +213,8 @@ export async function growth(c, name, a, {hardFirstBonus=false,awakening=false,s
     const s = r.stage && getStage(r.stage);
     // Telemetry only: kills never change XP, souls or loot. Old clients omit it.
     if(s?.hard&&a.p_kills!==undefined&&!intOK(a.p_kills,1000000))return failure('invalid');
+    // 실비아 처치 (하드): 조각과 아주 낮은 확률의 신화 장비만. 판을 끝내는 요청에서 한 번만 받는다.
+    if(a.p_silvia!==undefined&&(a.p_silvia!==1||!a.p_finish||!s?.hard||s.hell||s.inferno||!(s.ch>=3)||a.p_completed<1))return failure('invalid');
     if (s && a.p_completed > s.waves || a.p_win && (!s || a.p_completed !== s.waves)) return failure('invalid');
     if(s?.hell&&a.p_win&&(!a.p_finish||!Array.isArray(a.p_bossKills)||a.p_bossKills.length!==1||a.p_bossKills[0]!==s.waves))return failure("invalid");
     const hardBosses=r.hardFirstBonus&&a.p_bossKills!==undefined?a.p_bossKills:[];
@@ -286,16 +289,18 @@ export async function growth(c, name, a, {hardFirstBonus=false,awakening=false,s
         appendHardFirst(reward,s,r.hero,hardBosses,starAfter>starBefore?starAfter:0,c.random);
       }
       r.reward={souls:reward.souls,chests:reward.items?.length||0};
-      if(reward.souls||reward.items?.length||r.kills){
+      const sil=a.p_silvia===1;
+      if(reward.souls||reward.items?.length||r.kills||sil){
         const p=await c.get('progress',c.uid);if(!p) return failure('missing_save');
-        let next=p.data,loot=[];
+        let next=p.data,loot=[],shards=0;
         if(reward.souls||reward.items?.length){
           const mail=await c.mail(c.uid,s.no+' 원정 보상','서버 저장 완료',reward,{claimed:true,claimed_at:c.iso,server_applied:true,archived_at:c.iso /* 영수증: 보상은 이미 적용됨, 우편함에 쌓이지 않게 */});
           [next,,loot]=applyMail(p.data,mail.id,reward);
         }
-        r.reward={souls:reward.souls,chests:loot.filter(x=>x.chest).length,steel:next.mat.steel-(p.data.mat?.steel||0),crystal:next.mat.crystal-(p.data.mat?.crystal||0)};
+        if(sil){next=structuredClone(next);if(!Array.isArray(next.chests))next.chests=[];const m=silviaLoot(next,true,c.random,c.now);shards=m.shards;loot.push(...m.loot);}
+        r.reward={souls:reward.souls,chests:loot.filter(x=>x.chest).length,steel:next.mat.steel-(p.data.mat?.steel||0),crystal:next.mat.crystal-(p.data.mat?.crystal||0),...(shards?{shards}:{})};
         const stats={...(p.data.stats||{}),runs:(p.data.stats?.runs||0)+1,kills:(p.data.stats?.kills||0)+(r.kills||0),waves:(p.data.stats?.waves||0)+completed,souls:(p.data.stats?.souls||0)+reward.souls};
-        const data={...p.data,souls:next.souls,mat:next.mat,chests:next.chests,mailLog:next.mailLog,stats,hardRewardSeq:(p.data.hardRewardSeq||0)+1};
+        const data={...p.data,souls:next.souls,mat:next.mat,chests:next.chests,mailLog:next.mailLog,stats,hardRewardSeq:(p.data.hardRewardSeq||0)+1,...(next.myth?{myth:next.myth}:{})};
         await c.put('progress',{...p,data:packSave(data),updated_at:new Date(Math.max(c.now,(Date.parse(p.updated_at)||0)+1)).toISOString()});r.hardSaved=true;
       }
       w.rev++;

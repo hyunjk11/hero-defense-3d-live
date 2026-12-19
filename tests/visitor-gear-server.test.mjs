@@ -132,10 +132,9 @@ test('실비아 처치는 영혼석 300을 더 주고, 낮은 확률로 심연�
   }
   assert(abyssal >= 5 && abyssal <= 45, `심연의 별 ${abyssal}/${N}`);
 });
-test('실비아 처치는 3장부터(도전 모드 8웨이브부터), 손님 처치와 함께일 때만 인정된다', async () => {
+test('실비아 처치는 3장부터(도전 모드 8웨이브부터) 인정되고, 손님 처치와는 따로 센다', async () => {
   for (const [cfg, name, wave, extra] of [
     [{ stage: '1-1', wave: 2 }, 'normal_settle', 2, { p_visitors: 1, p_silvia: 1 }],
-    [{ stage: '3-1', wave: 3 }, 'normal_settle', 3, { p_silvia: 1 }],
     [{ stage: '3-1', wave: 3 }, 'normal_settle', 3, { p_visitors: 1, p_silvia: 2 }],
     [{ stage: '3-1', wave: 3 }, 'normal_settle', 3, { p_visitors: 1, p_silvia: true }],
     [{ stage: null, mode: 'challenge', wave: 7 }, 'challenge_settle', 7, { p_visitors: 1, p_silvia: 1 }],
@@ -148,4 +147,9 @@ test('실비아 처치는 3장부터(도전 모드 8웨이브부터), 손님 처
   const db = fixture();
   run(db, { stage: null, mode: 'challenge', wave: 8 });
   assert((await settle(db, 'challenge_settle', 8, { p_visitors: 1, p_silvia: 1 })).data.ok);
+  const solo = fixture();
+  run(solo, { stage: '3-1', wave: 3 });
+  const r = await settle(solo, 'normal_settle', 3, { p_silvia: 1 });
+  assert(r.data.ok && r.data.shards >= 2 && r.data.shards <= 3);
+  assert.equal(saved(solo).myth.sh, r.data.shards);
 });

@@ -19,6 +19,7 @@ export function packItem(it) {
     it.u || 0,
   ];
   if (it.set) a.push(it.set);
+  if (it.set && it.t) a.push(it.t);
   return JSON.stringify(a);
 }
 export function unpackItem(x) {
@@ -32,11 +33,12 @@ export function unpackItem(x) {
   }
   if (!Array.isArray(a)) return null;
   if (a.length === 3) return null;
-  if (a.length !== 11 && a.length !== 12) return null;
+  if (a.length !== 11 && a.length !== 12 && a.length !== 13) return null;
   const it = { id: a[0], s: a[1], g: a[2], e: a[3], m: [a[4], a[5]], sub: a[6], n: a[7] };
   if (a[8]) it.h = a[8];
   if (a[9]) it.c = a[9];
   if (a[10]) it.u = a[10];
   if (a[11]) it.set = a[11];
+  if (a[12]) it.t = a[12];
   return it;
 }

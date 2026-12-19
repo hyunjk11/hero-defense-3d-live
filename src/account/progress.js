@@ -11,6 +11,7 @@ import { SAVE_HERO_KEYS, RETIRED_HEROES, DEFAULT_HERO, VISIBLE_HEROES, isHidden 
 import * as AD from '../data/advance.js';
 import * as RI from './rewarditems.js';
 import * as SX from './steel.js';
+import * as MY from './myth.js';
 import { CHSET, CH_KEYS, chOdds, hardGearOdds, CHAL_ESS, CODEX_RW } from '../data/items.js';
 // save = { inv[], chests[], eq{cls:{weapon,armor,acc}}, mat{steel,crystal}, v, hero, souls, bestWave, heroLv{cls:{hp,atk}}, stats{runs,kills,waves,souls}, settings{audio{}}, nick }
 export const HEROES = SAVE_HERO_KEYS; // Retired IDs retain historical gear, advancement and upgrade data.
@@ -35,7 +36,7 @@ export function clean(d) {
   for (const k of STATS) e.stats[k] = int(obj(d.stats)[k]);
   const a = obj(obj(d.settings).audio); if (Object.keys(a).length) e.settings.audio = { bgm: Math.max(0, Math.min(1, num(a.bgm, .6))), sfx: Math.max(0, Math.min(1, num(a.sfx, .8))), bgmOn: a.bgmOn !== false, sfxOn: a.sfxOn !== false };
   const adventure = cleanAdventure(obj(d.settings).adventure); if (Object.keys(adventure).length) e.settings.adventure = adventure;
-  e.nick = typeof d.nick === 'string' ? d.nick.trim().slice(0, 12) : ''; E.cleanEquip(d, e, HEROES); cleanStages(d, e); e.research = GR.cleanResearch(d.research); e.mailLog = cleanMailLog(d.mailLog); SX.cleanSteel(d, e); return e;
+  e.nick = typeof d.nick === 'string' ? d.nick.trim().slice(0, 12) : ''; E.cleanEquip(d, e, HEROES); cleanStages(d, e); e.research = GR.cleanResearch(d.research); e.mailLog = cleanMailLog(d.mailLog); SX.cleanSteel(d, e); MY.cleanMyth(d, e); return e;
 }
 // Legacy offline import helper only. NEVER use for cloud synchronization: consumables can resurrect.
 // account/snapshots.js is the sole live reconciliation policy (whole snapshot + explicit choice).
@@ -46,7 +47,7 @@ export function merge(local, cloud) {
   for (const h of HEROES) for (const k of ['hp', 'atk']) m.heroLv[h][k] = Math.min(AD.permMax(m, h), Math.max(a.heroLv[h][k], b.heroLv[h][k]));
   for (const k of STATS) m.stats[k] = Math.max(a.stats[k], b.stats[k]);
   if (cloud == null || a.stats.runs >= b.stats.runs) m.hero = a.hero;
-  if (a.settings.audio) m.settings.audio = a.settings.audio; m.nick = b.nick || a.nick; E.mergeEquip(a, b, m, HEROES); for (const id in { ...a.st, ...b.st }) m.st[id] = Math.max(a.st[id] || 0, b.st[id] || 0); m.starRw = Math.max(a.starRw, b.starRw); m.research = GR.mergeResearch(a.research, b.research); m.mailLog = cleanMailLog([...a.mailLog, ...b.mailLog]); SX.mergeSteel(a, b, m); return m;
+  if (a.settings.audio) m.settings.audio = a.settings.audio; m.nick = b.nick || a.nick; E.mergeEquip(a, b, m, HEROES); for (const id in { ...a.st, ...b.st }) m.st[id] = Math.max(a.st[id] || 0, b.st[id] || 0); m.starRw = Math.max(a.starRw, b.starRw); m.research = GR.mergeResearch(a.research, b.research); m.mailLog = cleanMailLog([...a.mailLog, ...b.mailLog]); SX.mergeSteel(a, b, m); MY.mergeMyth(a, b, m); return m;
 }
 // 우편 보상 장부(S-3): 영혼석·재료를 세이브에 더한 우편 id (양의 정수, 중복 없음, 최근 MAIL_LOG_MAX개). 응답 유실 후 재시도 때 두 번 더하지 않게
 export const MAIL_LOG_MAX = 300;
@@ -144,3 +145,15 @@ export function buyAdv(save, hero, b, owned = true) { const s = clean(save); if 
   s.souls -= AD.ADV_COST.souls; s.mat.crystal -= AD.ADV_COST.crystal; s.mat.essence -= AD.ADV_COST.essence; if (!s.mat.essence) delete s.mat.essence; s.adv[hero] = { b, n: 1 }; return [s, true]; }
 // 모험 도감 기록 { 항목 id: 만난 횟수 } — 계정 설정에 실려 기기 사이에 이어진다 (재화가 아니라 기록)
 export function cleanAdventure(v) { const o = {}; for (const k of Object.keys(obj(v)).sort().slice(0, 120)) { const n = int(v[k], 0, 999999); if (/^[a-z][a-z0-9_]{0,23}$/.test(k) && n > 0) o[k] = n; } return o; }
+
+// 소탕 (2026-12-19): 별 3개로 깬 일반 스테이지를 소탕권 1장으로 판 없이 정산. 보상 = 그 스테이지를 끝까지 깬 판(웨이브 상자 + 영혼석) + 재도전 영혼석.
+// 실비아·손님·보스 드롭·경험치·전직 시련 횟수는 없다. 반환 [save, 'ok'|'none'|'stars'|'ticket', { souls, loot }]
+export const sweepKills = w => Math.round(17 * w + 1.5 * w * (w + 1));
+export function sweepBlock(save, id, now) { const S = ST.STAGES[id]; if (!S) return 'none'; if ((save.st || {})[id] !== 3) return 'stars'; if (!(MY.mythView(save, now).sw > 0)) return 'ticket'; return ''; }
+export function sweep(save, id, now = Date.now(), r = Math.random) {
+  const s0 = clean(save), why = sweepBlock(s0, id, now); if (why) return [s0, why, null];
+  const S = ST.STAGES[id]; MY.mythSpend(s0, 'sw', now);
+  const [s, got, loot] = applyRun(s0, { wave: S.waves, kills: sweepKills(S.waves), hero: s0.hero, stage: true, ch: S.ch }, r), extra = ST.stageReward(id, false);
+  s.souls += extra; s.stats.souls += extra;
+  return [s, 'ok', { stage: id, souls: got + extra, loot }];
+}

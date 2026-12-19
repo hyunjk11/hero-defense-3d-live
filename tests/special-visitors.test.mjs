@@ -58,7 +58,7 @@ test('실비아의 저주는 모험 보정값으로 파티 전체에 걸리고, 
   assert.match(adv, /A\.silvia = callVisitor\(SILVIA_KEY\) \|\| 'none';/);
   assert.match(adv, /A\.visitor = callVisitor\(pick\(visitorPool\(STAGE\?\.ch, melee\)\)\) \|\| 'none';/);
   assert.ok(!/silLeave/.test(adv + act), '물러나지 않는다');
-  assert.match(adv, /G\.runVisitors = Math\.max\(A\.visN, G\.runSilvia \? 1 : 0\);/);
+  assert.match(adv, /G\.runVisitors = A\.visN;/);
   assert.ok(adv.split('silviaClear()').length >= 3, '끝·처치');
   assert.match(read('src/heroes/hero.js'), /\(G\.advMods\?\.hMove\|\|1\)/);
   assert.match(act, /export function silvia\(e, dt, ctx\)/);

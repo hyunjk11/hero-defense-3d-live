@@ -2,6 +2,9 @@ import { abyssalRoll } from '../src/data/boss-sets.js';
 import { growthWallet, creditMode } from './growth.mjs';
 import { dungeonXP } from '../src/data/hero-growth.js';
 import { failure, integer } from './common.mjs';
+import { mythView, mythSpend } from '../src/account/myth.js';
+const DG_HEROES = ['warrior','archer','mage','gunner','fighter'];
+const bump = (c, p) => new Date(Math.max(c.now, (Date.parse(p.updated_at) || 0) + 1)).toISOString();
 export const dungeonItems = {
   dg_steel: { price: 5, name: '강철 꾸러미', reward: { steel: 40 } },
   dg_souls: { price: 6, name: '영혼석 주머니', reward: { souls: 400 } },
@@ -27,12 +30,38 @@ export async function dungeon(c, name, a) {
   c.requirePlayer();
   if (name === 'start') {
     const today = await runs({day:c.day}), used = today.length;
-    if (used >= 1) return failure('daily_limit', { limit: 1, used, left: 0 });
+    // 하루 1회가 끝났으면 던전 입장권(실비아의 조각 교환, account/myth.js) 1장으로 더 들어간다.
+    let ticket = false;
+    if (used >= 1) {
+      const p = await c.get('progress', c.uid), data = p && structuredClone(p.data);
+      if (!data || !mythSpend(data, 'tk', c.now)) return failure('daily_limit', { limit: 1, used, left: 0 });
+      await c.put('progress', { ...p, data, updated_at: bump(c, p) }); ticket = true;
+    }
     for (const old of await runs({status:'active'})) await c.put('dungeon_runs', { ...old, status: 'abandoned', finished_at: c.iso, floors: 0, win: false });
     if(a.p_growth===1)await growthWallet(c);
     const token = c.uuid(), maxFloors = a.p_max_floors === 10 ? 10 : 5;
     await c.insert('dungeon_runs', { user_id: c.uid, day: c.day, token, floors_limit: maxFloors, growth: a.p_growth===1, status: 'active', started_at: c.iso, finished_at: null, floors: null, win: null, medals: 0, uq: null, boss_reward: null, soul_reward: null });
-    return { ok: true, token, maxFloors, floors_limit: maxFloors, limit: 1, used: used + 1, left: 0 };
+    return { ok: true, token, maxFloors, floors_limit: maxFloors, limit: 1, used: used + 1, left: 0, ...(ticket ? { ticket: true } : {}) };
+  }
+  // 던전 소탕: 10층을 끝까지 깬 적이 있으면 소탕권 1장 + 입장 1회(오늘 무료 입장, 없으면 입장권)로 10층 완주 보상을 바로 받는다.
+  // 경험치·모르비아 전리품은 없다 (직접 돌아야 받는다).
+  if (name === 'sweep') {
+    const p = await c.get('progress', c.uid); if (!p) return failure('missing_save');
+    const all = await runs(), today = all.filter(x => x.day === c.day), used = today.length, data = structuredClone(p.data);
+    if (all.some(x => x.status === 'active')) return failure('active_run');
+    if (!all.some(x => x.win === true && x.floors === 10)) return failure('not_cleared');
+    if (mythView(data, c.now).sw < 1) return failure('no_sweep');
+    const ticket = used >= 1;
+    if (ticket && !mythSpend(data, 'tk', c.now)) return failure('daily_limit', { limit: 1, used, left: 0 });
+    mythSpend(data, 'sw', c.now);
+    const w = await c.wallet(), medals = 25, souls = 6600;
+    w.medals = Math.min(1000000, w.medals + medals); w.earned += medals; w.updated_at = c.iso; await c.put('dungeon_wallet', w);
+    const item = { k: 'gear', ...abyssalRoll(DG_HEROES.includes(a.p_hero) ? a.p_hero : DG_HEROES[Math.min(4, Math.floor(c.random() * 5))], c.random) };
+    const mail = await c.mail(c.uid, '영혼석 던전', '10층 소탕', { souls, items: [item] });
+    const receipt = { ok: true, sweep: true, souls, item, mail: mail?.id || null, medals, total: w.medals, floors: 10, win: true, ...(ticket ? { ticket: true } : {}) };
+    await c.insert('dungeon_runs', { user_id: c.uid, day: c.day, token: c.uuid(), floors_limit: 10, growth: false, status: 'done', sweep: true, started_at: c.iso, finished_at: c.iso, floors: 10, win: true, medals, uq: null, boss_reward: null, soul_reward: receipt });
+    await c.put('progress', { ...p, data, updated_at: bump(c, p) });
+    return receipt;
   }
   if (name === 'buy') {
     const it = Object.hasOwn(dungeonItems, a.p_item) ? dungeonItems[a.p_item] : null; if (!it) return failure('bad_item'); const w = await c.wallet();

@@ -292,6 +292,7 @@ export async function checkpoint(run, completed, win = false, finish = false, st
       if (!valid(s)) return; const out = readOut(u), old = out.rewards[run.token];
       out.rewards[run.token] = { p_token: run.token, p_stage:run.stage, p_completed: Math.max(old?.p_completed || 0, completed), p_win: !!win || !!old?.p_win, p_finish: !!finish || !!old?.p_finish, p_stars:Math.max(old?.p_stars||1,Math.min(3,stars|0)) };
       if(/^(hard|hell|inferno)-/.test(run.stage||''))out.rewards[run.token].p_kills=Math.max(old?.p_kills||0,Number.isSafeInteger(kills)&&kills>=0?Math.min(kills,1000000):0);
+      if(/^hard-/.test(run.stage||'')&&(old?.p_silvia||finish&&run.silvia===1))out.rewards[run.token].p_silvia=1;
       if(firstBosses || old?.p_bossKills)out.rewards[run.token].p_bossKills=[...new Set([...(old?.p_bossKills||[]),...(firstBosses||[])])].sort((a,b)=>a-b);
       write(outKey(u), out); HG.pending = pendingCount(out);
     }); emit(); void retry(); return true;

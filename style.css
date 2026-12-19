@@ -1371,3 +1371,24 @@ body:not(.practiceSandbox):not(.mobileApp):has(#bossHud:not(.hidden)) #note{top:
 #castleMenu small{position:absolute;right:9px;top:6px;opacity:.6}
 @media(max-width:640px){#castleBox{left:8px;bottom:156px}#castleBtn{width:52px;height:52px}}
 @media(prefers-reduced-motion:reduce){#castleBtn.full{animation:none}}
+
+/* 🦊 실비아의 교환소 · 신화 장비 (2026-12-19) */
+.itile.myth,.icard.myth{animation:mythGlow 1.8s ease-in-out infinite}@keyframes mythGlow{50%{box-shadow:0 0 18px #ff6fae,0 0 32px #ffb0d688}}
+.itile .mtt{position:absolute;left:2px;bottom:0;font-size:11px;line-height:1;color:#ffd6ea;text-shadow:0 0 4px #ff3f93,0 1px 1px #000;pointer-events:none}
+.icard .mtt{color:#ff9ac8;font-size:13px;font-weight:700}
+#mythPanel .mythBody{max-height:min(62vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 6px}
+.mythWallet{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin:8px 0 4px;font-size:14px;color:#e9dfc4}.mythWallet b{color:#ffb0d6;font-size:16px}
+.mythShop{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px 0 6px}
+.mythIt{width:160px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border-radius:14px;background:#2a2040;border:2px solid #4a3a6a;text-align:center}
+.mythIt.gear{border-color:#c2497f;background:linear-gradient(160deg,#3a2038,#2a2040 60%);box-shadow:0 0 10px #ff6fae44}
+.mythIt b{color:#fff3d0;font-size:14px}.mythIt small{color:#b8a8d0;font-size:12px;line-height:1.35;min-height:32px}.mythIc{font-size:28px;line-height:1.1;width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.mythIt .gbtn{min-height:44px;min-width:110px;font-size:15px}.mythIt.lack .gbtn,.mythIt.own .gbtn{opacity:.55}
+.mythSet{margin:6px auto;max-width:720px;font-size:12.5px;line-height:1.5;color:#d8cbe8;background:#211a33;border:1px solid #4a3a6a;border-radius:10px;padding:8px 10px}.mythSet b{color:#ff9ac8;margin-right:4px}
+.mythInv{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.mythInv .itile.sel{outline:3px solid #ffd97a}
+.mythUp{display:flex;gap:8px;justify-content:center;align-items:stretch;flex-wrap:wrap;margin:6px 0}.mythUp>div:not(.mythArrow){flex:1 1 280px;max-width:430px}.mythUp .icard{height:100%;box-sizing:border-box}.mythUp .mythArrow{align-self:center}.mythArrow{font-size:26px;color:#ffb0d6}
+.mythEmpty{padding:26px 10px;text-align:center;color:#b8a8d0}
+.mythRes{margin:8px auto;max-width:560px;text-align:center;background:#24331f;border:1px solid #5a8a4a;border-radius:10px;padding:8px;color:#dff5d0}.mythRes b{color:#fff3a0}
+.mythDg{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:center;margin:8px auto;max-width:720px;background:#211a33;border:1px solid #4a3a6a;border-radius:10px;padding:8px 10px}.mythDg b{color:#fff3d0}.mythDg small{color:#b8a8d0;font-size:12px;flex:1 1 260px}
+.mythCh{margin:6px auto;max-width:720px}.mythCh>small{display:block;color:#b8a8d0;margin-bottom:3px}.mythCh>div{display:flex;flex-wrap:wrap;gap:6px}.mythCh .gbtn{min-width:58px;min-height:40px}
+#twShard{color:#ffb0d6}
+@media (max-width:520px){.mythShop{gap:6px}.mythIt{width:calc(33.3% - 6px);min-width:112px;box-sizing:border-box;padding:8px 4px}.mythIt .gbtn{min-width:0;width:92%}.mythIt small{font-size:11.5px}}

@@ -1,5 +1,6 @@
 import { abyssalRoll } from '../data/boss-sets.js';
 import { makeItem, addChests } from './equip.js';
+import { mythSpend } from './myth.js';
 // Versioned run limits preserve payouts for guest entries started before expansion.
 const rewardFor = (floors, win, maxFloors) =>
   [0, 150, 400, 700, 1100, 1700, 2400, 3200, 4100, 5100, 6300][floors] + (win && floors === maxFloors ? 300 : 0);
@@ -29,7 +30,11 @@ export function guestDungeonLeft(save, now = Date.now()) {
   return r && r.day >= dungeonDay(now) ? 0 : 1;
 }
 export function startGuestDungeon(save, token, now = Date.now()) {
-  if (!guestDungeonLeft(save, now)) return { save, ok: false, reason: 'daily_limit' };
+  // 하루 1회를 다 썼으면 던전 입장권(account/myth.js) 1장으로 한 번 더
+  if (!guestDungeonLeft(save, now)) {
+    save = structuredClone(save);
+    if (!mythSpend(save, 'tk', now)) return { save, ok: false, reason: 'daily_limit' };
+  }
   const entry = cleanGuestDungeon({
     maxFloors: 10,
     day: dungeonDay(now),
