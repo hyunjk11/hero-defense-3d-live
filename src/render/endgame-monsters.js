@@ -52,13 +52,36 @@ export function makeEndgameEnemy(E){
   for(const s of [-1,1])wing(inner,s,1.7,-.1,1.45);tail(inner,-1.05,1.9);for(let i=0;i<5;i++)part(inner,'bone',0,1.7-i*.05,.5-i*.35,.12,.4,.15,cone);core=part(inner,'light',0,1.1,.96,.3,.35,.06,gem);
  }
  inner.scale.setScalar(1);inner.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(inner),scale=E.h/Math.max(.1,bounds.max.y-bounds.min.y);inner.scale.setScalar(scale);const y=E.fly?3:-bounds.min.y*scale;inner.position.y=y;
+ // 개성 (2026-12-19): 종마다 고유 색 + 멀리서 보이는 포인트. 높이를 잰 뒤에 붙여 몸 크기는 그대로. 성채는 잎 메시가 고정되므로 움직일 것은 group 으로 만든다
+ const tint=(k,c,glow)=>{M[k].color.setHex(c);if(glow!==undefined){M[k].emissive.setHex(glow);M[k].userData.e.setHex(glow);}};let prop,prop2;const flames=[],tmp=new THREE.Vector3();
+ if(E.form==='skitter'){tint('body',0xd6337f);tint('plate',0xff8cc0);}
+ else if(E.form==='gate'){tint('body',0x2a2f8f);tint('dark',0x15173f);tint('plate',0xf2c84b);prop=group(inner,0,1.5,-.18);part(prop,'light',0,0,0,.82,.82,.02,orb);prop.scale.setScalar(.01);}
+ else if(E.form==='sentinel'){tint('body',0x23232e);tint('plate',0x5a5a70);tint('light',0xb6ff3a,0x4f7a00);}
+ else if(E.form==='lantern'){tint('plate',0xff9ec4);tint('dark',0xc45a8a);tint('light',0xffe27a,0x9a6a10);}
+ else if(E.form==='prism'){tint('plate',0xeaf6ff);tint('bone',0xffffff);tint('light',0x5fe8ff,0x1a7f9a);}
+ else if(E.form==='raptor'){tint('body',0x45454f);tint('plate',0x6f6f7d);tint('dark',0x25252c);for(let i=0;i<4;i++)part(inner,'light',0,1.24-i*.03,.35-i*.27,.07,.05,.15,orb);prop=group(tails[0],0,.3,-1.2);part(prop,'light',0,.22,0,.17,.46,.17,cone);flames.push(prop);}
+ else if(E.form==='shieldscale'){tint('plate',0xe6b84a);tint('body',0x7a2630);tint('wing',0x3a6fd8);for(let i=0;i<4;i++)part(head,'wing',0,.5-i*.03,.14-i*.13,.06,.44-i*.05,.1,cone).rotation.x=-.2-i*.12;}
+ else if(E.form==='bannerwing'){tint('body',0xf07a2a);tint('wing',0xffc94a);tint('plate',0xf7f1e3);prop=group(inner,.28,.62,-.1);for(const x of [-.15,.15])part(prop,'light',x,-.2,0,.13,.4,.03);}
+ else if(E.form==='tortoise'){tint('body',0x5a8f52);tint('dark',0x3a3340);for(let i=0;i<5;i++){const a=(i-2)*.55;part(inner,'light',Math.sin(a)*.62,1.36-Math.abs(i-2)*.1,-.05+Math.cos(a)*.3,.05,.035,.36).rotation.y=a+.4;}}
+ else if(E.form==='wyvern'){tint('body',0xb3261e);tint('wing',0xff8a1f);for(let i=0;i<4;i++){const f=group(inner,0,.28,.25-i*.25);part(f,'light',0,.12,0,.07,.3,.1,cone);flames.push(f);}}
  const m={g,inner,mats,legs,arms,wings,proc:'endgame',form:E.form,mixer:null,acts:null,phase:0,speed:0};
  m.anim=(e,dt)=>{const last=m.last||=e.g.position.clone(),v=dt?Math.min(8,e.g.position.distanceTo(last)/dt):0;last.copy(e.g.position);m.speed+=(v-m.speed)*Math.min(1,dt*8);m.phase+=dt*(2+m.speed*3);
-  if(e.dying!==undefined){inner.rotation.z=Math.min(1,(1.6-e.dying)/.8)*.8;return;}
+  if(e.dying!==undefined){inner.rotation.z=Math.min(1,(1.6-e.dying)/.8)*.8;if(!m.gone){m.gone=true;const fx=G.mobFx;if(fx){if(E.fly&&wings.length)wings.forEach(w=>fx.drop(w,{mode:'leaf',life:2.3,ground:.15}));if(E.form==='lantern')orbit.forEach(o=>fx.drop(o,{vy:3,life:1.6}));if(E.form==='prism')orbit.forEach((o,i)=>fx.drop(o,{vx:Math.sin(i*2.1)*3,vz:Math.cos(i*2.1)*3,vy:4,life:1.6}));if(E.form==='bannerwing'&&prop)fx.drop(prop,{mode:'leaf',life:2.2});flames.forEach(f=>f.visible=false);}}return;}
   const charge=e.endCast?1-Math.max(0,e.endCast.t/e.endCast.duration):0,strike=(e.endStrikeT||0)/.45,a=Math.min(1,m.speed/2);
   inner.position.y=y+(E.fly?Math.sin(G.t*3)*.12:Math.abs(Math.sin(m.phase))*a*.025*scale);inner.rotation.x=e.flash>0?-.05:0;
   legs.forEach((n,i)=>n.rotation.x=Math.sin(m.phase+i%2*Math.PI)*a*.4);arms.forEach((n,i)=>{n.rotation.x=-charge*.65+strike*.55;n.rotation.z=(i%2?1:-1)*charge*.22;});
   wings.forEach((n,i)=>{n.rotation.y=(i%2?1:-1)*(E.fly?.3+Math.sin(G.t*7)*.35:e.endAwakened?.65:.25+charge*.2);});orbit.forEach((n,i)=>n.rotation.z+=dt*(.3+charge)*(i%2?-1:1));tails.forEach(n=>n.rotation.y=Math.sin(m.phase)*.2);doors.forEach((n,i)=>n.rotation.y=(i%2?1:-1)*(e.endRecover>0?.9:charge*.4));if(head)head.rotation.x=-charge*.15+strike*.15;if(core&&!e.flash)core.material.emissiveIntensity=.5+charge+(e.endAwakened?.4:0);
+  const fx=G.mobFx,q=e.g.position,run=Math.min(1,m.speed/3);
+  if(E.form==='skitter'){if(!charge&&!strike)arms.forEach((n,i)=>n.rotation.y=(i%2?1:-1)*Math.abs(Math.sin(G.t*(6+run*12)))*.55);inner.rotation.y=Math.sin(m.phase*.5)*.12*a;}
+  else if(E.form==='gate'){prop.scale.setScalar(.01+charge);prop.rotation.z+=dt*4;inner.position.y+=Math.sin(G.t*1.6)*.05*scale;if(fx&&charge>0&&Math.random()<dt*20)fx.puff(q.x,E.h*.6,q.z,1,0xf2c84b,2,.4,0,1);}
+  else if(E.form==='sentinel'){if(!charge&&!(e.endRecover>0))doors.forEach((n,i)=>n.rotation.y=(i%2?1:-1)*Math.max(0,Math.sin(G.t*2.6))**6*.5);if(!e.flash)M.light.emissiveIntensity=e.endRecover>0?1.6+Math.sin(G.t*14)*.4:.5+charge;}
+  else if(E.form==='lantern'){arms.forEach((n,i)=>{n.rotation.x=Math.sin(G.t*2.4+i)*.22;n.rotation.z=Math.cos(G.t*2+i*1.3)*.22;});if(!e.flash)M.light.emissiveIntensity=.9+Math.sin(G.t*3)*.35+charge*1.2;if(fx&&Math.random()<dt*4)fx.puff(q.x,inner.position.y-.5*scale,q.z,1,0xffe9a0,.3,1,.6,.5);}
+  else if(E.form==='prism'){inner.position.y+=Math.sin(G.t*2.2)*.04*scale;if(fx&&Math.random()<dt*(4+charge*26))fx.puff(q.x,E.h*.6,q.z,1,[0xff7ab8,0x7fe9ff,0xfff07a,0xb6ff8a][Math.floor(G.t*7)%4],1.6,.45,0,.8);}
+  else if(E.form==='raptor'){if(head)head.rotation.x+=Math.sin(m.phase)*.14*a;if(fx&&run>.4&&Math.random()<dt*12){prop.getWorldPosition(tmp);fx.puff(tmp.x,tmp.y,tmp.z,1,0xff9a3a,.6,.5,1.2,.2);}}
+  else if(E.form==='bannerwing'){prop.rotation.x=.3+Math.sin(G.t*8)*.4;if(fx&&Math.random()<dt*6)fx.puff(q.x,inner.position.y,q.z,1,0xffc94a,.5,.6,-1,.5);}
+  else if(E.form==='tortoise'){if(fx)for(const n of arms)if(Math.random()<dt*(9+charge*30)){n.getWorldPosition(tmp);fx.puff(tmp.x,tmp.y+.45*scale,tmp.z,1,Math.random()<.7?0xff8a2a:0xffd24a,.5,.45,2.5,.15);}}
+  else if(E.form==='wyvern'){if(fx&&charge>0&&Math.random()<dt*30)fx.puff(q.x,inner.position.y,q.z,1,0xff7a1f,3,.35,-1,.6);}
+  flames.forEach((f,i)=>{f.scale.y=1+Math.sin(G.t*17+i*2.3)*.25+charge*.6;f.scale.x=1+Math.sin(G.t*13+i)*.12;});
  };
  // Citadel animation moves groups only; leaf transforms are fixed after construction.
  if(!abyss)inner.traverse(o=>{if(o.isMesh){o.updateMatrix();o.matrixAutoUpdate=false;}});

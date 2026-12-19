@@ -25,6 +25,10 @@ const THEMES = {
   citadel: [0x973e35, 0x492c31, 0xc46b46, 0xf1c997, 0xffb752, 0x9a3f12],
 };
 
+let twinN = 0;
+const CALM = new THREE.Color(0xeadfce);
+const RAGE = new THREE.Color(0xd82a1e);
+
 export function makeReactiveEnemy(E) {
   const g = new THREE.Group();
   const inner = new THREE.Group();
@@ -70,6 +74,9 @@ export function makeReactiveEnemy(E) {
   let umbrella = null;
   let needle = null;
   let junk = null;
+  let eggPack = null;
+  let ribbon = null;
+  let ringBase = null;
 
   const eye = (parent, x, y, z, size = 0.1) => {
     part(parent, 'bone', x, y, z, size, size, size * 0.6, orb);
@@ -239,7 +246,7 @@ export function makeReactiveEnemy(E) {
   } else if (form === 'keeper') {
     humanoid('body');
     part(head, 'plate', 0, 0.2, 0, 0.3, 0.16, 0.3, cone);
-    const pack = group(inner, 0, 1.55, -0.42);
+    const pack = (eggPack = group(inner, 0, 1.55, -0.42));
     part(pack, 'dark', 0, -0.25, 0, 0.42, 0.12, 0.42, rod);
     part(pack, 'bone', 0, 0.12, 0, 0.3, 0.42, 0.3, orb);
     part(pack, 'light', 0.12, 0.2, 0.22, 0.07, 0.12, 0.05, gem);
@@ -330,6 +337,35 @@ export function makeReactiveEnemy(E) {
       part(c, 'light', -0.12, 0.1, 0.05, 0.055, 0.055, 0.055, orb);
       stuck.push(c);
     }
+  } else if (form === 'echo') {
+    M.body.color.setHex(0xb8c4dc);
+    M.plate.color.setHex(0x4fd6c9);
+    M.bone.color.setHex(0xffffff);
+    ringBase = orbit.map(n => n.scale.clone());
+  } else if (form === 'twin') {
+    const pink = twinN++ % 2 === 0;
+    M.dark.color.setHex(0x14141c);
+    M.bone.color.setHex(0xffffff);
+    M.light.color.setHex(pink ? 0xff5fa8 : 0x5fd0ff);
+    M.light.emissive.setHex(pink ? 0x8a1c50 : 0x1c5c8a);
+    M.light.userData.e.copy(M.light.emissive);
+    ribbon = group(inner, 0, 1.82, -0.2);
+    for (const x of [-0.1, 0.1]) part(ribbon, 'light', x, -0.02, -0.38, 0.09, 0.025, 0.7);
+    part(inner, 'light', 0, 1.84, 0, 0.36, 0.09, 0.3, orb);
+  } else if (form === 'berserker') {
+    M.body.color.copy(CALM);
+    M.plate.color.setHex(0x5a3a2e);
+  } else if (form === 'keeper') {
+    M.body.color.setHex(0x3a6fd8);
+    M.plate.color.setHex(0xe0c65a);
+    M.bone.color.setHex(0xfbf6e6);
+    part(eggPack, 'plate', 0, -0.12, 0, 0.36, 0.36, 0.9, hoop).rotation.x = Math.PI / 2;
+    for (const [x, y, z] of [
+      [-0.16, 0.3, 0.2],
+      [0.2, 0.02, 0.21],
+      [-0.05, 0.42, -0.14],
+    ])
+      part(eggPack, 'light', x, y, z, 0.05, 0.05, 0.03, orb);
   } else if (form === 'boiler') {
     M.body.color.setHex(0x3f8f86);
     M.plate.color.setHex(0xd98b3a);
@@ -469,6 +505,29 @@ export function makeReactiveEnemy(E) {
     }
     if (form === 'blob' && walk > 0.3 && Math.random() < dt * 6)
       emit(P, e.g.position.x, 0.12, e.g.position.z, 1, 0x5a4230, 0.5, 0.8, -2, 0.6);
+    if (form === 'echo') {
+      const k = glow > 0 ? 1 + Math.abs(Math.sin(G.t * 9)) * 0.7 : 1 + Math.sin(G.t * 2 + m.phase) * 0.04;
+      orbit.forEach((n, i) => n.scale.copy(ringBase[i]).multiplyScalar(k));
+      inner.position.y = y0 + (0.12 + Math.sin(G.t * 2.4 + m.phase) * 0.08) * scale;
+      inner.rotation.y += dt * (0.6 + glow * 9);
+    }
+    if (form === 'twin') {
+      ribbon.rotation.x = 0.6 - walk * 0.55 - glow * 0.3;
+      ribbon.rotation.y = Math.sin(G.t * (6 + glow * 16)) * (0.3 + glow * 0.5);
+      if (glow > 0.5 && Math.random() < dt * 16)
+        emit(P, e.g.position.x, E.h * 0.9, e.g.position.z, 1, 0xff4a3a, 1.6, 0.4, 2, 0.5);
+    }
+    if (form === 'berserker') {
+      M.body.color.copy(CALM).lerp(RAGE, glow);
+      inner.rotation.z = glow > 0.5 ? Math.sin(G.t * 34) * 0.035 : 0;
+      if (glow > 0.45 && Math.random() < dt * 24 * glow)
+        emit(P, e.g.position.x, E.h, e.g.position.z, 1, 0xffd0c0, 0.6, 0.6, 2.4, 0.5);
+    }
+    if (form === 'keeper') {
+      eggPack.rotation.z = Math.sin(m.phase) * 0.13 * (0.3 + walk);
+      eggPack.rotation.x = Math.sin(G.t * 9) * 0.05 + (e.flash > 0 ? 0.3 : 0);
+      if (head) head.rotation.y = Math.max(0, Math.sin(G.t * 0.9 + m.phase)) ** 8 * 1.1;
+    }
     if (form === 'boiler') {
       needle.rotation.z = 1.2 - glow * 2.4 + (glow > 0.5 ? Math.sin(G.t * 40) * 0.15 : 0);
       head.position.y = 1.9 + Math.abs(Math.sin(G.t * (6 + glow * 22))) * (0.02 + glow * 0.1);
