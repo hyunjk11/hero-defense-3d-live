@@ -46,7 +46,7 @@ function pushPair(A, B, dt) { const a = A.g.position, b = B.g.position, dx = b.x
     if (enemyWalk(a.x - ux, a.z - uz)) { a.x -= ux; a.z -= uz; } if (enemyWalk(b.x + ux, b.z + uz)) { b.x += ux; b.z += uz; } } }
 const SEP_CELL = 2.5, SCX = 24, SCZ = 16, sepHead = new Int32Array(SCX * SCZ), sepNext = new Int32Array(1024), sepCell = new Int32Array(1024);
 function separate(dt) {
-  const L = G.enemies.filter(e => !e.dead && !e.E.fly && e.state !== 'spawn'), n = L.length;
+  const L = G.enemies.filter(e => !e.dead && !e.E.fly && e.state !== 'spawn' && !e.silAt), n = L.length;
   if (n <= 64 || n > 1024) { for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) pushPair(L[i], L[j], dt); return; }
   sepHead.fill(-1); // 셀별 연결 리스트 (역순 삽입 → 각 리스트는 인덱스 내림차순)
   for (let i = n - 1; i >= 0; i--) { const p = L[i].g.position, cx = Math.min(SCX - 1, Math.max(0, Math.floor(p.x / SEP_CELL) + SCX / 2)), cz = Math.min(SCZ - 1, Math.max(0, Math.floor(p.z / SEP_CELL) + SCZ / 2)), c = cx * SCZ + cz;
