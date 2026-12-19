@@ -126,11 +126,9 @@
 | `growthEnabled` | dungeon/run.js · ui/flow.js · ui/practice.js | 1 |  |
 | `gumihoArmed` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoBell` | heroes/gumiho-fx.js | 0 |  |
-| `gumihoCall` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoHit` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoN` | heroes/gumiho-fx.js | 0 | 계측/카운터 (테스트·통계용) |
 | `gumihoOrb` | heroes/gumiho-fx.js | 0 |  |
-| `gumihoRig` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoSkillHit` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoTick` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoTry` | heroes/gumiho-fx.js | 0 |  |

@@ -72,7 +72,8 @@ export const GUMIHO_FX = Object.freeze({
   pr: 4,
   full: 1.5, // 세 부위 모두 5초월: 폭발·관통 피해 1.5배 + 오라
   // 부위별 전용 스킬 (한 부위만 껴도 발동). t = 그 부위의 초월 단계
-  fox: { chance: 0.1, dur: 8, tick: 0.5, mul: 1, tMul: 0.1, reach: 9, end: 3, endR: 3 }, // 권갑: 구미호 소환
+  // 권갑: 여우구슬 아홉 개. 구슬 하나 = 공격력 × (mul + tMul × 초월), 주변 r 칸에는 그 splash 배. gap = 구슬이 쌓이는 최소 간격(초)
+  orb: { max: 9, gap: 0.4, mul: 0.65, tMul: 0.065, splash: 0.25, r: 1.8, reach: 14, speed: 16, ring: 1.9 },
   ward: { hp: 0.4, shield: 0.2, tShield: 0.02, dur: 6, burst: 2, r: 3.5, cd: 30, tCd: 2 }, // 도복: 여우불 보호막
   bell: { dur: 4, rate: 0.15, tRate: 0.02, every: 5, stun: 1.5, stunBoss: 0.5, r: 5 }, // 목걸이: 방울 울림
 });

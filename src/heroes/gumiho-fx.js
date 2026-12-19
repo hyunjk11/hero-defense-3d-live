@@ -11,8 +11,6 @@ import { Snd } from '../audio/audio.js';
 import { hurt } from '../monsters/enemy.js';
 import { GUMIHO_FX } from '../data/boss-sets.js';
 import { gumihoMark } from '../data/myth-set.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { stat } from './hero.js';
 
 const COL = 0xff6fae;
@@ -153,9 +151,9 @@ function tick(now) {
 if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
 
 // ---------- 부위별 전용 스킬 (2026-12-19) ----------
-// 권갑 '구미호 강림'(heroes/legend.js → G.gumihoCall), 도복 '천령 여우불'(heroes/hero.js heroDamage → G.gumihoWard),
+// 권갑 '여우구슬 아홉 개'(heroes/fighter.js → G.gumihoTry), 도복 '천령 여우불'(heroes/hero.js heroDamage → G.gumihoWard),
 // 목걸이 '방울 울림'(heroes/skills.js castSkill → G.gumihoBell). 시간은 모두 게임 시간 G.t 기준.
-const FOX = GUMIHO_FX.fox,
+const ORB = GUMIHO_FX.orb,
   WARD = GUMIHO_FX.ward,
   BELL = GUMIHO_FX.bell,
   GOLD = 0xffd86a;
@@ -170,386 +168,149 @@ const asOwner = (own, fn) => {
 };
 const near = (x, z, r) => G.enemies.filter(e => alive(e) && Math.hypot(e.g.position.x - x, e.g.position.z - z) <= r);
 
-// 구미호 모델: models/gumiho_fox.glb (Meshy, 뼈대 없음). Meshy 자동 리깅은 사람형 뼈대뿐이라 네발 모델이 망가진다.
-// 그래서 받을 때 다리 네 개와 꼬리 영역을 정점 위치로 찾아 두고, 정점 셰이더에서 다리를 번갈아 젓고 꼬리를 흔든다.
-let foxLoad = null,
-  foxProto = null;
-const TAIL0 = new THREE.Vector3(-0.1, -0.1, -0.1); // 꼬리가 모이는 자리 (모델 좌표)
-function rigFox(mesh) {
-  const src = mesh.geometry,
-    pa = src.attributes.position,
-    n = pa.count,
-    pos = new Float32Array(n * 3),
-    v = new THREE.Vector3();
-  let minY = Infinity;
-  for (let i = 0; i < n; i++) {
-    v.fromBufferAttribute(pa, i).applyMatrix4(mesh.matrixWorld);
-    pos.set([v.x, v.y, v.z], i * 3);
-    minY = Math.min(minY, v.y);
-  }
-  // 발바닥 정점을 네 무리로 묶어 다리 위치를 찾는다
-  const feet = [];
-  for (let i = 0; i < n; i++) if (pos[i * 3 + 1] < minY + 0.07) feet.push([pos[i * 3], pos[i * 3 + 2]]);
-  const d2 = (p, c) => (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2,
-    cs = [feet[0]];
-  while (cs.length < 4 && feet.length)
-    cs.push(
-      feet.reduce((best, p) => (Math.min(...cs.map(c => d2(p, c))) > Math.min(...cs.map(c => d2(best, c))) ? p : best)),
+// 권갑 '여우구슬 아홉 개': 평타가 맞을 때마다 여우불 구슬이 하나씩 생겨 주인 주위를 돈다 (heroes/fighter.js → G.gumihoTry).
+// 아홉 개가 차면 한꺼번에 근처 적에게 날아가 터진다. 맞은 적이 그 타격에 죽어도 쌓인다 — 한 방에 잡는 판에서도 차게.
+G.gumihoN = { orb: 0, volley: 0, orbHit: 0, ward: 0, wardBurst: 0, bell: 0, bellStun: 0 };
+const ORB_GEO = new THREE.SphereGeometry(1, 12, 10),
+  shots = []; // 날아가는 구슬
+function orbMesh() {
+  const g = new THREE.Group(),
+    halo = new THREE.Mesh(ORB_GEO, ADD(0xff4f9e, 0.75)),
+    core = new THREE.Mesh(ORB_GEO, new THREE.MeshBasicMaterial({ color: 0xfff2f8 }));
+  halo.scale.setScalar(0.42);
+  core.scale.setScalar(0.2);
+  g.add(halo, core);
+  scene.add(g);
+  return g;
+}
+function orbFree(m) {
+  scene.remove(m);
+  m.children[0].material.dispose();
+  m.children[1].material.dispose();
+}
+const orbsOf = own => (own.gOrbs ||= { list: [], last: -9, run: G.tiles, spin: 0 });
+G.gumihoTry = own => {
+  if (!own?.g || own.dead > 0) return;
+  const O = orbsOf(own);
+  if (O.list.length >= ORB.max || G.t - O.last < ORB.gap) return; // 한 번 휘두를 때 하나씩 (관통 장풍이 여럿을 맞혀도 하나)
+  O.last = G.t;
+  const m = orbMesh(),
+    p = own.g.position;
+  m.position.set(p.x, p.y + 1.2, p.z);
+  m.scale.setScalar(0.2);
+  O.list.push(m);
+  G.gumihoN.orb++;
+  emit(P, p.x, p.y + 1.3, p.z, 3, COL, 2, 0.25);
+  if (O.list.length === ORB.max) Snd.play('magic', { pos: p, vol: 0.14, rate: 1.5 });
+};
+// 아홉 개가 찼고 사거리 안에 적이 있으면 발사. 가까운 적부터 하나씩 나눠 맡고, 적이 아홉보다 적으면 돌아가며 다시 맡는다
+function orbVolley(own, O) {
+  const p = own.g.position,
+    foes = near(p.x, p.z, ORB.reach).sort(
+      (x, y) =>
+        Math.hypot(x.g.position.x - p.x, x.g.position.z - p.z) - Math.hypot(y.g.position.x - p.x, y.g.position.z - p.z),
     );
-  for (let k = 0; k < 8; k++) {
-    const sum = cs.map(() => [0, 0, 0]);
-    for (const p of feet) {
-      const j = cs.reduce((b, c, i) => (d2(p, c) < d2(p, cs[b]) ? i : b), 0);
-      sum[j][0] += p[0];
-      sum[j][1] += p[1];
-      sum[j][2]++;
-    }
-    sum.forEach((q, j) => q[2] && (cs[j] = [q[0] / q[2], q[1] / q[2]]));
-  }
-  const byZ = cs.slice().sort((p, q) => q[1] - p[1]),
-    front = byZ.slice(0, 2).sort((p, q) => p[0] - q[0]),
-    hind = byZ.slice(2).sort((p, q) => p[0] - q[0]),
-    legs = [
-      [front[0], 0],
-      [front[1], Math.PI],
-      [hind[0], Math.PI],
-      [hind[1], 0],
-    ].filter(l => l[0]),
-    hipY = minY + 0.46,
-    ss = (e0, e1, x) => {
-      const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
-      return t * t * (3 - 2 * t);
-    },
-    aLeg = new Float32Array(n * 4),
-    aTail = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const x = pos[i * 3],
-      y = pos[i * 3 + 1],
-      z = pos[i * 3 + 2];
-    let leg = null;
-    if (y < hipY) {
-      // 발끝에 가까울수록 좁게, 엉덩이 쪽은 넓게 잡는다 (낮게 늘어진 꼬리가 섞이지 않게)
-      const reach = 0.13 + 0.1 * ss(minY, hipY, y);
-      for (const l of legs)
-        if (Math.sqrt(d2([x, z], l[0])) < reach && (!leg || d2([x, z], l[0]) < d2([x, z], leg[0]))) leg = l;
-    }
-    if (leg) aLeg.set([leg[1], ss(hipY, hipY - 0.22, y), hipY, leg[0][1]], i * 4);
-    else if (z < 0.05) aTail[i] = ss(0.3, 0.9, v.set(x, y, z).distanceTo(TAIL0));
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('uv', src.attributes.uv);
-  geo.setAttribute('aLeg', new THREE.BufferAttribute(aLeg, 4));
-  geo.setAttribute('aTail', new THREE.BufferAttribute(aTail, 1));
-  geo.setIndex(src.index);
-  geo.computeBoundingBox();
-  return { geo, map: mesh.material.map || null, legs: legs.length };
-}
-function foxModel() {
-  const U = { uGait: { value: 0 }, uAmp: { value: 0.3 }, uTime: { value: 0 } },
-    mat = new THREE.MeshBasicMaterial({ map: foxProto.map, color: 0xffffff });
-  mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nattribute vec4 aLeg;\nattribute float aTail;\nuniform float uGait, uAmp, uTime;',
-      )
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-        float ga = sin(uGait + aLeg.x) * uAmp * aLeg.y;
-        vec2 gq = transformed.yz - aLeg.zw;
-        transformed.yz = aLeg.zw + vec2(gq.x * cos(ga) - gq.y * sin(ga), gq.x * sin(ga) + gq.y * cos(ga));
-        float gb = sin(uTime * 3.2 - transformed.y * 3.0 + transformed.x * 2.0) * 0.16 * aTail;
-        vec2 gp = transformed.xz - vec2(${TAIL0.x.toFixed(2)}, ${TAIL0.z.toFixed(2)});
-        transformed.xz = vec2(${TAIL0.x.toFixed(2)}, ${TAIL0.z.toFixed(2)}) + vec2(gp.x * cos(gb) - gp.y * sin(gb), gp.x * sin(gb) + gp.y * cos(gb));`,
-      );
-  };
-  const mesh = new THREE.Mesh(foxProto.geo, mat),
-    g = new THREE.Group(),
-    box = foxProto.geo.boundingBox;
-  mesh.frustumCulled = false;
-  mesh.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
-  g.add(mesh);
-  g.scale.setScalar(2.3 / (box.max.y - box.min.y || 1));
-  g.userData.U = U;
-  g.userData.mat = mat;
-  return g;
-}
-function loadFox() {
-  if (foxLoad) return foxLoad;
-  const loader = new GLTFLoader();
-  loader.setMeshoptDecoder(MeshoptDecoder);
-  foxLoad = loader
-    .loadAsync('models/gumiho_fox.glb')
-    .then(g => {
-      g.scene.updateMatrixWorld(true);
-      let mesh = null;
-      g.scene.traverse(o => {
-        if (o.isMesh && !mesh) mesh = o;
-      });
-      foxProto = rigFox(mesh);
-      G.gumihoRig = { legs: foxProto.legs };
-      return foxProto;
-    })
-    .catch(e => {
-      foxLoad = null;
-      console.warn('gumiho fox model', e);
-      return null;
-    });
-  return foxLoad;
-}
-function standIn() {
-  const g = new THREE.Group(),
-    white = new THREE.MeshBasicMaterial({ color: 0xffffff }),
-    pink = new THREE.MeshBasicMaterial({ color: COL });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), white);
-  body.scale.set(0.8, 0.8, 1.3);
-  body.position.y = 0.6;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 12, 10), white);
-  head.position.set(0, 1.0, 0.55);
-  g.add(body, head);
-  for (const sx of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 6), pink);
-    ear.position.set(sx * 0.18, 1.38, 0.5);
-    g.add(ear);
-  }
-  for (let i = 0; i < 9; i++) {
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.8, 6), i % 2 ? white : pink),
-      a = ((i - 4) / 4) * 1.1;
-    tail.position.set(Math.sin(a) * 0.5, 0.9 + Math.cos(a) * 0.35, -0.6);
-    tail.rotation.set(-0.9, 0, -a);
-    g.add(tail);
-  }
-  return g;
-}
-function foxBody() {
-  const g = new THREE.Group();
-  g.name = 'gumiho-fox';
-  g.userData.body = foxProto ? foxModel() : standIn();
-  g.add(g.userData.body);
-  const glow = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 28).rotateX(-Math.PI / 2), ADD(COL, 0.6));
-  glow.position.y = 0.05;
-  g.add(glow);
-  const shade = new THREE.Mesh(
-    new THREE.CircleGeometry(0.7, 24).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }),
+  if (!foes.length) return;
+  const t = own.mythGear?.weapon?.t || 0,
+    dmg = stat.dmg() * (ORB.mul + ORB.tMul * t);
+  O.list.forEach((m, i) =>
+    shots.push({
+      m,
+      own,
+      tgt: foes[i % foes.length],
+      dmg,
+      wait: i * 0.05,
+      t: 0,
+      run: G.tiles,
+      up: 1.6 + (i % 3) * 0.5,
+    }),
   );
-  glow.add(shade);
-  g.userData.glow = glow;
-  g.userData.real = !!foxProto;
-  scene.add(g);
-  return g;
+  O.list = [];
+  G.gumihoN.volley++;
+  ringFx(p, 1.8, COL, 0.3);
+  Snd.play('zap', { pos: p, vol: 0.16, rate: 1.2 });
 }
-const foxes = [];
-// 입에서 쏘는 기파: 굵은 속심 + 옅은 겉빛, 0.2초 동안 가늘어지며 사라진다
-const beams = [],
-  BEAM_GEO = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true).rotateX(Math.PI / 2);
-function beamFx(x0, y0, z0, x1, y1, z1) {
-  const g = new THREE.Group(),
-    len = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
-  for (const [r, c, o] of [
-    [0.34, COL, 0.45],
-    [0.15, 0xffffff, 0.9],
-  ]) {
-    const b = new THREE.Mesh(BEAM_GEO, ADD(c, o));
-    b.scale.set(r, r, len);
-    b.userData.o = o;
-    g.add(b);
+function orbBoom(s, hit) {
+  const q = s.m.position;
+  if (hit) {
+    asOwner(s.own, () => {
+      hurt(hit, s.dmg, '#ff9ac8', false);
+      for (const e of near(q.x, q.z, ORB.r)) if (e !== hit) hurt(e, s.dmg * ORB.splash, '#ffc2dd', false);
+    });
+    G.gumihoN.orbHit++;
   }
-  g.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-  g.lookAt(x1, y1, z1);
-  scene.add(g);
-  beams.push({ g, t: 0 });
+  ringFx(q, ORB.r, COL, 0.3);
+  emit(PB, q.x, q.y, q.z, 10, COL, 5, 0.35);
+  emit(P, q.x, q.y, q.z, 5, 0xffffff, 3, 0.25);
+  Snd.play('glass', { pos: q, vol: 0.1, rate: 1.5 });
+  orbFree(s.m);
 }
-function beamTick(dt, clear) {
-  for (let i = beams.length - 1; i >= 0; i--) {
-    const b = beams[i],
-      k = 1 - (b.t += dt) / 0.2;
-    if (k <= 0 || clear) {
-      scene.remove(b.g);
-      for (const c of b.g.children) c.material.dispose();
-      beams.splice(i, 1);
+function orbTick(dt, hs, fresh) {
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i];
+    if (fresh || s.run !== G.tiles || !['build', 'wave'].includes(G.phase)) {
+      orbFree(s.m);
+      shots.splice(i, 1);
       continue;
     }
-    for (const c of b.g.children) {
-      c.scale.x = c.scale.y = (c.scale.x / Math.max(0.05, b.k || 1)) * k;
-      c.material.opacity = c.userData.o * k;
+    if ((s.wait -= dt) > 0) continue;
+    s.t += dt;
+    if (!alive(s.tgt) || !G.enemies.includes(s.tgt)) {
+      const q = s.m.position; // 맡은 적이 먼저 죽으면 가장 가까운 다른 적으로
+      s.tgt = near(q.x, q.z, ORB.reach).sort(
+        (x, y) =>
+          Math.hypot(x.g.position.x - q.x, x.g.position.z - q.z) -
+          Math.hypot(y.g.position.x - q.x, y.g.position.z - q.z),
+      )[0];
     }
-    b.k = k;
+    if (!s.tgt || s.t > 3) {
+      orbBoom(s, null);
+      shots.splice(i, 1);
+      continue;
+    }
+    const q = s.m.position,
+      e = s.tgt.g.position,
+      ty = e.y + (s.tgt.E.fly ? 0.3 : 1),
+      arc = Math.max(0, 0.35 - s.t) * s.up * 14, // 처음에는 위로 솟았다가 꺾여 들어간다
+      dx = e.x - q.x,
+      dy = ty - q.y,
+      dz = e.z - q.z,
+      L = Math.hypot(dx, dy, dz),
+      step = (ORB.speed + s.t * 30) * dt;
+    if (L <= step + 0.4) {
+      q.set(e.x, ty, e.z);
+      orbBoom(s, s.tgt);
+      shots.splice(i, 1);
+      continue;
+    }
+    q.x += (dx / L) * step;
+    q.y += (dy / L) * step + arc * dt;
+    q.z += (dz / L) * step;
+    s.m.scale.setScalar(1.15);
+    if (Math.random() < 0.5) emit(P, q.x, q.y, q.z, 1, COL, 0.6, 0.25);
   }
-}
-
-function foxGone(f) {
-  scene.remove(f.m);
-  f.m.traverse(o => {
-    if (o.isMesh && !f.m.userData.real) o.geometry?.dispose();
-  });
-  f.m.userData.body?.userData.mat?.dispose();
-  const i = foxes.indexOf(f);
-  if (i >= 0) foxes.splice(i, 1);
-  if (f.own.gFox === f) f.own.gFox = null;
-}
-G.gumihoN = { call: 0, bite: 0, beam: 0, paw: 0, end: 0, ward: 0, wardBurst: 0, bell: 0, bellStun: 0 };
-// 평타가 맞을 때마다 (heroes/fighter.js). 다른 전설 효과와 달리 맞은 적이 그 타격에 죽어도 굴린다 — 한 방에 잡는 판에서도 구미호가 나오게.
-const FOX_RANGED = 0.2, // 천기권사 장풍 적중
-  FOX_SPEED = 13, // 날아가는 빠르기 (칸/초)
-  FOX_BITE = 2.4, // 이 거리 안이면 앞발로 친다
-  FOX_BEAM = 15, // 이 거리 안이면 입에서 기파를 쏜다
-  FOX_SHOT = 0.7, // 기파 한 발 = 구미호 피해의 70% (0.5초마다)
-  FOX_PAW = 0.5, // 앞발 한 대 = 구미호 피해의 50% (0.25초마다)
-  FOX_SEE = 12, // 주인에게서 이 거리 안의 적만 노린다
-  FOX_LEASH = 5, // 주인에게서 이 거리 안에 온 적에게는 달려들어 앞발로 친다
-  FOX_ALT = 1.7; // 떠 있는 높이
-G.gumihoTry = (own, tgt, ranged) => {
-  const ch = ranged && own.adv?.k === 'dragon' ? FOX_RANGED : FOX.chance;
-  if (!G.legendForce && Math.random() >= ch) return;
-  G.gumihoCall(own, tgt, stat.dmg());
-};
-G.gumihoCall = (own, tgt, dmg) => {
-  if (!own?.g || !(dmg > 0)) return;
-  const t = own.mythGear?.weapon?.t || 0,
-    d = dmg * (FOX.mul + FOX.tMul * t);
-  G.gumihoN.call++;
-  loadFox();
-  let f = own.gFox;
-  if (f) {
-    f.until = G.t + FOX.dur;
-    f.dmg = d;
-  } else {
-    const p = own.g.position;
-    f = own.gFox = {
-      own,
-      until: G.t + FOX.dur,
-      next: G.t + 0.25,
-      dmg: d,
-      m: foxBody(),
-      run: G.tiles,
-      paw: 0,
-      shot: 0,
-      beams: 0,
-      to: null,
-    };
-    f.m.position.set(p.x + 1.2, p.y + FOX_ALT, p.z + 0.6);
-    foxes.push(f);
-    ringFx(f.m.position, 1.6, COL, 0.45);
-    emit(PB, f.m.position.x, p.y + 1, f.m.position.z, 18, COL, 5, 0.5, 0, 1);
-    emit(P, f.m.position.x, p.y + 1, f.m.position.z, 10, 0xffffff, 3, 0.4);
-    Snd.play('glass', { pos: p, vol: 0.22, rate: 0.8 });
-  }
-};
-function foxTick(f, dt, now) {
-  const own = f.own,
-    hp = own.g.position;
-  if (!own.g.parent || own.dead > 0 || f.run !== G.tiles || !['build', 'wave'].includes(G.phase)) return foxGone(f);
-  if (!f.m.userData.real && foxProto) {
-    f.m.remove(f.m.userData.body);
-    f.m.userData.body = foxModel();
-    f.m.add(f.m.userData.body);
-    f.m.userData.real = true;
-  }
-  if (G.t >= f.until) {
-    const p = f.m.position;
-    asOwner(own, () => {
-      for (const e of near(p.x, p.z, FOX.endR)) hurt(e, f.dmg * FOX.end, '#ff6fae', true);
+  for (const h of hs) {
+    const O = h?.gOrbs;
+    if (!O) continue;
+    if (fresh || O.run !== G.tiles || !h.g?.parent || h.dead > 0 || !h.mythGear?.weapon) {
+      for (const m of O.list) orbFree(m);
+      h.gOrbs = null;
+      continue;
+    }
+    const n = O.list.length,
+      full = n >= ORB.max,
+      p = h.g.position;
+    O.spin += dt * (full ? 5.5 : 2.2);
+    O.list.forEach((m, i) => {
+      const a = O.spin + (i / Math.max(n, 1)) * Math.PI * 2,
+        k = Math.min(1, dt * 10);
+      m.position.x += (p.x + Math.cos(a) * ORB.ring - m.position.x) * k;
+      m.position.z += (p.z + Math.sin(a) * ORB.ring - m.position.z) * k;
+      m.position.y += (p.y + 1.25 + 0.22 * Math.sin(a * 2 + G.t * 3) - m.position.y) * k;
+      m.scale.setScalar(m.scale.x + ((full ? 1.2 + 0.15 * Math.sin(G.t * 14) : 1) - m.scale.x) * k);
     });
-    G.gumihoN.end++;
-    ringFx(p, FOX.endR, COL, 0.45);
-    emit(PB, p.x, p.y + 1, p.z, 26, COL, 7, 0.55, 0, 1);
-    emit(P, p.x, p.y + 1, p.z, 14, 0xffffff, 4, 0.4);
-    Snd.play('glass', { pos: p, vol: 0.22, rate: 1.2 });
-    return foxGone(f);
+    if (full && G.phase === 'wave') orbVolley(h, O);
   }
-  // 주인 곁에 떠서 따라다닌다 (길·벽·지형과 상관없이 날아서). 목표는 주인에게 가장 가까운 적(비행·실비아 포함)이고,
-  // 주인에게서 FOX_SEE 칸 안의 적만 본다. 잡던 적이 그 안에 살아 있으면 끝까지 노린다. 적이 없으면 주인 곁을 맴돈다.
-  const m = f.m,
-    a = now / 1000,
-    dist = e => Math.hypot(e.g.position.x - m.position.x, e.g.position.z - m.position.z),
-    far = e => Math.hypot(e.g.position.x - hp.x, e.g.position.z - hp.z);
-  if (!alive(f.tgt) || !G.enemies.includes(f.tgt) || far(f.tgt) > FOX_SEE)
-    f.tgt = G.enemies
-      .filter(e => alive(e) && far(e) <= FOX_SEE)
-      .reduce((best, e) => (!best || far(e) < far(best) ? e : best), null);
-  if (f.tgt !== f.last) {
-    f.last = f.tgt;
-    f.beams = 0;
-  }
-  const tgt = f.tgt,
-    q = tgt ? tgt.g.position : null,
-    D = tgt ? dist(tgt) : 0,
-    inPaw = tgt && D <= FOX_BITE,
-    rush = tgt && far(tgt) <= FOX_LEASH; // 주인 가까이 온 적에게만 달려들어 앞발로 친다
-  if (tgt && G.t >= f.next) {
-    if (inPaw) {
-      // 근접: 앞발 연타. 0.25초마다 절반 피해씩 (0.5초에 구미호 피해 100% — 전과 같음)
-      f.next = G.t + FOX.tick / 2;
-      f.paw = 0.3;
-      f.side = -(f.side || 1);
-      asOwner(own, () => hurt(tgt, f.dmg * FOX_PAW, '#ff9ac8', false));
-      G.gumihoN.bite++;
-      G.gumihoN.paw++;
-      const sx = Math.cos(m.rotation.y) * 0.45 * f.side,
-        sz = -Math.sin(m.rotation.y) * 0.45 * f.side;
-      emit(P, q.x + sx, q.y + 1, q.z + sz, 5, COL, 4, 0.22);
-      emit(P, q.x + sx, q.y + 1, q.z + sz, 2, 0xffffff, 2.5, 0.18);
-      Snd.play('hit', { pos: q, vol: 0.12, rate: 1.5 + 0.2 * f.side });
-    } else if (D <= FOX_BEAM) {
-      // 원거리: 입에서 기파. 0.5초마다 구미호 피해의 70%
-      f.next = G.t + FOX.tick;
-      f.shot = 0.22;
-      f.beams++;
-      const mx = m.position.x + Math.sin(m.rotation.y) * 1.1,
-        mz = m.position.z + Math.cos(m.rotation.y) * 1.1,
-        my = m.position.y + 0.95,
-        ty = q.y + (tgt.E.fly ? 0.3 : 1);
-      beamFx(mx, my, mz, q.x, ty, q.z);
-      asOwner(own, () => hurt(tgt, f.dmg * FOX_SHOT, '#ffc2dd', false));
-      G.gumihoN.bite++;
-      G.gumihoN.beam++;
-      emit(PB, q.x, ty, q.z, 8, COL, 4.5, 0.3);
-      emit(P, mx, my, mz, 4, 0xffffff, 2, 0.2);
-      Snd.play('zap', { pos: m.position, vol: 0.1, rate: 1.4 });
-    }
-  }
-  // 움직임: 주인 곁을 맴돌며 쏘고, 적이 주인 가까이 오면 그 적에게 붙어 앞발로 친다
-  const near1 = rush || inPaw,
-    stopAt = near1 ? FOX_BITE * 0.6 : 0.1,
-    goalX = near1 ? q.x : hp.x + Math.cos(a * 0.9) * 2.5,
-    goalZ = near1 ? q.z : hp.z + Math.sin(a * 0.9) * 2.5,
-    dx = goalX - m.position.x,
-    dz = goalZ - m.position.z,
-    L = Math.hypot(dx, dz),
-    step = Math.min(Math.max(0, L - stopAt), FOX_SPEED * dt);
-  if (L > 0.05 || q) {
-    let d = (q ? Math.atan2(q.x - m.position.x, q.z - m.position.z) : Math.atan2(dx, dz)) - m.rotation.y;
-    d = Math.atan2(Math.sin(d), Math.cos(d));
-    m.rotation.y += d * Math.min(1, dt * 12);
-    if (L > 0.05) {
-      m.position.x += (dx / L) * step;
-      m.position.z += (dz / L) * step;
-    }
-  }
-  // 떠 있는 높이: 앞발로 칠 때만 적 높이로 내려온다 (비행 적은 그 높이로 올라간다)
-  const fly = hp.y + FOX_ALT + 0.18 * Math.sin(a * 3),
-    low = (inPaw || f.paw > 0) && q,
-    wantY = low ? q.y + (tgt.E.fly ? 0 : 0.25) : fly;
-  m.position.y += (wantY - m.position.y) * Math.min(1, dt * (low ? 14 : 5));
-  // 앞발로 칠 때는 몸을 세우고, 기파를 쏠 때는 반동으로 살짝 젖힌다
-  m.userData.body.rotation.x = f.paw > 0 ? -0.5 : f.shot > 0 ? -0.22 * (f.shot / 0.22) : step > 0.01 ? 0.12 : 0;
-  m.userData.body.rotation.z = f.paw > 0 ? 0.18 * (f.side || 1) : 0;
-  m.userData.glow.position.y = hp.y + 0.06 - m.position.y; // 그림자 고리는 땅에 남는다
-  const U = m.userData.body.userData.U;
-  if (U) {
-    const sp = step / Math.max(dt, 1e-3); // 실제로 움직인 빠르기에 발을 맞춘다
-    U.uGait.value += dt * (f.paw > 0 ? 34 : Math.min(22, 5 + sp * 3.2));
-    U.uAmp.value = f.paw > 0 ? 0.95 : Math.min(0.5, 0.12 + sp * 0.12);
-    U.uTime.value = a;
-  }
-  if (f.paw > 0) f.paw -= dt;
-  if (f.shot > 0) f.shot -= dt;
-  const left = f.until - G.t;
-  m.visible = left > 1 || Math.floor(a * 10) % 2 === 0; // 사라지기 1초 전부터 깜빡임
 }
 
 // 도복 '천령 여우불'
@@ -638,16 +399,12 @@ G.gumihoSkillHit = e => {
 let skT = 0;
 // 게임 한 걸음마다 (main.js step). 시간 수동 진행(G.sim)에서도 같이 간다.
 G.gumihoTick = dt => {
-  const now = G.t * 1000;
-  if (G.t < skT) {
-    for (const f of foxes.slice()) foxGone(f); // 새 판
-    G.gumihoArmed = 0;
-  }
-  beamTick(dt, G.t < skT);
+  const now = G.t * 1000,
+    fresh = G.t < skT, // 새 판
+    hs = G.heroes?.length ? G.heroes : G.hero ? [G.hero] : [];
+  if (fresh) G.gumihoArmed = 0;
   skT = G.t;
-  for (const f of foxes.slice()) foxTick(f, dt, now);
-  const hs = G.heroes?.length ? G.heroes : G.hero ? [G.hero] : [];
-  if (!foxLoad && hs.some(h => h?.mythGear?.weapon)) loadFox(); // 권갑을 낀 판이면 모델을 미리 받는다
+  orbTick(dt, hs, fresh);
   for (const h of hs) {
     const W = h?.gWard;
     if (!W) continue;
