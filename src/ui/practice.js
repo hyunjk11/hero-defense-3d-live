@@ -17,6 +17,7 @@ import { PRACTICE_PRESETS, practiceWaveNumber, practiceWave } from '../core/prac
 import { pendingSpawns } from '../monsters/abilities.js';
 import { preparePracticeParty, initPracticeParty, clearPracticeParty } from '../heroes/practice-party.js';
 import { select } from './input.js';
+import { LOOK_LEVEL, lookVariants, lookAwakening, lookRun, initPracticeLook } from './practice-look.js';
 
 const KEY = 'hd3d_live_practice_snapshot_v1';
 export function preparePractice() {
@@ -30,7 +31,10 @@ export function preparePractice() {
       awakeningLevel:awakeningLevel(s.growth,h,s.adv[h]), awakeningUseE:HG.awakeningSkill(h),
     }];
   }));
-  sessionStorage.setItem(KEY, JSON.stringify({party,loadouts,growthEnabled:HG.available(),research:s.research,
+  const looks = lookVariants(party, (h, b) => { const adv = AD.advOf(h,b);
+    return { adv, heroLevel:LOOK_LEVEL, heroTree:treeBuild(s.growth?.trees,h,adv?.k,LOOK_LEVEL),
+      awakeningLevel:lookAwakening(h,b,s.growth?.awakening?.[h]), awakeningUseE:true }; });
+  sessionStorage.setItem(KEY, JSON.stringify({party,loadouts,looks,growthEnabled:HG.available(),research:s.research,
     barRes:SX.barMul(SX.barLv(s)),beamAttackResearch:beamAttackBonus(s)}));
 }
 function valid(value) {
@@ -58,6 +62,7 @@ export async function startPractice() {
   let run;
   try { run = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch {}
   if (!valid(run)) { G.phase = 'over'; showError('마을에서 다시 입장해 주세요.'); return; }
+  run = lookRun(run);
   sandboxPanel();
   try {
     if (!await preparePracticeParty(run)) throw new Error('Practice loadout is invalid');
@@ -72,6 +77,7 @@ export async function startPractice() {
     $('wavePrev')?.classList.add('hidden');
     if (!initPracticeParty(run)) throw new Error('Practice party failed to deploy');
     syncSandboxPanel();
+    initPracticeLook(run);
     $('retreat').classList.add('hidden');
   } catch (error) {
     if (G.navigating || G.phase === 'over') return;

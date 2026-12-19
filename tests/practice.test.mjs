@@ -75,7 +75,7 @@ const saves = ['flame', {b:'flame',n:1}].map(adv => ({hero:'mage',heroLv:{mage:{
 const outputs=[];
 for (const save of saves) {
   const before=JSON.stringify(save), mem=storage();
-  const c={VISIBLE_HEROES,DEFAULT_HERO,awakeningLevel:()=>null,beamAttackBonus:()=>0,HG:{viewSave:()=>save,level:()=>20,available:()=>true,awakeningSkill:()=>false},E:{bonus:()=>({}),legendOf:()=>null,equippedItems:()=>[]},AD,SX:{barLv:()=>0,barMul:()=>1},treeBuild,readPartner:()=>{throw Error('Practice must not read a partner preference');},sessionStorage:mem};
+  const c={VISIBLE_HEROES,DEFAULT_HERO,LOOK_LEVEL:50,lookVariants:()=>({}),lookAwakening:()=>null,awakeningLevel:()=>null,beamAttackBonus:()=>0,HG:{viewSave:()=>save,level:()=>20,available:()=>true,awakeningSkill:()=>false},E:{bonus:()=>({}),legendOf:()=>null,equippedItems:()=>[]},AD,SX:{barLv:()=>0,barMul:()=>1},treeBuild,readPartner:()=>{throw Error('Practice must not read a partner preference');},sessionStorage:mem};
   vm.createContext(c);vm.runInContext(src+';globalThis.prepare=preparePractice;',c);c.prepare();
   const snapshot=JSON.parse(mem.getItem('hd3d_live_practice_snapshot_v1'));
   assert.deepEqual(snapshot.party,['mage',...VISIBLE_HEROES.filter(x=>x!=='mage')]);assert.deepEqual(Object.keys(snapshot.loadouts),snapshot.party);
