@@ -188,7 +188,7 @@ export function cleanItem(x, heroes) {
   if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !SLOT_KEYS.includes(x.s)) return null; const g = fin(x.g, 0, 4);
   const okStat = k => Object.prototype.hasOwnProperty.call(STAT, k), m = Array.isArray(x.m) && okStat(x.m[0]) ? [x.m[0], Math.max(0, Math.min(100, +x.m[1] || 0))] : null; if (!m) return null;
   const it = { id: x.id.slice(0, 16), s: x.s, g, n: String(x.n || '장비').slice(0, 24), m, sub: (Array.isArray(x.sub) ? x.sub : []).filter(p => Array.isArray(p) && okStat(p[0])).slice(0, 3).map(p => [p[0], Math.max(0, Math.min(100, +p[1] || 0))]), e: fin(x.e, 0, MAXE) };
-  if (x.s === 'weapon') { const h = heroKey(x.h); if (!heroes.includes(h)) return null; it.h = h; const u = legendKey({ ...it, u: x.u }); if (u) it.u = u; } if (BOSS_SETS[x.set] && g === BOSS_SETS[x.set].grade && BOSS_SETS[x.set].names[it.h || it.s]) { it.set = x.set; if (BOSS_SETS[x.set].myth) { const t = fin(x.t, 0, MYTH_T); if (t) it.t = t; } } else if (x.c) it.c = Number(x.c); return it;
+  if (x.s === 'weapon') { const h = heroKey(x.h); if (!heroes.includes(h)) return null; it.h = h; const u = legendKey({ ...it, u: x.u }); if (u) it.u = u; } if (BOSS_SETS[x.set] && g === BOSS_SETS[x.set].grade && BOSS_SETS[x.set].names[it.h || it.s]) { it.set = x.set; if (BOSS_SETS[x.set].myth) { const t = fin(x.t, 0, MYTH_T); if (t) it.t = t; const M = BOSS_SETS[x.set].main?.[it.s]; if (M) it.m = [M[0], M[1]]; } } else if (x.c) it.c = Number(x.c); return it;
 }
 export function cleanEquip(d, e, heroes) {
   const seen = new Set(), all = (Array.isArray(d.inv) ? d.inv : []).map(x => cleanItem(x, heroes)).filter(x => x && !seen.has(x.id) && seen.add(x.id)), keep = new Set(all.slice(0, bagCap(d) + 20));

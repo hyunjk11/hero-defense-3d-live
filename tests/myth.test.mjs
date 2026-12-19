@@ -38,7 +38,7 @@ test('신화 장비: 진서윤 전용 3부위, 주 능력치 고정, 초월 단�
   const r = rng();
   for (const [slot, stat, base] of [
     ['weapon', 'atk', 30],
-    ['armor', 'hp', 25],
+    ['armor', 'hp', 40],
     ['acc', 'cdr', 15],
   ]) {
     const it = M.mythGear(slot, r);

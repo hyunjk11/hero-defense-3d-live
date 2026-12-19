@@ -86,7 +86,7 @@ export const GUMIHO = {
       ([k, n]) => [k, [null, null, null, null, n]],
     ),
   ),
-  main: { weapon: ['atk', 30], armor: ['hp', 25], acc: ['cdr', 15] },
+  main: { weapon: ['atk', 30], armor: ['hp', 40], acc: ['cdr', 15] },
   accW: { skill: 4, cdr: 3 },
   subW: { atk: 3, skill: 4, crit: 3 },
   bonuses: [
