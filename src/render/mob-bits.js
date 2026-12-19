@@ -1,6 +1,8 @@
 // 몬스터 개성 연출 공용 (2026-12-19): 몸에서 떨어져 나가는 조각(꼬리·껍질·날개·우산)과 종별 처치 색.
 // 조각은 모델에서 떼어 장면에 직접 붙이고 여기서 움직인다. 화면 연출 전용 — 전투 계산과 난수(rand)는 건드리지 않는다.
 import { scene } from './scene.js';
+import { G } from '../core/state.js';
+import { P, emit, ringFx } from './vfx.js';
 import { ETYPES } from '../data/monsters.js';
 
 const bits = [];
@@ -76,6 +78,14 @@ export function tickBits(dt) {
   }
 }
 
+// 6~10장 모델 파일은 테스트가 따로 떼어 실행하므로 import 대신 G.mobFx 로 부른다 (없으면 그냥 건너뜀)
+G.mobFx = {
+  drop: dropBit,
+  puff: (x, y, z, n, color, spd = 1, life = 0.6, grav = -3, spread = 0.6) =>
+    emit(P, x, y, z, n, color, spd, life, grav, spread),
+  ring: ringFx,
+};
+
 // 종별 처치 색·파편 색 (화면 전용: 서버 공용 데이터 파일은 그대로 두고 여기서 덮어쓴다)
 const DEATH = {
   swamp_runner: [0x25b592, [0x25b592, 0x17485a, 0x8ffcff]],
@@ -86,6 +96,13 @@ const DEATH = {
   swamp_mud: [0x7a5a3c, [0x7a5a3c, 0x4a3626, 0xf2ead2]],
   swamp_mudling: [0x7a5a3c, [0x7a5a3c, 0x4a3626]],
   swamp_frog: [0x9be03a, [0x9be03a, 0xf3f0c0, 0x3f8a3a]],
+  sand_scout: [0xf08a3c, [0xf08a3c, 0xf0d79d, 0x2fc4c4]],
+  sand_burrower: [0xc4533a, [0xc4533a, 0x8a3324, 0xe9b749]],
+  sand_guard: [0x2459c9, [0x2459c9, 0xe9b749, 0xd8343a]],
+  sand_priest: [0x8b46c8, [0x8b46c8, 0xf0d79d, 0xffbc50]],
+  sand_vulture: [0x2fa893, [0x2fa893, 0xe9b749]],
+  sand_jackal: [0x4a4a5c, [0x2b2b38, 0xe9b749, 0x6fd2e0]],
+  sand_mirage: [0x2fb5b0, [0x1f6f78, 0xf5f1e6, 0x2fb5b0]],
 };
 for (const [k, [c, d]] of Object.entries(DEATH))
   if (ETYPES[k]) Object.assign(ETYPES[k], { deathColor: c, deathDebris: d });

@@ -67,7 +67,8 @@ export function makeDesertEnemy(E) {
     plates = [],
     ornaments = [],
     segments = [];
-  let head, shield, staff, core;
+  let head, shield, staff, core, scarf, lure, hourglass;
+  const ears = [];
   function headdress(p, height = 0.65) {
     part(p, 'gold', 0, 0.3, -0.05, 0.47, 0.23, 0.31, cube());
     for (const side of [-1, 1]) {
@@ -95,7 +96,9 @@ export function makeDesertEnemy(E) {
     part(head, 'dark', 0, -0.02, 0.58, 0.09, 0.065, 0.07);
     eyes(head, 0.2, 0.07, 0.27, 0.055);
     for (const side of [-1, 1]) {
-      const ear = part(head, 'sand', side * 0.23, 0.4, -0.06, 0.22, 0.75, 0.13, cone());
+      const earG = group(head, side * 0.23, 0.08, -0.06);
+      ears.push(earG);
+      const ear = part(earG, 'sand', 0, 0.32, 0, 0.22, 0.75, 0.13, cone());
       ear.rotation.z = -side * 0.18;
       part(ear, 'cloth', 0, -0.03, 0.84, 0.55, 0.78, 0.06, cone());
       quadrupedLeg(side, 0.36, 0.65, 0.58, 0.085);
@@ -286,6 +289,54 @@ export function makeDesertEnemy(E) {
     baseY = E.fly ? 3 : -bounds.min.y * scale;
   inner.scale.setScalar(scale);
   inner.position.y = baseY;
+  // ---- 개성 (2026-12-19): 종마다 고유 색 + 멀리서 보이는 포인트. 높이를 잰 뒤에 붙여 몸 크기는 그대로 ----
+  if (E.form === 'fennec') {
+    M.sand.color.setHex(0xf08a3c);
+    M.cloth.color.setHex(0xffb7c8);
+    M.scarf = mat(0x2fc4c4);
+    part(inner, 'scarf', 0, 0.98, 0.4, 0.27, 0.11, 0.25);
+    scarf = group(inner, 0, 1.02, 0.28);
+    for (const x of [-0.09, 0.09]) part(scarf, 'scarf', x, 0, -0.34, 0.075, 0.02, 0.36, cube());
+  } else if (E.form === 'worm') {
+    M.sand.color.setHex(0xc4533a);
+    M.bronze.color.setHex(0x8a3324);
+    lure = group(head, 0, 0.3, 0.1);
+    beam(lure, [0, 0, 0], [0, 0.45, 0.3], 0.03, 'gold');
+    part(lure, 'sun', 0, 0.5, 0.34, 0.13);
+  } else if (E.form === 'guard') {
+    M.blue.color.setHex(0x2459c9);
+    M.crest = mat(0xd8343a);
+    for (let i = 0; i < 5; i++) {
+      const c = part(
+        head,
+        'crest',
+        0,
+        0.72 + Math.sin((i / 4) * Math.PI) * 0.14,
+        0.24 - i * 0.13,
+        0.07,
+        0.34,
+        0.1,
+        cone(),
+      );
+      c.rotation.x = (i - 2) * -0.3;
+    }
+  } else if (E.form === 'priest') {
+    M.cloth.color.setHex(0x8b46c8);
+    M.glass = mat(0xd9f4ff, 0x2a5a6a);
+    hourglass = group(head, 0, 1.15, 0);
+    part(hourglass, 'glass', 0, 0.17, 0, 0.17, 0.3, 0.17, cone()).rotation.z = Math.PI;
+    part(hourglass, 'glass', 0, -0.17, 0, 0.17, 0.3, 0.17, cone());
+    for (const y of [-0.34, 0.34]) part(hourglass, 'gold', 0, y, 0, 0.23, 0.035, 0.23, cylinder());
+    part(hourglass, 'sun', 0, -0.22, 0, 0.1, 0.07, 0.1);
+  } else if (E.form === 'vulture') {
+    M.bronze.color.setHex(0x2fa893);
+    M.pale.color.setHex(0xf2b3a6);
+    M.ruff = mat(0xc8362e);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * 6.283;
+      part(inner, 'ruff', Math.cos(a) * 0.2, 0.3 + Math.sin(a) * 0.17, 0.33, 0.09, 0.09, 0.07);
+    }
+  }
   const rest = segments.map(p => p.position.clone());
   const m = {
     g,
@@ -314,6 +365,14 @@ export function makeDesertEnemy(E) {
       const f = Math.min(1, ((E.fly ? 0.7 : 1.6) - e.dying) / 0.65);
       inner.rotation.z = f * 0.95;
       inner.scale.y = scale * (1 - f * 0.4);
+      if (!m.gone) {
+        m.gone = true;
+        const fx = G.mobFx;
+        if (E.form === 'vulture') wings.forEach(w => fx?.drop(w, { mode: 'leaf', life: 2.4, ground: 0.15 }));
+        if (scarf) fx?.drop(scarf, { mode: 'leaf', life: 2.2 });
+        if (hourglass) fx?.drop(hourglass, { vx: 0, vz: 0, vy: 3.5, life: 1.6 });
+        if (lure) fx?.drop(lure, { life: 1.5 });
+      }
       return;
     }
     const c = e.desertCast,
@@ -348,6 +407,42 @@ export function makeDesertEnemy(E) {
       if (core) core.scale.y = e.desertAwakened ? 0.27 : 0.12;
     }
     if (core && !e.flash) core.material.emissiveIntensity = 0.45 + f * 0.45 + (e.desertAwakened ? 0.25 : 0);
+    const fx = G.mobFx,
+      q = e.g.position;
+    if (E.form === 'fennec') {
+      const run = Math.min(1, m.speed / 3);
+      ears.forEach(
+        (n, i) => (n.rotation.x = -run * 0.75 + (e.flash > 0 ? -0.5 : 0) + Math.sin(G.t * 3 + i * 2) * 0.05),
+      );
+      scarf.rotation.x = 0.5 - run * 0.75;
+      scarf.rotation.y = Math.sin(G.t * (6 + run * 10)) * 0.3;
+      if (run > 0.6 && Math.random() < dt * 9) fx?.puff(q.x, 0.15, q.z, 1, 0xe8cf9a, 0.8, 0.5, -1.5, 0.5);
+    } else if (E.form === 'worm') {
+      lure.rotation.x = Math.sin(G.t * 5) * 0.25;
+      lure.rotation.z = Math.sin(G.t * 3.3) * 0.3;
+      if (!e.flash) M.sun.emissiveIntensity = 0.7 + Math.sin(G.t * 6) * 0.35;
+      if (e.desertTravel && Math.random() < dt * 22) fx?.puff(q.x, 0.2, q.z, 2, 0xd9b877, 2.2, 0.55, -6, 1);
+      if (m.under && !e.desertTravel) {
+        m.pop = 0.35;
+        fx?.puff(q.x, 0.3, q.z, 18, 0xd9b877, 5, 0.7, -9, 1.2);
+        fx?.ring(q, 1.4, 0xe9c98a, 0.35);
+      }
+      m.under = !!e.desertTravel;
+      if (m.pop > 0) {
+        m.pop -= dt;
+        inner.scale.y = scale * (1 + Math.sin((m.pop / 0.35) * Math.PI) * 0.35);
+      }
+    } else if (E.form === 'guard') {
+      if (!e.flash) M.sun.emissiveIntensity = 0.6 + Math.sin(G.t * 3) * 0.3 + (e.guardOpenT > 0 ? -0.5 : 0);
+      if (e.guardOpenT > 0) inner.rotation.x = -0.22 + Math.sin(G.t * 30) * 0.03;
+    } else if (E.form === 'priest') {
+      hourglass.position.y = 1.15 + Math.sin(G.t * 2.2) * 0.07 + f * 0.25;
+      hourglass.rotation.y = G.t * 0.8;
+      hourglass.rotation.z = c ? f * Math.PI * 3 : 0;
+      if (!e.flash) M.glass.emissiveIntensity = 0.45 + f * 1.6;
+    } else if (E.form === 'vulture') {
+      if (head) head.rotation.y = Math.sin(G.t * 1.3) * 0.5;
+    }
   };
   return m;
 }

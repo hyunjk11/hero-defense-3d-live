@@ -327,6 +327,24 @@ export function makeReactiveEnemy(E) {
       part(c, 'light', -0.12, 0.1, 0.05, 0.055, 0.055, 0.055, orb);
       stuck.push(c);
     }
+  } else if (form === 'jackal') {
+    M.body.color.setHex(0x2b2b38);
+    M.dark.color.setHex(0x15151c);
+    M.plate.color.setHex(0xe9b749);
+    M.bone.color.setHex(0xe9b749);
+    part(inner, 'light', 0, 0.98, 0.62, 0.3, 0.09, 0.3, hoop).rotation.x = Math.PI / 2;
+    part(inner, 'light', 0, 0.82, 0.78, 0.07, 0.1, 0.05, gem);
+    part(tails[0], 'plate', 0, 0.17, -0.6, 0.1, 0.1, 0.14, orb);
+  } else if (form === 'thief') {
+    M.dark.color.setHex(0x1f6f78);
+    M.turban = mat(0xf5f1e6);
+    M.feather = mat(0xe0453a);
+    part(head, 'turban', 0, 0.2, -0.02, 0.4, 0.22, 0.4, orb);
+    part(head, 'turban', 0.1, 0.36, -0.04, 0.26, 0.16, 0.26, orb);
+    part(head, 'light', 0, 0.22, 0.36, 0.08, 0.1, 0.05, gem);
+    part(head, 'feather', 0.02, 0.6, 0.2, 0.05, 0.4, 0.1, cone);
+    umbrella = group(inner, 0, 1.75, -0.22);
+    for (const x of [-0.12, 0.12]) part(umbrella, 'turban', x, -0.05, -0.4, 0.1, 0.025, 0.75);
   } else if (form === 'frog') {
     M.body.color.setHex(0x9be03a);
     M.plate.color.setHex(0x6fbf2e);
@@ -416,6 +434,18 @@ export function makeReactiveEnemy(E) {
     }
     if (form === 'blob' && walk > 0.3 && Math.random() < dt * 6)
       emit(P, e.g.position.x, 0.12, e.g.position.z, 1, 0x5a4230, 0.5, 0.8, -2, 0.6);
+    if (form === 'jackal') {
+      head.rotation.x = e.packOn ? -0.45 + Math.sin(G.t * 9) * 0.05 : 0;
+      tails.forEach(n => (n.rotation.x = e.packOn ? 0.7 : walk * 0.3));
+    }
+    if (form === 'thief') {
+      const ghost = e.phaseT > 0;
+      umbrella.rotation.x = 0.55 - walk * 0.5 + (ghost ? -0.5 : 0);
+      umbrella.rotation.y = Math.sin(G.t * (ghost ? 22 : 7)) * (ghost ? 0.7 : 0.3);
+      inner.position.x = ghost ? Math.sin(G.t * 31) * 0.07 : 0;
+      if (ghost && Math.random() < dt * 14)
+        emit(P, e.g.position.x, E.h * 0.6, e.g.position.z, 1, 0x9ff0ea, 0.8, 0.5, 1.5, 0.7);
+    }
     if (form === 'frog') {
       const scared = e.panicT > 0;
       bigEyes.forEach(n =>
