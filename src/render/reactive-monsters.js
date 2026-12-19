@@ -173,7 +173,8 @@ export function makeReactiveEnemy(E) {
       eye(inner, side * 0.18, 0.92, 0.42, 0.08);
       beam(inner, [side * 0.18, 0.6, 0.4], [side * 0.18, 0.9, 0.42], 0.03, 'body');
     }
-    shell.push(part(inner, 'dark', 0, 0.85, -0.05, 0.7, 0.42, 0.55, orb));
+    M.cloud = mat(0x6b7388);
+    shell.push(part(inner, 'cloud', 0, 0.85, -0.05, 0.7, 0.42, 0.55, orb));
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
       shell.push(part(inner, 'light', Math.sin(a) * 0.4, 1.2, Math.cos(a) * 0.3 - 0.05, 0.09, 0.34, 0.09, cone));
@@ -327,6 +328,15 @@ export function makeReactiveEnemy(E) {
       part(c, 'light', -0.12, 0.1, 0.05, 0.055, 0.055, 0.055, orb);
       stuck.push(c);
     }
+  } else if (form === 'beast') {
+    M.body.color.setHex(0x3b3f6e);
+    M.plate.color.setHex(0x6268b8);
+    M.light.color.setHex(0xfff07a);
+    M.light.emissive.setHex(0x8a7a10);
+    M.light.userData.e.setHex(0x8a7a10);
+  } else if (form === 'crab') {
+    M.body.color.setHex(0xe2604f);
+    M.plate.color.setHex(0xf59a78);
   } else if (form === 'jackal') {
     M.body.color.setHex(0x2b2b38);
     M.dark.color.setHex(0x15151c);
@@ -434,6 +444,24 @@ export function makeReactiveEnemy(E) {
     }
     if (form === 'blob' && walk > 0.3 && Math.random() < dt * 6)
       emit(P, e.g.position.x, 0.12, e.g.position.z, 1, 0x5a4230, 0.5, 0.8, -2, 0.6);
+    if (form === 'beast') {
+      orbit.forEach((n, i) => {
+        n.scale.y = (0.5 - i * 0.05) * (1 + glow * 0.9 + (glow > 0.5 ? Math.sin(G.t * 30 + i) * 0.12 : 0));
+      });
+      if (glow > 0.3 && Math.random() < dt * 30 * glow)
+        emit(P, e.g.position.x, E.h * 0.85, e.g.position.z, 1, 0xfff07a, 2.5, 0.25, -2, 0.7);
+      inner.rotation.z = glow > 0.6 ? Math.sin(G.t * 40) * 0.03 : 0;
+    }
+    if (form === 'crab') {
+      if (e.cracked && !m.shed) {
+        m.shed = true;
+        shell.forEach((n, i) => dropBit(n, { vx: (i % 2 ? 1 : -1) * (1 + i * 0.4), vy: 4.5, life: 1.6 }));
+      }
+      const bare = e.cracked ? 1 : 0;
+      inner.rotation.y = bare * 1.35;
+      if (bare) legs.forEach((n, i) => (n.rotation.x = Math.sin(G.t * 26 + (i % 2) * Math.PI) * 0.5));
+      arms.forEach((n, i) => (n.rotation.x = bare ? -0.9 + Math.sin(G.t * 20 + i * 3) * 0.2 : -glow * 0.3));
+    }
     if (form === 'jackal') {
       head.rotation.x = e.packOn ? -0.45 + Math.sin(G.t * 9) * 0.05 : 0;
       tails.forEach(n => (n.rotation.x = e.packOn ? 0.7 : walk * 0.3));

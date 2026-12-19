@@ -43,6 +43,7 @@ export function makeStormEnemy(E) {
     shell: mat(0x8b6f9f),
     eye: mat(0x9efff2, 0x226767),
     light: mat(0xb6efff, 0x347699),
+    rust: mat(0xd9742a),
   };
   const group = (p, x = 0, y = 0, z = 0) => {
     const n = new THREE.Group();
@@ -75,7 +76,7 @@ export function makeStormEnemy(E) {
     tentacles = [],
     rings = [],
     plates = [];
-  let head, core, tail;
+  let head, core, tail, tipRef, mastRef, cape, cloud, bolt;
   const wing = (p, side, length = 1.3) => {
     const w = group(p, side * 0.35, 0, 0);
     wings.push(w);
@@ -119,12 +120,12 @@ export function makeStormEnemy(E) {
       for (let i = 0; i < 3; i++) beam(l, [0, -height + 0.1, 0.02], [(i - 1) * 0.12, -height + 0.05, 0.27], 0.035);
     }
   }
-  function anchor(p) {
-    beam(p, [0, -0.4, 0], [0, 0.72, 0], 0.075, 'navy');
+  function anchor(p, key = 'navy') {
+    beam(p, [0, -0.4, 0], [0, 0.72, 0], 0.075, key);
     beam(p, [-0.35, 0.35, 0], [0.35, 0.35, 0], 0.06, 'gold');
     ring(p, 0, 0.8, 0, 0.13);
     for (const s of [-1, 1]) {
-      beam(p, [0, -0.4, 0], [s * 0.44, -0.18, 0], 0.09, 'navy');
+      beam(p, [0, -0.4, 0], [s * 0.44, -0.18, 0], 0.09, key);
       part(p, 'gold', s * 0.43, -0.05, 0, 0.1, 0.35, 0.08, cone).rotation.z = -s * 0.45;
     }
   }
@@ -218,7 +219,7 @@ export function makeStormEnemy(E) {
     }
     const spear = group(arms[1], 0.1, -0.5, 0.36);
     beam(spear, [0, -0.8, 0], [0, 1.25, 0], 0.045, 'navy');
-    part(spear, 'light', 0, 1.45, 0, 0.12, 0.55, 0.08, cone);
+    tipRef = part(spear, 'light', 0, 1.45, 0, 0.12, 0.55, 0.08, cone);
     for (const y of [0.6, 0.8, 1]) ring(spear, 0, y, 0, 0.12, 'gold').rotation.x = Math.PI / 2;
     for (let i = 0; i < 3; i++)
       part(inner, i % 2 ? 'pale' : 'blue', (i - 1) * 0.2, 0.88, -0.25, 0.2, 0.65, 0.09, cone).rotation.z = Math.PI;
@@ -285,8 +286,8 @@ export function makeStormEnemy(E) {
       beam(inner, [s * 0.22, 0.95, 0.46], [s * 0.28, 1.32, 0.63], 0.045, 'gold');
       part(inner, 'eye', s * 0.28, 1.32, 0.65, 0.08);
     }
-    const mast = group(inner, 0, 1.3, -0.25);
-    anchor(mast);
+    const mast = (mastRef = group(inner, 0, 1.3, -0.25));
+    anchor(mast, 'rust');
     core = part(inner, 'light', 0, 1.08, 0.13, 0.18, 0.1, 0.3);
   } else if (E.form === 'medusa') {
     part(inner, 'shell', 0, 0.55, 0, 0.85, 0.47, 0.85);
@@ -319,6 +320,65 @@ export function makeStormEnemy(E) {
     baseY = E.fly ? 3 : -bounds.min.y * scale;
   inner.scale.setScalar(scale);
   inner.position.y = baseY;
+  // ---- 개성 (2026-12-19): 종마다 고유 색 + 멀리서 보이는 포인트. 높이를 잰 뒤에 붙여 몸 크기는 그대로 ----
+  const tint = (key, color, glow) => {
+    M[key].color.setHex(color);
+    if (glow !== undefined) {
+      M[key].emissive.setHex(glow);
+      M[key].userData.e.setHex(glow);
+    }
+  };
+  if (E.form === 'gazelle') {
+    tint('blue', 0xf4f7ff);
+    tint('gold', 0xffe14a, 0x7a5c00);
+  } else if (E.form === 'manta') {
+    tint('blue', 0x9a7fe0);
+    tint('navy', 0x5b3fa8);
+    M.cloud = mat(0xffffff);
+    cloud = group(inner, 0, 0.22, -0.12);
+    for (const [x, z, r] of [
+      [0, 0, 0.26],
+      [-0.24, -0.14, 0.19],
+      [0.22, -0.2, 0.2],
+      [0.05, -0.38, 0.15],
+    ])
+      part(cloud, 'cloud', x, 0, z, r, r * 0.75, r);
+  } else if (E.form === 'heron') {
+    tint('navy', 0xb5372e);
+    tint('blue', 0xe2604a);
+    tint('light', 0xffe14a, 0x8a6a00);
+    M.cape = mat(0xc8362e);
+    cape = group(inner, 0, 1.78, -0.3);
+    part(cape, 'cape', 0, -0.5, -0.02, 0.62, 1, 0.05, box);
+    part(cape, 'gold', 0, -0.02, 0, 0.66, 0.07, 0.08, box);
+  } else if (E.form === 'conch') {
+    tint('shell', 0xff9a6a);
+    tint('navy', 0x474c78);
+    M.cloud = mat(0x59627a);
+    M.bolt = mat(0xffe14a, 0xb89200);
+    cloud = group(inner, 0, 2.95, 0.05);
+    for (const [x, z, r] of [
+      [0, 0, 0.34],
+      [-0.33, 0.05, 0.25],
+      [0.32, -0.04, 0.27],
+      [0.05, -0.25, 0.22],
+    ])
+      part(cloud, 'cloud', x, 0, z, r, r * 0.7, r);
+    bolt = group(cloud, 0.05, -0.2, 0.1);
+    beam(bolt, [0, 0, 0], [0.12, -0.25, 0], 0.035, 'bolt');
+    beam(bolt, [0.12, -0.25, 0], [-0.04, -0.33, 0], 0.035, 'bolt');
+    beam(bolt, [-0.04, -0.33, 0], [0.08, -0.62, 0], 0.03, 'bolt');
+  } else if (E.form === 'crab') {
+    tint('navy', 0x1f7f6a);
+    tint('blue', 0x2fa58c);
+    for (const p of plates)
+      for (const [x, y, z] of [
+        [0.3, 0.85, 0.4],
+        [-0.25, 0.9, -0.3],
+        [0.45, 0.72, -0.5],
+      ])
+        part(p, 'pale', x, y, z, 0.2, 0.28, 0.12);
+  }
   const rest = segments.map(s => s.position.clone()),
     m = {
       g,
@@ -345,6 +405,14 @@ export function makeStormEnemy(E) {
     m.phase += dt * (3 + m.speed * 2.5);
     if (e.dying !== undefined) {
       inner.rotation.z = Math.min(1, (1.6 - e.dying) / 0.7) * 0.9;
+      if (!m.gone) {
+        m.gone = true;
+        const fx = G.mobFx;
+        if (E.form === 'manta') wings.forEach(w => fx?.drop(w, { mode: 'leaf', life: 2.2, ground: 0.15 }));
+        if (cape) fx?.drop(cape, { mode: 'leaf', life: 2.2 });
+        if (cloud) fx?.drop(cloud, { vx: 0, vz: 0, vy: 1.5, life: 1.2, ground: 2 });
+        if (mastRef) fx?.drop(mastRef, { vy: 5, life: 1.8 });
+      }
       return;
     }
     const c = e.stormCast,
@@ -376,6 +444,35 @@ export function makeStormEnemy(E) {
     }
     if (E.form === 'conch') rings.slice(1).forEach((p, i) => (p.rotation.z = G.t * (0.5 + i * 0.2)));
     if (core && !e.flash) core.material.emissiveIntensity = 0.4 + f * 0.4 + (e.stormAwakened ? 0.2 : 0);
+    const fx = G.mobFx,
+      q = e.g.position,
+      run = Math.min(1, m.speed / 3);
+    if (E.form === 'gazelle') {
+      inner.position.y += Math.abs(Math.sin(m.phase)) * a * 0.13 * scale;
+      if (!e.flash) M.gold.emissiveIntensity = 0.5 + run * 1.3 + Math.sin(G.t * 18) * 0.25 * run;
+      if (run > 0.55 && Math.random() < dt * 10) fx?.puff(q.x, E.h * 0.95, q.z, 1, 0xfff07a, 2.2, 0.25, -2, 0.5);
+    } else if (E.form === 'manta') {
+      cloud.children.forEach((n, i) => (n.position.y = Math.sin(G.t * 2.2 + i * 1.7) * 0.04));
+      if (Math.random() < dt * 6) fx?.puff(q.x, inner.position.y + 0.15, q.z, 1, 0xffffff, 0.4, 0.9, 0.3, 0.8);
+    } else if (E.form === 'heron') {
+      cape.rotation.x = 0.12 + a * 0.55 + Math.sin(G.t * 6) * 0.08 * (0.4 + a);
+      const zap = Math.sin(G.t * 2.1 + m.phase * 0.01) > 0.9 || strike > 0 || f > 0;
+      if (!e.flash) M.light.emissiveIntensity = zap ? 2.2 : 0.7;
+      if (zap && Math.random() < dt * 20) {
+        const w = tipRef.getWorldPosition(m.tmp || (m.tmp = new THREE.Vector3()));
+        fx?.puff(w.x, w.y, w.z, 1, 0xfff07a, 1.6, 0.22, -3, 0.2);
+      }
+    } else if (E.form === 'conch') {
+      cloud.position.y = 2.95 + Math.sin(G.t * 1.8) * 0.08;
+      cloud.scale.setScalar(1 + f * 0.45);
+      bolt.visible = f > 0 ? Math.sin(G.t * 38) > -0.2 : Math.sin(G.t * 1.9) > 0.96;
+      if (Math.random() < dt * (5 + f * 25))
+        fx?.puff(q.x, inner.position.y + 2.7 * scale, q.z, 1, 0x9fd0ff, 0.25, 0.45, -14, 0.9);
+    } else if (E.form === 'crab') {
+      if (!c && !strike)
+        arms.forEach((p, i) => (p.rotation.y = (i ? 1 : -1) * Math.max(0, Math.sin(G.t * 3.2 + i * 2.1)) ** 4 * 0.55));
+      mastRef.rotation.z = Math.sin(m.phase * 0.5) * 0.13 * (0.3 + a);
+    }
   };
   return m;
 }

@@ -103,6 +103,13 @@ const DEATH = {
   sand_vulture: [0x2fa893, [0x2fa893, 0xe9b749]],
   sand_jackal: [0x4a4a5c, [0x2b2b38, 0xe9b749, 0x6fd2e0]],
   sand_mirage: [0x2fb5b0, [0x1f6f78, 0xf5f1e6, 0x2fb5b0]],
+  storm_runner: [0xf4f7ff, [0xf4f7ff, 0xffe14a, 0x7fd8ff]],
+  storm_splitter: [0x9a7fe0, [0x9a7fe0, 0xffffff]],
+  storm_pikeman: [0xe2604a, [0xb5372e, 0xd0e8e4, 0xffe14a]],
+  storm_caller: [0xff9a6a, [0xff9a6a, 0x474c78, 0x59627a]],
+  storm_anchor: [0x2fa58c, [0x2fa58c, 0xd9742a, 0xd0e8e4]],
+  storm_charger: [0xfff07a, [0x3b3f6e, 0x6268b8, 0xfff07a]],
+  storm_shell: [0xe2604f, [0xe2604f, 0x6b7388, 0x9be8ff]],
 };
 for (const [k, [c, d]] of Object.entries(DEATH))
   if (ETYPES[k]) Object.assign(ETYPES[k], { deathColor: c, deathDebris: d });
