@@ -13,6 +13,7 @@ import { CHSET } from '../data/items.js';
 import { desertIcon } from './desert-icons.js';
 import { swampIcon } from './swamp-icons.js';
 import { cuteGearIcon } from './cute-gear-icons.js';
+import { mythIcon } from './myth-icons.js';
 import { gearMarkHtml } from './gear-new.js';
 export const ICON = { ...Object.fromEntries(HERO_KEYS.map(k => [k, CLASSES[k].icon])), armor: '🛡️', acc: '💍' }; // 영웅 무기 아이콘은 data/heroes.js 의 icon (빠진 영웅이 없도록 한 곳에서)
 export const FALLBACK = { weapon: '⚔️', any: '📦' }; // 모르는 영웅/슬롯 키 → 'undefined' 대신 일반 아이콘
@@ -24,7 +25,7 @@ const emojiIcon = it => (!it ? FALLBACK.any : it.s === 'weapon' ? weaponIcon(it.
 export const icon = it => {
   const old = it ? legacyIcon(it) : null;
   const meta = old ? { cls: old.match(/class="([^"]+)"/)?.[1], label: old.match(/aria-label="([^"]+)"/)?.[1] } : { label: it ? E.SLOTS[it.s] : '' };
-  return (it && cuteGearIcon(it, meta)) || old || emojiIcon(it);
+  return (it && mythIcon(it)) || (it && cuteGearIcon(it, meta)) || old || emojiIcon(it);
 };
 
 export const setOf = E.setOf;

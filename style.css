@@ -1392,3 +1392,4 @@ body:not(.practiceSandbox):not(.mobileApp):has(#bossHud:not(.hidden)) #note{top:
 .mythCh{margin:6px auto;max-width:720px}.mythCh>small{display:block;color:#b8a8d0;margin-bottom:3px}.mythCh>div{display:flex;flex-wrap:wrap;gap:6px}.mythCh .gbtn{min-width:58px;min-height:40px}
 #twShard{color:#ffb0d6}
 @media (max-width:520px){.mythShop{gap:6px}.mythIt{width:calc(33.3% - 6px);min-width:112px;box-sizing:border-box;padding:8px 4px}.mythIt .gbtn{min-width:0;width:92%}.mythIt small{font-size:11.5px}}
+.mythGearImg{object-fit:contain;filter:drop-shadow(0 0 4px #ff6fae99);user-select:none}.mythIt.gear .mythIc{width:72px;height:72px}.mythIt.gear .mythIc .mythGearImg{width:72px;height:72px}.icard.myth .ic>.mythGearImg{width:52px;height:52px}
