@@ -121,10 +121,34 @@ test('초월: 같은 부위 신화만 재료, 장착·잠금 재료 불가, 5단
   s.eq.fighter = { weapon: w[1].id };
   assert.equal(M.transcend(s, w[0].id, w[1].id)[1], 'worn');
   s.eq.fighter = {};
-  for (let i = 1; i <= 5; i++) assert.equal(M.transcend(s, w[0].id, w[i].id)[1], 'ok');
+  // 1초월 2개 · 2초월 4개 · … · 5초월 10개 (모두 30개)
+  assert.equal(M.transcend(s, w[0].id, w[1].id)[1], 'lack');
+  s.inv.push(...Array.from({ length: 25 }, () => M.mythGear('weapon', r)));
+  let used = 0;
+  for (let t = 1; t <= 5; t++) {
+    const pick = M.transcendPick(s, w[0].id);
+    assert.equal(pick.need, 2 * t);
+    assert.equal(pick.mats.length, 2 * t);
+    const [, why, got] = M.transcend(s, w[0].id, pick.mats);
+    assert.equal(why, 'ok');
+    assert.equal(got.t, t);
+    used += got.used;
+  }
+  assert.equal(used, 30);
   assert.equal(w[0].t, 5);
-  assert.equal(M.transcend(s, w[0].id, w[6].id)[1], 'max');
+  assert.equal(M.transcend(s, w[0].id, s.inv.find(x => x !== w[0] && x.s === 'weapon').id)[1], 'max');
   assert.equal(s.inv.length, 3);
+  // 이미 초월한 재료는 들어간 개수만큼 쳐 준다: 1초월(=3개 값) 하나 + 새것 하나 → 2초월(4개 필요)
+  const z = P.empty(),
+    g = [0, 1, 2, 3, 4, 5].map(() => M.mythGear('acc', r));
+  z.inv.push(...g);
+  assert.equal(M.transcend(z, g[0].id, [g[1].id, g[2].id])[1], 'ok');
+  assert.equal(M.transcend(z, g[3].id, [g[4].id, g[5].id])[1], 'ok');
+  assert.equal(M.mythWorth(g[3]), 3);
+  assert.equal(M.transcend(z, g[0].id, [g[3].id])[1], 'lack');
+  z.inv.push(M.mythGear('acc', r));
+  assert.equal(M.transcend(z, g[0].id, [g[3].id, z.inv.at(-1).id])[1], 'ok');
+  assert.equal(g[0].t, 2);
 });
 
 test('소탕: 별 3개 스테이지만, 소탕권 1장 소모, 보상은 끝까지 깬 판과 같다', () => {
@@ -146,15 +170,22 @@ test('소탕: 별 3개 스테이지만, 소탕권 1장 소모, 보상은 끝까�
 test('서버: 실비아 조각 지급 → 교환 → 초월 → 소탕, 한도 초과 구매는 막힌다', async () => {
   const db = fixture(s => {
     s.st['3-1'] = 3;
-    s.myth = { sh: 45 };
+    s.myth = { sh: 65 };
     return s;
   });
   const a = await act(db, { p_action: 'myth_buy', p_item: 'gear', p_slot: 'weapon' });
   assert(a.data.ok && a.data.got.it.set === 'gumiho');
   const b = await act(db, { p_action: 'myth_buy', p_item: 'gear', p_slot: 'weapon' });
+  const c = await act(db, { p_action: 'myth_buy', p_item: 'gear', p_slot: 'weapon' });
   assert.equal(saved(db).myth.sh, 5);
   assert.equal((await act(db, { p_action: 'myth_buy', p_item: 'gear', p_slot: 'acc' })).data.reason, 'poor');
-  const up = await act(db, { p_action: 'myth_up', p_item: a.data.got.it.id, p_source: b.data.got.it.id });
+  const one = await act(db, { p_action: 'myth_up', p_item: a.data.got.it.id, p_source: b.data.got.it.id });
+  assert.equal(one.data.reason, 'lack');
+  const up = await act(db, {
+    p_action: 'myth_up',
+    p_item: a.data.got.it.id,
+    p_source: b.data.got.it.id + ',' + c.data.got.it.id,
+  });
   assert(up.data.ok && up.data.got.t === 1);
   assert.equal(saved(db).inv.length, 1);
   assert.equal(saved(db).inv[0].t, 1);

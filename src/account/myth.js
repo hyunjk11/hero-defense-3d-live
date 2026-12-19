@@ -8,7 +8,7 @@ import { kstDay } from './steel.js';
 export const MYTH = Object.freeze({
   set: 'gumiho',
   // 실비아 처치: 조각은 반드시, 완성품은 아주 낮은 확률 (천장 없음)
-  drop: { normal: { min: 2, max: 3, gear: 0.005 }, hard: { min: 3, max: 5, gear: 0.01 } },
+  drop: { normal: { min: 1, max: 2, gear: 0.005 }, hard: { min: 2, max: 3, gear: 0.01 } },
   shop: { gear: { price: 20 }, ticket: { price: 3, daily: 1 }, sweep: { price: 2, daily: 2 } },
   cap: 9999,
   hold: 99,
@@ -121,20 +121,43 @@ export function mythBuy(save, item, slot, now = Date.now(), r = Math.random) {
   write(save, v, kstDay(now));
   return [save, 'ok', { item, price: S.price, ...(it ? { it } : {}) }];
 }
-// 초월: 같은 세트·같은 부위 신화를 재료로. 재료가 이미 초월돼 있으면 그 단계도 함께 넘어온다.
-// 반환 [save, 'ok'|'none'|'max'|'kind'|'worn', 결과]
-export function transcend(save, id, mat) {
+// 초월: 같은 세트·같은 부위 신화를 재료로. 단계가 오를수록 재료가 2개씩 더 든다 (1초월 2개 · 2초월 4개 · … · 5초월 10개).
+// 한 번에 한 단계. 이미 초월한 장비를 재료로 넣으면 거기 들어간 개수만큼 쳐 준다 (남는 몫은 사라진다).
+export const transcendNeed = t => 2 * ((t || 0) + 1); // 지금 t 단계인 장비를 한 단계 올리는 데 드는 개수
+export const mythWorth = it => 1 + (it.t || 0) * ((it.t || 0) + 1); // 재료로 넣었을 때 쳐 주는 개수
+const matOk = (save, a, b) =>
+  b && b !== a && isMyth(b) && b.set === a.set && b.s === a.s && !E.isEquipped(save, b.id) && !E.isLocked(save, b.id);
+// 지금 가방에서 쓸 재료 고르기: 값이 작은 것부터 필요한 만큼. 모자라면 { need, have, mats: null }
+export function transcendPick(save, id) {
+  const inv = save.inv || [],
+    a = inv.find(x => x.id === id);
+  if (!a || !isMyth(a) || (a.t || 0) >= MYTH_T) return null;
+  const need = transcendNeed(a.t),
+    pool = inv.filter(b => matOk(save, a, b)).sort((x, y) => mythWorth(x) - mythWorth(y) || (x.e || 0) - (y.e || 0)),
+    mats = [];
+  let have = 0;
+  for (const b of pool) {
+    if (have >= need) break;
+    mats.push(b.id);
+    have += mythWorth(b);
+  }
+  return { need, have: pool.reduce((n, b) => n + mythWorth(b), 0), mats: have >= need ? mats : null };
+}
+// 반환 [save, 'ok'|'none'|'max'|'kind'|'worn'|'lack', 결과]
+export function transcend(save, id, mats) {
   const inv = save.inv || [],
     a = inv.find(x => x.id === id),
-    b = inv.find(x => x.id === mat);
-  if (!a || !b || a === b || !isMyth(a) || !isMyth(b)) return [save, 'none', null];
-  if (a.set !== b.set || a.s !== b.s) return [save, 'kind', null];
+    ids = [...new Set(Array.isArray(mats) ? mats : String(mats || '').split(','))].filter(Boolean),
+    list = ids.map(m => inv.find(x => x.id === m));
+  if (!a || !ids.length || list.some(b => !b || b === a || !isMyth(b)) || !isMyth(a)) return [save, 'none', null];
+  if (list.some(b => a.set !== b.set || a.s !== b.s)) return [save, 'kind', null];
   if ((a.t || 0) >= MYTH_T) return [save, 'max', null];
-  if (E.isEquipped(save, mat) || E.isLocked(save, mat)) return [save, 'worn', null];
-  a.t = Math.min(MYTH_T, (a.t || 0) + 1 + (b.t || 0));
-  a.e = Math.max(a.e || 0, b.e || 0);
-  inv.splice(inv.indexOf(b), 1);
-  return [save, 'ok', { item: id, t: a.t }];
+  if (list.some(b => E.isEquipped(save, b.id) || E.isLocked(save, b.id))) return [save, 'worn', null];
+  if (list.reduce((n, b) => n + mythWorth(b), 0) < transcendNeed(a.t)) return [save, 'lack', null];
+  a.t = (a.t || 0) + 1;
+  a.e = Math.max(a.e || 0, ...list.map(b => b.e || 0));
+  for (const b of list) inv.splice(inv.indexOf(b), 1);
+  return [save, 'ok', { item: id, t: a.t, used: list.length }];
 }
 // 소모 (입장권·소탕권). 없으면 false
 export function mythSpend(save, key, now = Date.now()) {

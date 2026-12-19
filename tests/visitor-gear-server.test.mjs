@@ -150,6 +150,6 @@ test('실비아 처치는 3장부터(도전 모드 8웨이브부터) 인정되�
   const solo = fixture();
   run(solo, { stage: '3-1', wave: 3 });
   const r = await settle(solo, 'normal_settle', 3, { p_silvia: 1 });
-  assert(r.data.ok && r.data.shards >= 2 && r.data.shards <= 3);
+  assert(r.data.ok && r.data.shards >= 1 && r.data.shards <= 2);
   assert.equal(saved(solo).myth.sh, r.data.shards);
 });

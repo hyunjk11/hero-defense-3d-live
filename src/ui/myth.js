@@ -27,6 +27,7 @@ const WHY = {
   worn: '장착했거나 잠근 장비는 재료로 쓸 수 없어요.',
   stars: '별 3개로 깬 스테이지만 소탕할 수 있어요.',
   ticket: '소탕권이 없어요.',
+  lack: '재료가 모자라요.',
   none: '할 수 없는 동작이에요.',
   pending: Acc.SAVE_WAIT_MESSAGE,
 };
@@ -73,6 +74,7 @@ async function call(cmd, local) {
 }
 const tabs = () =>
   `<div class="ftabs" id="mythTabs">${[
+    ['store', '💰 상점'],
     ['shop', '🦊 교환'],
     ['up', '❖ 초월'],
     ['sweep', '🧹 소탕'],
@@ -80,7 +82,7 @@ const tabs = () =>
     .map(([k, n]) => `<button class="ftab${view === k ? ' on' : ''}" data-view="${k}">${n}</button>`)
     .join('')}</div>`;
 const head = v =>
-  `<button id="mythClose" class="gbtn sm xbtn ui-x">✕</button><div class="gtitle">🦊 실비아의 교환소</div>${tabs()}<div class="mythWallet"><span>❖ 실비아의 조각 <b id="mythSh">${v.sh}</b></span><span>🎟 던전 입장권 <b>${v.tk}</b></span><span>🧹 소탕권 <b>${v.sw}</b></span></div>`;
+  `<button id="mythClose" class="gbtn sm xbtn ui-x">✕</button><div class="gtitle">💰 상점</div>${tabs()}<div class="mythWallet"><span>❖ 실비아의 조각 <b id="mythSh">${v.sh}</b></span><span>🎟 던전 입장권 <b>${v.tk}</b></span><span>🧹 소탕권 <b>${v.sw}</b></span></div>`;
 
 function shopHtml(s, v) {
   const S = M.MYTH.shop,
@@ -102,7 +104,7 @@ function shopHtml(s, v) {
     })
     .join('');
   return `<div class="labSub">${esc(set.n)} · 진서윤 전용 신화 장비 · 조각은 실비아를 쓰러뜨리면 얻습니다</div><div class="mythShop">${gear}${use}</div>
-    <div class="mythSet">${set.bonuses.map(b => `<div><b>${b.pieces}세트</b> ${esc(b.desc)}</div>`).join('')}<div><b>초월</b> 같은 부위 신화 장비를 재료로 최대 ${MYTH_T}단계 · 단계마다 그 부위 주 능력치 +20%</div></div>
+    <div class="mythSet">${set.bonuses.map(b => `<div><b>${b.pieces}세트</b> ${esc(b.desc)}</div>`).join('')}<div><b>초월</b> 같은 부위 신화 장비를 재료로 최대 ${MYTH_T}단계 (1초월 2개 · 2초월 4개 · 3초월 6개 · 4초월 8개 · 5초월 10개) · 단계마다 그 부위 주 능력치 +20%</div></div>
     <div class="dgInfo"><small>구매 횟수는 매일 한국 시간 0시에 초기화됩니다.</small></div>`;
 }
 function upHtml(s) {
@@ -110,15 +112,18 @@ function upHtml(s) {
   if (!list.length)
     return '<div class="mythEmpty">가방에 신화 장비가 없어요. 교환 탭에서 조각으로 살 수 있습니다.</div>';
   const a = list.find(x => x.id === pick) || null,
-    mats = a
-      ? list.filter(x => x !== a && x.set === a.set && x.s === a.s && !E.isEquipped(s, x.id) && !E.isLocked(s, x.id))
-      : [];
-  const after = a && (a.t || 0) < MYTH_T ? { ...a, t: Math.min(MYTH_T, (a.t || 0) + 1 + (mats[0]?.t || 0)) } : null;
-  return `<div class="labSub">초월할 신화 장비를 고르세요 (가방에 있는 장비만)</div><div class="mythInv">${list.map(it => tile(it, s, it.id === pick ? 'sel' : '')).join('')}</div>
+    pk = a ? M.transcendPick(s, a.id) : null,
+    after = pk ? { ...a, t: (a.t || 0) + 1 } : null,
+    label = !pk
+      ? '이미 5초월'
+      : pk.mats
+        ? `❖ ${after.t}초월 (재료 ${pk.mats.length}개 사용 · 보유 ${pk.have}/${pk.need})`
+        : `재료 부족: 같은 부위 신화 장비 ${pk.need}개 필요 (보유 ${pk.have})`;
+  return `<div class="labSub">초월할 신화 장비를 고르세요 (가방에 있는 장비만) · 재료: ${[1, 2, 3, 4, 5].map(t => `${t}초월 ${2 * t}개`).join(' · ')}</div><div class="mythInv">${list.map(it => tile(it, s, it.id === pick ? 'sel' : '')).join('')}</div>
     ${
       a
         ? `<div class="mythUp"><div>${card(a)}</div><div class="mythArrow">→</div><div>${after ? card(after, a) : '<div class="icard empty">최대 단계</div>'}</div></div>
-    <div class="dgGo"><button id="mythUpBtn" class="gbtn main" ${busy || !after || !mats.length ? 'disabled' : ''}>${!after ? '이미 5초월' : mats.length ? `❖ 초월 (재료 ${mats.length}개 보유 · 1개 사용)` : '같은 부위 신화 장비가 하나 더 필요해요'}</button></div>`
+    <div class="dgGo"><button id="mythUpBtn" class="gbtn main" ${busy || !pk?.mats ? 'disabled' : ''}>${label}</button></div>`
         : ''
     }`;
 }
@@ -158,6 +163,11 @@ function render() {
       (b.onclick = () => {
         if (view === b.dataset.view) return;
         Snd.play('ui');
+        if (b.dataset.view === 'store') {
+          closeMyth(true);
+          document.querySelector('#twRail .railBtn[data-go="shop"]')?.click();
+          return;
+        }
         view = b.dataset.view;
         render();
       }),
@@ -208,23 +218,21 @@ async function transcend() {
   const s = Acc.load(),
     a = s.inv.find(x => x.id === pick);
   if (!a || busy) return;
-  const mat = s.inv
-    .filter(
-      x => x !== a && isMyth(x) && x.set === a.set && x.s === a.s && !E.isEquipped(s, x.id) && !E.isLocked(s, x.id),
-    )
-    .sort((x, y) => (x.t || 0) - (y.t || 0) || (x.e || 0) - (y.e || 0))[0];
-  if (!mat) return;
+  const pk = M.transcendPick(s, a.id);
+  if (!pk?.mats) return;
   if (
     !(await askConfirm({
       title: '초월',
       icon: '❖',
-      body: `${a.n}: 초월할까요? 재료 ${mat.n}${mat.e ? ` +${mat.e}` : ''} 1개가 사라집니다.`,
+      body: `${a.n}: ${(a.t || 0) + 1}초월할까요? 같은 부위 신화 장비 ${pk.mats.length}개가 재료로 사라집니다.`,
       ok: '초월',
     })) ||
     busy
   )
     return;
-  const r = await call({ p_action: 'myth_up', p_item: a.id, p_source: mat.id }, d => M.transcend(d, a.id, mat.id));
+  const r = await call({ p_action: 'myth_up', p_item: a.id, p_source: pk.mats.join(',') }, d =>
+    M.transcend(d, a.id, pk.mats),
+  );
   G.mythLast = r;
   if (r?.ok) {
     Snd.play('levelUp');
@@ -322,6 +330,8 @@ if (typeof document !== 'undefined')
   document.addEventListener(
     'click',
     e => {
+      const tab = e.target.closest?.('#shopMythTabs [data-myth]');
+      if (tab) return openMyth(tab.dataset.myth); // 상점 화면의 탭 → 교환 · 초월 · 소탕
       if (!open || e.target.closest?.('#mythPanel,#gConfirm')) return;
       const b = e.target.closest?.('.railBtn,#twGo,#twMail,#twMenu,#twPractice');
       if (b && b.dataset.go !== 'myth' && b.id !== 'twMore') closeMyth(true);

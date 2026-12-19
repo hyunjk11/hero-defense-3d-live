@@ -22,10 +22,14 @@ export function townArgs(a) {
     (!MY.MYTH_ITEMS.includes(a.p_item) || (a.p_item === 'gear' ? !SLOT_KEYS.includes(a.p_slot) : 'p_slot' in a))
   )
     fail();
-  if (a.p_action === 'myth_up' && (!ID.test(a.p_item || '') || !ID.test(a.p_source || '') || a.p_item === a.p_source))
-    fail();
+  if (a.p_action === 'myth_up') {
+    // p_source = 재료 id 를 쉼표로 이은 글자 (최대 10개, 중복·자기 자신 불가)
+    const ids = String(a.p_source || '').split(',');
+    if (!ID.test(a.p_item || '') || ids.length > 10 || new Set(ids).size !== ids.length) fail();
+    if (ids.some(x => !ID.test(x) || x === a.p_item)) fail();
+  }
   if (a.p_action === 'sweep' && !Object.hasOwn(STAGES, a.p_item)) fail();
-  if (a.p_action === 'myth_up') return { mat: a.p_source };
+  if (a.p_action === 'myth_up') return { mat: a.p_source.split(',') };
   return a.p_action === 'research'
     ? { type: a.p_type, stat: a.p_stat }
     : a.p_action === 'exchange'
