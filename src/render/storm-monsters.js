@@ -76,7 +76,8 @@ export function makeStormEnemy(E) {
     tentacles = [],
     rings = [],
     plates = [];
-  let head, core, tail, tipRef, mastRef, cape, cloud, bolt;
+  let head, core, tail, tipRef, mastRef, cape, cloud, bolt, spire;
+  const sparks = [];
   const wing = (p, side, length = 1.3) => {
     const w = group(p, side * 0.35, 0, 0);
     wings.push(w);
@@ -378,6 +379,43 @@ export function makeStormEnemy(E) {
         [0.45, 0.72, -0.5],
       ])
         part(p, 'pale', x, y, z, 0.2, 0.28, 0.12);
+  } else if (E.form === 'thunderlord') {
+    // 보스: 먹구름을 타고 다니는 번개의 왕. 금빛 후광, 번개 깃 끝
+    tint('light', 0xfff3a0, 0xffc820);
+    tint('gold', 0xf2c84b);
+    M.cloud = mat(0x4a5578);
+    M.cloud2 = mat(0x6a78a0);
+    cloud = group(inner, 0, 0.3, -0.05);
+    for (const [x, y, z, r] of [
+      [0, 0, 0, 0.75],
+      [-0.75, -0.05, 0.15, 0.55],
+      [0.75, -0.05, 0.1, 0.55],
+      [-0.3, 0.05, -0.6, 0.5],
+      [0.4, 0, 0.55, 0.5],
+      [1.25, -0.1, -0.2, 0.36],
+      [-1.25, -0.1, -0.15, 0.36],
+    ])
+      part(cloud, x * z > 0 ? 'cloud2' : 'cloud', x, y, z, r, r * 0.55, r);
+    wings.forEach((w, i) => {
+      const sp = part(w, 'light', (i ? 1 : -1) * 1.25, 0.25, -0.1, 0.1, 0.1, 0.1);
+      sparks.push(sp);
+    });
+  } else if (E.form === 'medusa') {
+    // 중간 보스: 분홍빛 갓에 빛나는 점, 꼭대기의 피뢰침
+    tint('shell', 0xd060c0);
+    tint('blue', 0x7a4ad0);
+    tint('light', 0xfff3a0, 0xffc820);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * 6.283 + 0.4;
+      sparks.push(part(inner, 'light', Math.cos(a) * 0.52, 0.86, Math.sin(a) * 0.52, 0.09, 0.06, 0.09));
+    }
+    spire = group(inner, 0, 1.0, 0);
+    beam(spire, [0, 0, 0], [0, 0.55, 0], 0.035, 'gold');
+    sparks.push(part(spire, 'light', 0, 0.65, 0, 0.13, 0.13, 0.13));
+  } else if (E.form === 'eel') {
+    // 뇌정 군주가 부르는 번개 조각: 노랗게 빛나는 등지느러미
+    tint('light', 0xfff3a0, 0xffc820);
+    tint('blue', 0x3a5ad0);
   }
   const rest = segments.map(s => s.position.clone()),
     m = {
@@ -412,6 +450,20 @@ export function makeStormEnemy(E) {
         if (cape) fx?.drop(cape, { mode: 'leaf', life: 2.2 });
         if (cloud) fx?.drop(cloud, { vx: 0, vz: 0, vy: 1.5, life: 1.2, ground: 2 });
         if (mastRef) fx?.drop(mastRef, { vy: 5, life: 1.8 });
+        const q = e.g.position;
+        if (E.form === 'thunderlord') {
+          wings.forEach(w => fx?.drop(w, { mode: 'leaf', life: 2.6, ground: 0.2 }));
+          fx?.drop(rings[rings.length - 1], { vy: 6, life: 2 });
+          fx?.puff(q.x, E.h * 0.5, q.z, 40, 0xfff07a, 9, 0.6, -4, 1);
+          fx?.puff(q.x, 0.6, q.z, 20, 0x8a96c0, 3, 1.2, 0.6, 1.4);
+          fx?.ring(q, 3, 0xfff07a, 0.6);
+          cloud.visible = false;
+        } else if (E.form === 'medusa') {
+          tentacles.forEach(t => fx?.drop(t, { mode: 'wiggle', life: 2.2, ground: 0.15 }));
+          fx?.drop(spire, { vy: 5, life: 1.8 });
+          fx?.puff(q.x, inner.position.y, q.z, 30, 0xff9ee8, 6, 0.7, -6, 1);
+          fx?.ring(q, 2.2, 0xfff07a, 0.5);
+        }
       }
       return;
     }
@@ -472,6 +524,43 @@ export function makeStormEnemy(E) {
       if (!c && !strike)
         arms.forEach((p, i) => (p.rotation.y = (i ? 1 : -1) * Math.max(0, Math.sin(G.t * 3.2 + i * 2.1)) ** 4 * 0.55));
       mastRef.rotation.z = Math.sin(m.phase * 0.5) * 0.13 * (0.3 + a);
+    } else if (E.form === 'thunderlord') {
+      const rage = e.stormAwakened ? 1 : 0,
+        zap = Math.sin(G.t * 2.3) > 0.82 || f > 0 || strike > 0 || (rage && Math.sin(G.t * 9) > 0.2);
+      cloud.children.forEach((n, i) => (n.position.y += Math.sin(G.t * 2.4 + i * 1.3) * 0.0015));
+      cloud.rotation.y = G.t * 0.25;
+      cloud.scale.setScalar(1 + rage * 0.3 + f * 0.2);
+      if (!e.flash) {
+        M.light.emissiveIntensity = zap ? 2.4 : 0.8;
+        M.cloud.emissive.setHex(zap ? 0x5a6ad0 : 0);
+      }
+      sparks.forEach(sp => sp.scale.setScalar(zap ? 0.2 : 0.1));
+      if (fx && zap && Math.random() < dt * 26) {
+        const sp = sparks[Math.random() < 0.5 ? 0 : 1].getWorldPosition(m.tmp || (m.tmp = new THREE.Vector3()));
+        fx.puff(sp.x, sp.y, sp.z, 1, 0xfff07a, 2.4, 0.25, -6, 0.2);
+        fx.puff(q.x + (Math.random() - 0.5) * 2, 0.5, q.z + (Math.random() - 0.5) * 2, 1, 0xfff07a, 0.3, 0.3, -16, 0.1);
+      }
+      if (fx && Math.random() < dt * 5) fx.puff(q.x, 0.45, q.z, 1, 0x8a96c0, 0.5, 1, 0.3, 1.3);
+      if (rage && !m.raged) {
+        fx?.ring(q, 2.8, 0xfff07a, 0.5);
+        fx?.puff(q.x, E.h * 0.5, q.z, 30, 0xfff07a, 8, 0.5, -3, 0.8);
+      }
+      m.raged = !!rage;
+    } else if (E.form === 'medusa') {
+      const pulse = Math.max(0, Math.sin(G.t * 2.6)) ** 2;
+      inner.scale.set(scale * (1 + pulse * 0.06), scale * (1 - pulse * 0.1 + f * 0.12), scale * (1 + pulse * 0.06));
+      const zap = f > 0 || Math.sin(G.t * 1.7) > 0.9;
+      if (!e.flash) M.light.emissiveIntensity = zap ? 2.4 : 0.7 + pulse * 0.5;
+      spire.rotation.z = Math.sin(G.t * 3) * 0.08;
+      if (fx && Math.random() < dt * (zap ? 26 : 3)) {
+        const t = tentacles[(Math.random() * tentacles.length) | 0].getWorldPosition(
+          m.tmp || (m.tmp = new THREE.Vector3()),
+        );
+        fx.puff(t.x, t.y - 0.8 * scale, t.z, 1, 0xfff07a, 1.2, 0.3, -4, 0.2);
+      }
+    } else if (E.form === 'eel') {
+      if (!e.flash) M.light.emissiveIntensity = 0.9 + Math.max(0, Math.sin(G.t * 12 + m.phase)) * 1.4;
+      if (fx && Math.random() < dt * 4) fx.puff(q.x, inner.position.y, q.z, 1, 0xfff07a, 1.2, 0.25, -3, 0.2);
     }
   };
   return m;
