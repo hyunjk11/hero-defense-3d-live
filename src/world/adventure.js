@@ -1080,13 +1080,29 @@ function updSpecials(dt) {
       }
       if (e.advTag === 'v_' + SILVIA_KEY) {
         silviaClear();
-        if (e.hp > 0) banner('🔮 실비아가 성을 지나 사라졌다…', '#c8c8c8', 1800);
+        if (e.hp > 0 && !e.silGone) banner('🔮 실비아가 성을 지나 사라졌다…', '#c8c8c8', 1800);
         if (!STAGE) ((A.silWave = G.wave + SILVIA.gap + Math.floor(R() * 3)), (A.silvia = null));
       }
       A.track.splice(i, 1);
     }
   }
 }
+
+// 웨이브 종료 판정(main.js): 살아 있는 적이 실비아뿐이면 웨이브를 넘긴다. 실비아는 그 자리에 남아 다음 웨이브에도 주문을 건다.
+// 판의 마지막 웨이브라면 실비아가 물러난다(쓰러뜨린 게 아니라 조각은 없다).
+G.silviaHold = () => {
+  if (!G.enemies.length || G.enemies.some(e => e.E.kind !== 'silvia' || e.dead || e.dying !== undefined)) return false;
+  if (!(STAGE && G.wave >= STAGE.waves)) return true;
+  for (const e of G.enemies.slice()) {
+    e.silGone = 1;
+    banner('🔮 실비아가 물러났다…', '#c8c8c8', 1800);
+    ringFx(e.g.position, 3, 0x4ae08a, 0.6);
+    emit(P, e.g.position.x, 2.5, e.g.position.z, 24, 0x4ae08a, 5, 0.7, -4, 1);
+    removeEnemy(e);
+    G.enemies.splice(G.enemies.indexOf(e), 1);
+  }
+  return true;
+};
 
 // ---------- 웨이브 전환 ----------
 function onWaveStart() {

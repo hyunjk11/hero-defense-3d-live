@@ -10,7 +10,7 @@ const walk = (x, z) => {
 };
 // 밀쳐내기: (ox,oz)에서 바깥으로 dist 만큼 0.22초에 걸쳐 밀고 짧게 띄움. 막힌 칸으로는 밀지 않음 · 비행/보스는 약하게
 export function knock(e, ox, oz, dist, up = 0.5) {
-  if (e.dead || e.E.fly) return;
+  if (e.dead || e.E.fly || e.E.kind === 'silvia') return; // 실비아는 마법진 자리에서 밀리지 않는다
   if (e.E.boss) {
     dist *= 0.25;
     up *= 0.3;

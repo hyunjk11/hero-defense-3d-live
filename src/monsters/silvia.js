@@ -111,11 +111,16 @@ export function silvia(e, dt, ctx) {
   e.sil0 ||= { x: p.x, z: p.z };
   const settled = G.t - e.bornT >= T.walk || Math.hypot(p.x - e.sil0.x, p.z - e.sil0.z) >= T.out,
     hp = G.hero?.g.position;
-  // 다른 몬스터가 모두 쓰러져 혼자 남으면 잠시 뒤 길을 따라 성 쪽으로 다가온다 (입구에 숨어서 웨이브가 끝나지 않는 일이 없게)
-  const alone = !G.spawnQ?.length && !G.enemies.some(o => o !== e && !o.dead && o.dying === undefined);
-  e.silAlone = alone ? e.silAlone || G.t : 0;
-  const still = settled && !(alone && G.t - e.silAlone > T.alone);
+  // 자리를 잡으면 끝까지 그 자리에서 주문만 건다. 혼자 남아도 다가오지 않는다:
+  // 웨이브는 실비아를 빼고 끝나고(world/adventure.js G.silviaHold), 실비아는 남아 다음 웨이브에도 주문을 건다.
+  const still = settled;
   e.spdK = still || S.cast ? STILL : 1;
+  if (still) {
+    // 지나가는 몬스터에 밀리거나 끌려가도 자리로 돌아온다
+    e.silAt ||= { x: p.x, z: p.z };
+    p.x = e.silAt.x;
+    p.z = e.silAt.z;
+  }
   if (still && hp) {
     let d = Math.atan2(hp.x - p.x, hp.z - p.z) - e.g.rotation.y;
     d = Math.atan2(Math.sin(d), Math.cos(d));

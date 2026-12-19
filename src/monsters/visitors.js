@@ -461,6 +461,11 @@ export function initVisitor(e) {
 }
 export function visitorTick(e, dt, ctx) {
   if (!e.vis || e.dead || e.dying !== undefined) return;
+  if (e.silAt) {
+    // 실비아: 자리를 잡은 뒤에는 기절 중에도 밀리지 않는다 (monsters/silvia.js)
+    e.g.position.x = e.silAt.x;
+    e.g.position.z = e.silAt.z;
+  }
   if (e.stunT > 0 && !e.vis.flip) return; // 기절 중에는 기술도 멈춤
   TICK[e.E.kind](e, dt, ctx);
   if (!e.dig)
