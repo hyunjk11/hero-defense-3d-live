@@ -170,7 +170,7 @@ const near = (x, z, r) => G.enemies.filter(e => alive(e) && Math.hypot(e.g.posit
 
 // 권갑 '여우구슬 아홉 개': 평타가 맞을 때마다 여우불 구슬이 하나씩 생겨 주인 주위를 돈다 (heroes/fighter.js → G.gumihoTry).
 // 아홉 개가 차면 한꺼번에 근처 적에게 날아가 터진다. 맞은 적이 그 타격에 죽어도 쌓인다 — 한 방에 잡는 판에서도 차게.
-G.gumihoN = { orb: 0, volley: 0, orbHit: 0, ward: 0, wardBurst: 0, bell: 0, bellStun: 0 };
+G.gumihoN = { orb: 0, volley: 0, orbHit: 0, orbDmg: 0, ward: 0, wardBurst: 0, bell: 0, bellStun: 0 };
 const ORB_GEO = new THREE.SphereGeometry(1, 12, 10),
   shots = []; // 날아가는 구슬
 function orbMesh() {
@@ -218,13 +218,14 @@ function orbVolley(own, O) {
     );
   if (!foes.length) return;
   const t = own.mythGear?.weapon?.t || 0,
-    dmg = stat.dmg() * (ORB.mul + ORB.tMul * t);
+    k = ORB.mul + ORB.tMul * t,
+    mode = own.adv?.k === 'dragon' ? 'ranged' : 'melee'; // 평타와 같은 보정(특성·치명타)을 구슬마다 따로 받는다
   O.list.forEach((m, i) =>
     shots.push({
       m,
       own,
       tgt: foes[i % foes.length],
-      dmg,
+      dmg: stat.dmg(undefined, foes[i % foes.length], mode) * k,
       wait: i * 0.05,
       t: 0,
       run: G.tiles,
@@ -240,10 +241,11 @@ function orbBoom(s, hit) {
   const q = s.m.position;
   if (hit) {
     asOwner(s.own, () => {
-      hurt(hit, s.dmg, '#ff9ac8', false);
+      hurt(hit, s.dmg, '#ff9ac8', true);
       for (const e of near(q.x, q.z, ORB.r)) if (e !== hit) hurt(e, s.dmg * ORB.splash, '#ffc2dd', false);
     });
     G.gumihoN.orbHit++;
+    G.gumihoN.orbDmg += s.dmg;
   }
   ringFx(q, ORB.r, COL, 0.3);
   emit(PB, q.x, q.y, q.z, 10, COL, 5, 0.35);
