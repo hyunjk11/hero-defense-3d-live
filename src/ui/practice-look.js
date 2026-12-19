@@ -173,7 +173,8 @@ function frame(now) {
     huge = big && HUGE.has(h.awForm.id),
     p = h.g.position,
     k = Math.min(1, dt * 8);
-  cam.target.lerp(goal.set(p.x, p.y + (big ? (huge ? 2.3 : 1.6) : 1.5), p.z), k);
+  const lift = big ? (h.awForm.f?.hoverY?.() || 0) * 0.8 : 0; // 떠 있는 변신(천기권사)은 뜬 높이만큼 올려 본다
+  cam.target.lerp(goal.set(p.x, p.y + lift + (big ? (huge ? 2.3 : 1.6) : 1.5), p.z), k);
   cam.r += ((big ? (huge ? 11.5 : 8) : 8) - cam.r) * k;
   if (G.phase === 'build' && !h.path?.length && !(h.dead > 0)) h.g.rotation.y = h.face = cam.theta + state.turn;
 }

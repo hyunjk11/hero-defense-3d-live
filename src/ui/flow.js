@@ -2,6 +2,7 @@ import { activateStageRepeat, makeRepeatHandoff, receiveStageRepeat, stopStageRe
 import { startPractice, preparePractice } from './practice.js';
 import { prepareHardParty, startHardParty } from '../heroes/hard-party.js';
 import { heroBadges } from './hero-badges.js';
+import { awakeningLevel } from '../data/awakening.js';
 // ================= 화면 흐름: 인트로 → 로그인 → 메인 메뉴 → 마을 → 출정(기존 디펜스) → 마을 귀환 =================
 import { Snd } from '../audio/audio.js';
 import * as THREE from 'three';
@@ -228,7 +229,7 @@ function refreshTown() {
   $('twBonus').innerHTML = `<div class="lbl">${heroN(cls)} 장비 보너스</div>` + bonusHtml(E.bonus(s, cls)); $('twBest').textContent = s.bestWave; $('twRuns').textContent = s.stats.runs; $('twKills').textContent = s.stats.kills;
   $('twAcct').innerHTML = A.user ? `<span data-native-emoji>${esc(s.nick || A.user.email)}</span> · <span class="sync s_${A.sync}">${Acc.syncText()}</span>` : `<span data-native-emoji>${esc(s.nick || '게스트')}</span> · <span class="sync">게스트 (이 기기 저장)</span>`;
   $('twAcct').classList.toggle('hidden', !Acc.serverSaveState() && (!A.user || ['saved','local'].includes(A.sync)));
-  const hh = VISIBLE_HEROES.map(h => { const l = s.heroLv[h], lock = !Sh.heroOwned(h); return `<button class="hcard ${h === cls ? 'sel' : ''} ${lock ? 'locked' : ''} ${CLASSES[h].paid ? 'paid' : ''}" data-h="${h}"><b>${lock ? '🔒 ' : ''}${heroN(h)}</b><small>${lock ? '상점에서 구매' : heroBadges(HG.available()?HG.level(h):null,l.hp,l.atk)}</small>${!lock && AD.advOf(h, s.adv[h]) ? `<em class="advT" style="--ac:${AD.advOf(h, s.adv[h]).c}">${AD.advOf(h, s.adv[h]).icon} ${AD.advOf(h, s.adv[h]).n}</em>` : ''}${lock ? '' : `<span class="dots">${heroDots(s, h)}</span>`}</button>`; }).join(''); if ($('twHeroes')._h !== hh) { $('twHeroes')._h = hh; $('twHeroes').innerHTML = hh; }
+  const hh = VISIBLE_HEROES.map(h => { const l = s.heroLv[h], lock = !Sh.heroOwned(h); return `<button class="hcard ${h === cls ? 'sel' : ''} ${lock ? 'locked' : ''} ${CLASSES[h].paid ? 'paid' : ''}" data-h="${h}"><b>${lock ? '🔒 ' : ''}${heroN(h)}</b><small>${lock ? '상점에서 구매' : heroBadges(HG.available()?HG.level(h):null,l.hp,l.atk,HG.awakeningEnabled()?awakeningLevel(HG.HG.growth,h,s.adv[h]):null)}</small>${!lock && AD.advOf(h, s.adv[h]) ? `<em class="advT" style="--ac:${AD.advOf(h, s.adv[h]).c}">${AD.advOf(h, s.adv[h]).icon} ${AD.advOf(h, s.adv[h]).n}</em>` : ''}${lock ? '' : `<span class="dots">${heroDots(s, h)}</span>`}</button>`; }).join(''); if ($('twHeroes')._h !== hh) { $('twHeroes')._h = hh; $('twHeroes').innerHTML = hh; }
   refreshGear();
   document.querySelectorAll('#twHeroes .hcard').forEach(b => b.onclick = () => { if (!Sh.heroOwned(b.dataset.h)) { Snd.play('select'); openShop('hero_' + b.dataset.h); return; } if (b.dataset.h === cls) return; Snd.play('select'); Acc.update(d => ({ ...d, hero: b.dataset.h })); spawnTownHero(); if (th?.cls === b.dataset.h) { play(th, 'Cheer', { once: true }); th.cheerT = 1.6; } setMobileHeroPicker(false); });
   $('blessHero').textContent = AD.advTitle(cls, s.adv[cls]) || heroN(cls); if (blessOpen && blessTab === 'adv') renderAdv();
