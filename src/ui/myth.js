@@ -189,7 +189,7 @@ async function buy(item, slot) {
     !(await askConfirm({
       title: '실비아의 교환소',
       icon: '❖',
-      body: `${name} 을(를) 실비아의 조각 ${S.price}개로 바꿀까요?`,
+      body: `${name}: 실비아의 조각 ${S.price}개로 바꿀까요?`,
       ok: '교환',
     })) ||
     busy
@@ -218,7 +218,7 @@ async function transcend() {
     !(await askConfirm({
       title: '초월',
       icon: '❖',
-      body: `${a.n} 을(를) 초월할까요? 재료 ${mat.n}${mat.e ? ` +${mat.e}` : ''} 1개가 사라집니다.`,
+      body: `${a.n}: 초월할까요? 재료 ${mat.n}${mat.e ? ` +${mat.e}` : ''} 1개가 사라집니다.`,
       ok: '초월',
     })) ||
     busy
@@ -238,7 +238,7 @@ async function sweep(id) {
     !(await askConfirm({
       title: '소탕',
       icon: '🧹',
-      body: `${S.no || id} ${S.n} 을(를) 소탕권 1장으로 소탕할까요?`,
+      body: `${S.no || id} ${S.n}: 소탕권 1장으로 소탕할까요?`,
       ok: '소탕',
     })) ||
     busy

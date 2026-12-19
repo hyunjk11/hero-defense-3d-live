@@ -31,8 +31,8 @@ G.onStageClear = () => {
   sessionStorage.setItem('hd3d_live_lastRun', JSON.stringify({ reason: 'clear', resultShown:true, wave, kills, got: got + info.souls, best: false, loot, stage: STAGE.id, stars, first: info.first, unlocked: info.unlocked }));
   renderNormalClear({wave,kills,got,loot,info,stars});
 };
-function normalClearReward({got,loot,info}){
-  return `${G.growthEnabled ? '<span id=runXP>XP 저장 중…</span><br>' : ''}영혼석 <b>+${got + info.souls}</b>${repeatRewardText(G.xpRun,loot[0])}${loot.filter(x => x.chest).length ? ` · 상자 <b>${loot.filter(x => x.chest).length}</b>개` : ''}${lootLines(loot.filter(x => x.src === 'essence'))}${info.unlocked.length ? `<br>🔓 새 스테이지 해금: ${info.unlocked.map(ST.stageNo).join(', ')}` : ''}`;
+function normalClearReward({got,loot,info,shards}){
+  return `${G.growthEnabled ? '<span id=runXP>XP 저장 중…</span><br>' : ''}영혼석 <b>+${got + info.souls}</b>${repeatRewardText(G.xpRun,loot[0])}${loot.filter(x => x.chest).length ? ` · 상자 <b>${loot.filter(x => x.chest).length}</b>개` : ''}${shards ? ` · 실비아의 조각 <b>+${shards}</b>` : ''}${lootLines(loot.filter(x => x.src === 'essence'))}${info.unlocked.length ? `<br>🔓 새 스테이지 해금: ${info.unlocked.map(ST.stageNo).join(', ')}` : ''}`;
 }
 function normalClearActions(pending){
   const save=STAGE.hard&&HG.viewSave?HG.viewSave():Acc.load();
@@ -138,7 +138,7 @@ async function directReturn(reason){
    sessionStorage.setItem('hd3d_live_lastRun',JSON.stringify({reason,resultShown:clear,wave,kills,got:r.souls,best:!!r.best,loot:r.loot,stage:stage?.id,stars,first:r.first,unlocked:r.unlocked}));
    reward.textContent=`획득 영혼석 +${r.souls}${r.shards?` · 실비아의 조각 +${r.shards}`:''}`;
    if(clear){
-     finishNormalClear({got:r.souls,loot:r.loot,info:{souls:0,first:r.first,unlocked:r.unlocked}});
+     finishNormalClear({got:r.souls,loot:r.loot,shards:r.shards,info:{souls:0,first:r.first,unlocked:r.unlocked}});
    }else if(button){button.disabled=false;button.onclick=goTown;}
    if(reason==='retreat')goTown();
   }catch(e){if(current()){Repeat.stopStageRepeat();G.runSaved=false;reward.textContent=e.message||Acc.SAVE_WAIT_MESSAGE;if(button){button.disabled=false;button.textContent='다시 저장';button.onclick=()=>directReturn(reason);}}}
