@@ -95,7 +95,7 @@ function shopHtml(s, v) {
   }).join('');
   const use = [
     ['ticket', '🎟', '던전 입장권', '영혼석 던전에 한 번 더 들어갑니다'],
-    ['sweep', '🧹', '소탕권', '별 3개 스테이지·던전을 바로 정산합니다'],
+    ['sweep', '🧹', '소탕권', '영혼석 던전 10층을 바로 완료합니다'],
   ]
     .map(([k, ic, n, d]) => {
       const left = S[k].daily - v.bought[k],
@@ -128,26 +128,13 @@ function upHtml(s) {
     }`;
 }
 function sweepHtml(s, v) {
-  const chs = ST.CHAPTERS.map(c => ({ c, list: c.stages.filter(x => (s.st || {})[x.id] === 3) })).filter(
-    x => x.list.length,
-  );
   const res = last
     ? `<div class="mythRes">${esc(last.title)} · 영혼석 <b>+${last.souls}</b>${last.chests ? ` · 상자 <b>${last.chests}</b>개` : ''}${last.medals ? ` · 🏅 <b>+${last.medals}</b>` : ''}${last.note ? `<br><small>${esc(last.note)}</small>` : ''}</div>`
     : '';
   const dg = Acc.A.user
-    ? `<div class="mythDg"><b>🔮 영혼석 던전 소탕</b><small>소탕권 1장 + 입장 1회(오늘 무료 입장, 없으면 입장권) · 10층을 끝까지 깬 기록 필요 · 10층 완주 보상</small><button id="mythDgSweep" class="gbtn sm" ${busy || v.sw < 1 ? 'disabled' : ''}>🧹 던전 소탕</button></div>`
-    : '<div class="mythDg"><b>🔮 영혼석 던전 소탕</b><small>로그인한 계정만 쓸 수 있어요.</small></div>';
-  return `<div class="labSub">소탕권 1장으로 별 3개 스테이지를 바로 정산합니다 · 실비아와 손님은 나오지 않습니다</div>${res}${dg}
-    ${
-      chs.length
-        ? chs
-            .map(
-              ({ c, list }) =>
-                `<div class="mythCh"><small>${esc(c.n)}</small><div>${list.map(x => `<button class="gbtn sm" data-sweep="${x.id}" ${busy || v.sw < 1 ? 'disabled' : ''}>${esc(x.no || x.id)}</button>`).join('')}</div></div>`,
-            )
-            .join('')
-        : '<div class="mythEmpty">별 3개로 깬 스테이지가 아직 없어요.</div>'
-    }`;
+    ? `<div class="mythDg big"><b>🔮 영혼석 던전 소탕</b><small>누르면 바로 10층 완주 보상을 받습니다 · 소탕권 1장 + 입장 1회(오늘 무료 입장, 없으면 입장권) · 10층을 끝까지 깬 기록 필요</small><button id="mythDgSweep" class="gbtn main" ${busy || v.sw < 1 ? 'disabled' : ''}>${v.sw < 1 ? '소탕권 없음' : '🧹 소탕 (10층 완료)'}</button></div>`
+    : '<div class="mythDg big"><b>🔮 영혼석 던전 소탕</b><small>로그인한 계정만 쓸 수 있어요.</small></div>';
+  return `<div class="labSub">소탕권 1장으로 영혼석 던전 10층을 바로 완료합니다</div>${res}${dg}`;
 }
 function render() {
   const p = $('mythPanel');
@@ -266,16 +253,6 @@ async function sweep(id) {
 }
 async function dungeonSweep() {
   if (busy) return;
-  if (
-    !(await askConfirm({
-      title: '던전 소탕',
-      icon: '🧹',
-      body: '소탕권 1장과 입장 1회를 써서 영혼석 던전 10층 완주 보상을 받을까요?',
-      ok: '소탕',
-    })) ||
-    busy
-  )
-    return;
   busy = true;
   render();
   const epoch = Acc.sessionId(),
