@@ -141,7 +141,7 @@ function wave(from, dir, mul) {
     emit(PB, p.x, p.y, p.z, 2, 0xffc84a, .6, .35, 0, .3); emit(P, p.x, p.y, p.z, 5, 0xffe0a0, 1.6, .4, 0, .4);
     const seg = e => { const ex = e.g.position.x - px, ez = e.g.position.z - pz, t = Math.max(0, Math.min(st, ex * dir.x + ez * dir.z)), qx = ex - dir.x * t, qz = ez - dir.z * t; return qx * qx + qz * qz; };
     for (const e of alive()) if (!hit.has(e) && seg(e) < o.jpW * o.jpW) { hit.add(e); G.ftN.jpHits++; hurt(e, dmg, '#ffd86a', true); if (G.gumihoWave) G.gumihoWave(hero, e, dmg, hit.size); jpSlow(e); emit(P, e.g.position.x, 1.4, e.g.position.z, 18, 0xffe08a, 6, .4);
-      if (!proc && hero.lsk && pawCanProc(e, { mode: 'ranged' })) { proc = true; legendProc(e, { mode: 'ranged' }); } }
+      if ((!proc || hero.lsk === 'foxcall') && hero.lsk && pawCanProc(e, { mode: 'ranged' })) { proc = true; legendProc(e, { mode: 'ranged' }); } }
     if (dist < o.jpLen) return true; scene.remove(g); g.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); emit(P, p.x, p.y, p.z, 30, ORANGE, 7, .5); return false; });
 }
 
