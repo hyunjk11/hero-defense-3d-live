@@ -18,7 +18,7 @@ export function updAutoWave(clearBonus) {
   }
   if (G.paused || G.navigating || G.advChoosing) return;
   // Give the optional seal choice the ordinary countdown once; never stall.
-  if (instant && !(STAGE?.hell&&hellSealPending(STAGE,G.wave,G.hellFront?.seal))) { G.autoWaveAt=0; show(''); startWave(clearBonus); return; }
+  if (instant && !(STAGE?.hell&&hellSealPending(STAGE,G.wave,G.hellFront?.seal))) { if (clearBonus !== undefined) { G.autoWaveBonus = clearBonus; return; } const held = G.autoWaveBonus; G.autoWaveBonus = undefined; G.autoWaveAt=0; show(''); startWave(held); return; }
   if (!G.autoWaveAt) G.autoWaveAt = G.t + AUTO_WAVE_S;
   const left = G.autoWaveAt - G.t; if (left <= 0) { G.autoWaveAt = 0; show(''); startWave(); return; }
   show(String(Math.ceil(left)));

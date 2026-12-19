@@ -18,10 +18,10 @@ test('unselected Hell seal allows 15 seconds even in instant mode, then starts w
  x.G.t=26.99;x.update();assert.equal(x.calls.length,0);x.G.t=27;x.update();assert.equal(x.calls.length,1);assert.equal(x.G.wave,6);x.update();assert.equal(x.calls.length,1);
 });
 test('activating a seal lets instant mode continue without waiting; default timer is unchanged',()=>{
- const x=load();x.update();x.G.hellFront.seal=0;x.update(123);assert.deepEqual(x.calls,[123]);
+ const x=load();x.update();x.G.hellFront.seal=0;x.update(123);assert.equal(x.calls.length,0);x.update();assert.deepEqual(x.calls,[123]);
  const y=load({instant:false,seal:1});y.update();assert.equal(y.calls.length,0);y.G.t+=15;y.update();assert.equal(y.calls.length,1);
 });
 test('first setup, paused states, disabled auto, and normal instant rules unchanged',()=>{
  for(const x of [load({wave:0}),load({auto:false}),load({wave:10})]){x.update(42);assert.equal(x.calls.length,0);}
- const x=load({hell:false});x.update(42);assert.deepEqual(x.calls,[42]);const y=load();y.G.paused=true;y.update();assert.equal(y.G.autoWaveAt,undefined);
+ const x=load({hell:false});x.update(42);assert.equal(x.calls.length,0);x.update();assert.deepEqual(x.calls,[42]);const y=load();y.G.paused=true;y.update();assert.equal(y.G.autoWaveAt,undefined);
 });
