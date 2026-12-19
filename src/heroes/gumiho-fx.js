@@ -189,11 +189,17 @@ function orbFree(m) {
   m.children[1].material.dispose();
 }
 const orbsOf = own => (own.gOrbs ||= { list: [], last: -9, run: G.tiles, spin: 0 });
-G.gumihoTry = own => {
+G.gumihoTry = (own, tgt, ranged) => {
   if (!own?.g || own.dead > 0) return;
   const O = orbsOf(own);
-  if (O.list.length >= ORB.max || G.t - O.last < ORB.gap) return; // 한 번 휘두를 때 하나씩 (관통 장풍이 여럿을 맞혀도 하나)
-  O.last = G.t;
+  if (O.list.length >= ORB.max) return;
+  // 0.4초에 하나까지. 장풍은 한 발이 여럿을 맞히면 맞힌 수만큼, 한 발에 셋까지 (장풍은 쏘는 간격이 길어서)
+  if (G.t - O.last >= ORB.gap) {
+    O.last = G.t;
+    O.cnt = 0;
+  }
+  if (O.cnt >= (ranged ? ORB.shot : 1)) return;
+  O.cnt++;
   const m = orbMesh(),
     p = own.g.position;
   m.position.set(p.x, p.y + 1.2, p.z);

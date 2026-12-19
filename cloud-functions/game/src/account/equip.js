@@ -38,7 +38,7 @@ export const GEAR_NAMES = {
 
 // 신화 무기 전용 자동 효과. 전설 스킬 뽑기 목록(LSK)과 따로 둔다 (data/gear-proc-pc.js equipProc가 함께 찾는다)
 export const MSK = {
-  foxcall: { h: 'fighter', type: 'proc', n: '여우구슬 아홉 개', chance: 1, icd: 0, mul: .65, color: 0xff6fae, d: '기본 공격이 맞을 때마다 여우불 구슬이 하나씩 생겨 주위를 돈다(0.4초에 하나까지). 아홉 개가 차면 한꺼번에 근처 적들에게 날아가 터져 구슬마다 공격력 65% 피해, 주변 1.8칸에는 그 25%(비행 포함) · 초월마다 구슬 피해 +6.5%p' },
+  foxcall: { h: 'fighter', type: 'proc', n: '여우구슬 아홉 개', chance: 1, icd: 0, mul: .65, color: 0xff6fae, d: '기본 공격이 맞을 때마다 여우불 구슬이 하나씩 생겨 주위를 돈다(0.4초에 하나, 장풍은 맞힌 적 수만큼 한 발에 셋까지). 아홉 개가 차면 한꺼번에 근처 적들에게 날아가 터져 구슬마다 공격력 65% 피해, 주변 1.8칸에는 그 25%(비행 포함) · 초월마다 구슬 피해 +6.5%p' },
 };
 export const LSK = {
   multishot: { h: 'archer', type: 'proc', n: '멀티샷', chance: .25, icd: 1.2, mul: .6, d: '공격 시 25% 확률로 화살 5발을 부채꼴로 발사 (각 60% 피해)' },
