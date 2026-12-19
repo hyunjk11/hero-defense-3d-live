@@ -67,7 +67,7 @@ export function makeDesertEnemy(E) {
     plates = [],
     ornaments = [],
     segments = [];
-  let head, shield, staff, core, scarf, lure, hourglass;
+  let head, shield, staff, core, scarf, lure, hourglass, disc, stinger;
   const ears = [];
   function headdress(p, height = 0.65) {
     part(p, 'gold', 0, 0.3, -0.05, 0.47, 0.23, 0.31, cube());
@@ -336,8 +336,42 @@ export function makeDesertEnemy(E) {
       const a = (i / 7) * 6.283;
       part(inner, 'ruff', Math.cos(a) * 0.2, 0.3 + Math.sin(a) * 0.17, 0.33, 0.09, 0.09, 0.07);
     }
+  } else if (E.form === 'scorpion') {
+    // 보스: 흑요석 몸 · 금 갑주 · 청록 보석 · 빛나는 독침 · 등 위의 태양 원반
+    M.sand.color.setHex(0x2d2944);
+    M.bronze.color.setHex(0x5b4a78);
+    M.blue.color.setHex(0x2fd0c8);
+    M.venom = mat(0x8dffd8, 0x25d0a0);
+    M.ruby = mat(0xff4a3a, 0xd01a10);
+    tails.forEach((t, i) => part(t, 'blue', 0, 0.16, 0.19 - i * 0.02, 0.075, 0.1, 0.05));
+    stinger = group(tails[4], 0, 0.52, 0.38);
+    part(stinger, 'venom', 0, 0, 0, 0.13, 0.13, 0.16);
+    part(stinger, 'venom', 0, -0.12, 0.2, 0.06, 0.06, 0.06);
+    for (const side of [-1, 1]) part(head, 'ruby', side * 0.21, 0.1, 0.34, 0.075, 0.06, 0.04);
+    disc = group(inner, 0, 1.52, -0.2);
+    disc.rotation.x = -1.15;
+    part(disc, 'gold', 0, 0, 0, 0.36, 0.36, 0.035);
+    part(disc, 'sun', 0, 0, 0, 0.25, 0.25, 0.06);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * 6.283,
+        ray = part(disc, 'gold', Math.cos(a) * 0.45, Math.sin(a) * 0.45, 0, 0.05, 0.2, 0.03, cone());
+      ray.rotation.z = a - Math.PI / 2;
+    }
+  } else if (E.form === 'sphinx') {
+    // 중간 보스: 머리 위에 떠 있는 태양 원반과 금 뿔, 청록 가슴 장식
+    M.cloth.color.setHex(0x2fd0c8);
+    M.sand.color.setHex(0xd8a05a);
+    part(inner, 'cloth', 0, 1.32, 0.62, 0.42, 0.2, 0.16);
+    for (let i = 0; i < 3; i++) part(inner, 'gold', (i - 1) * 0.2, 1.2, 0.76, 0.07, 0.09, 0.04);
+    disc = group(inner, 0, 2.75, 0.62);
+    part(disc, 'sun', 0, 0, 0, 0.26, 0.26, 0.07);
+    for (const side of [-1, 1]) {
+      const horn = part(disc, 'gold', side * 0.3, -0.02, 0, 0.06, 0.5, 0.06, cone());
+      horn.rotation.z = -side * 0.5;
+    }
   }
-  const rest = segments.map(p => p.position.clone());
+  const rest = segments.map(p => p.position.clone()),
+    tmp = new THREE.Vector3();
   const m = {
     g,
     inner,
@@ -372,6 +406,18 @@ export function makeDesertEnemy(E) {
         if (scarf) fx?.drop(scarf, { mode: 'leaf', life: 2.2 });
         if (hourglass) fx?.drop(hourglass, { vx: 0, vz: 0, vy: 3.5, life: 1.6 });
         if (lure) fx?.drop(lure, { life: 1.5 });
+        if (disc) fx?.drop(disc, { vx: 0, vz: 0, vy: 5, life: 2.2, ground: 0.25 });
+        if (E.form === 'scorpion') {
+          const q = e.g.position;
+          arms.forEach(a => fx?.drop(a, { life: 2.2, ground: 0.2 }));
+          fx?.drop(tails[2], { life: 2.4, vy: 4, ground: 0.25 });
+          fx?.puff(q.x, E.h * 0.35, q.z, 34, 0xe9b749, 7, 0.8, -9, 1.1);
+          fx?.puff(q.x, E.h * 0.5, q.z, 16, 0x8dffd8, 5, 0.8, -5, 0.8);
+          fx?.ring(q, 2.6, 0xffd36a, 0.55);
+        } else if (E.form === 'sphinx') {
+          ornaments.forEach(w => fx?.drop(w, { mode: 'leaf', life: 2.4, ground: 0.2 }));
+          fx?.ring(e.g.position, 1.8, 0xffd36a, 0.45);
+        }
       }
       return;
     }
@@ -442,6 +488,39 @@ export function makeDesertEnemy(E) {
       if (!e.flash) M.glass.emissiveIntensity = 0.45 + f * 1.6;
     } else if (E.form === 'vulture') {
       if (head) head.rotation.y = Math.sin(G.t * 1.3) * 0.5;
+    } else if (E.form === 'scorpion') {
+      const rage = e.desertAwakened ? 1 : 0,
+        snap = Math.max(0, Math.sin(G.t * (2.4 + rage * 4))) ** 6;
+      arms.forEach((arm, i) => {
+        arm.rotation.y += (i ? -1 : 1) * snap * 0.35;
+        arm.rotation.x += Math.sin(G.t * 1.7 + i * 2) * 0.08;
+      });
+      tails.forEach((tail, i) => (tail.rotation.x += Math.sin(G.t * (1.6 + rage * 2.4) - i * 0.5) * 0.06));
+      disc.rotation.z = G.t * (0.6 + rage * 2.2 + f * 5);
+      disc.position.y = 1.52 + Math.sin(G.t * 2) * 0.05 + rage * 0.25;
+      disc.scale.setScalar(1 + rage * 0.3 + f * 0.25);
+      stinger.scale.setScalar(1 + Math.sin(G.t * 5) * 0.14 + f * 0.6 + strike * 0.5);
+      if (!e.flash) M.venom.emissiveIntensity = 0.7 + Math.sin(G.t * 5) * 0.3 + f * 1.2;
+      if (fx && Math.random() < dt * (2.5 + rage * 5 + f * 14)) {
+        stinger.getWorldPosition(tmp);
+        fx.puff(tmp.x, tmp.y, tmp.z, 1, 0x8dffd8, 0.4, 0.9, -5, 0.1);
+      }
+      if (fx && rage && Math.random() < dt * 12) fx.puff(q.x, E.h * 0.3, q.z, 1, 0xffb040, 1.6, 0.6, 3, 0.9);
+      if (rage && !m.raged) {
+        fx?.ring(q, 2.4, 0xffb040, 0.5);
+        fx?.puff(q.x, E.h * 0.35, q.z, 26, 0xe9b749, 7, 0.7, -8, 1);
+      }
+      m.raged = !!rage;
+    } else if (E.form === 'sphinx') {
+      disc.position.y = 2.75 + Math.sin(G.t * 1.8) * 0.08 + f * 0.45;
+      disc.rotation.y = G.t * (0.9 + f * 6);
+      disc.scale.setScalar(1 + f * 0.7);
+      ornaments.forEach((w, i) => (w.rotation.z = (i ? -1 : 1) * (Math.sin(G.t * 1.6) * 0.08 + f * 0.5)));
+      if (!e.flash) M.sun.emissiveIntensity = 0.6 + Math.sin(G.t * 3) * 0.2 + f * 1.6;
+      if (fx && f > 0 && Math.random() < dt * 22) {
+        disc.getWorldPosition(tmp);
+        fx.puff(tmp.x, tmp.y, tmp.z, 1, 0xffd36a, 2.4, 0.45, 0, 0.2);
+      }
     }
   };
   return m;
