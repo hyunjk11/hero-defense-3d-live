@@ -21,9 +21,14 @@ import {
 } from './common.js';
 import { deblush, applyProp } from './kit.js';
 
-const HEAD_K = 1.0;
+const HEAD_K = { duel: 0.94, thorn: 1.0 }; // 결투가는 머리가 조금 커서 평소 로즈 등신(약 3.3)에 맞춤
 const RIFLE_RY = Math.PI / 2;
 const MUZ_D = 0.4;
+const _p = new THREE.Vector3(),
+  _q = new THREE.Quaternion(),
+  _s = new THREE.Vector3();
+const SLING = { r: [1.57, 0.7, 0], p: [0.05, 0.64, -0.2] }; // 저격총을 등에 멘 자세
+const WALK_LEG = { LeftUpLeg: 0.3, RightUpLeg: 0.3, LeftLeg: 0.3, RightLeg: 0.3 }; // 걷기 다리 흔들림을 남길 비율
 const PAL = {
   // 화이트 테마: 순백 장갑 + 은색 프레임, 빛은 연분홍 · 얼음빛
   duel: { main: 0xff3358, sub: 0xffb4c8, armor: 0xfbfbfe, dark: 0xaeb6c8, flame: 0xffd8ea },
@@ -47,7 +52,7 @@ export async function buildRose(variant, fx) {
       }
     }
   });
-  applyProp(hero, { Head: HEAD_K });
+  applyProp(hero, { Head: HEAD_K[variant] });
   // 옛 미래 장비(제트팩·빛 날개·허리 고리·발 부스터·어깨 대포)는 새 몸에 맞지 않아 그리지 않는다
   const hide = g =>
     g.traverse(o => {
@@ -64,6 +69,25 @@ export async function buildRose(variant, fx) {
             tr.values[i] = h0.x;
             tr.values[i + 2] = h0.z;
           }
+    // 저격수 긴 드레스: 걸을 때 다리를 크게 벌리면 치마가 늘어나 찢어져 보인다 → 걷기의 다리 흔들림만 평균 자세 쪽으로 줄인다
+    if (!duel && clips.Walk) {
+      const q = new THREE.Quaternion(),
+        m = new THREE.Quaternion();
+      for (const tr of clips.Walk.tracks) {
+        const k = WALK_LEG[tr.name.replace('.quaternion', '')];
+        if (!k || !tr.name.endsWith('.quaternion')) continue;
+        const v = tr.values,
+          s4 = [0, 0, 0, 0];
+        m.fromArray(v, 0);
+        for (let i = 0; i < v.length; i += 4) {
+          q.fromArray(v, i);
+          const sg = q.dot(m) < 0 ? -1 : 1;
+          for (let j = 0; j < 4; j++) s4[j] += v[i + j] * sg;
+        }
+        m.fromArray(s4).normalize();
+        for (let i = 0; i < v.length; i += 4) m.clone().slerp(q.fromArray(v, i), k).toArray(v, i);
+      }
+    }
     // 장비는 기본 대기 자세 첫 프레임 기준으로 붙임 (이 모델은 뼈 기본 자세와 동작 자세의 축이 다름)
     hero.mixer.clipAction(clips.Idle).play();
     hero.mixer.update(0);
@@ -320,6 +344,8 @@ export async function buildRose(variant, fx) {
     // 총은 등뼈 움직임(사격 동작의 몸 흔들림)을 따라가지 않게 몸통 기준 자리에 고정한다
     hero.holder.updateMatrixWorld(true);
     W.wrap = cg.parent;
+    W.back = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() };
+    W.wrap.matrix.decompose(W.back.p, W.back.q, W.back.s);
     W.rest = hero.holder.matrixWorld.clone().invert().multiply(hero.bones.Spine02.matrixWorld).multiply(W.wrap.matrix);
   }
   // 드론
@@ -771,6 +797,15 @@ export async function buildRose(variant, fx) {
       if (W.rest) {
         hero.holder.updateMatrixWorld(true);
         W.wrap.matrix.copy(hero.bones.Spine02.matrixWorld).invert().multiply(hero.holder.matrixWorld).multiply(W.rest);
+        // 평소(총을 멘 동안)에는 등뼈에 붙어 몸과 함께 움직이고, 싸우는 동안에만 몸통 기준 자리에 고정한다
+        const kf = easeOut(deploy);
+        if (kf < 0.999) {
+          W.wrap.matrix.decompose(_p, _q, _s);
+          _p.lerpVectors(W.back.p, _p, kf);
+          _q.slerpQuaternions(W.back.q, _q, kf);
+          _s.lerpVectors(W.back.s, _s, kf);
+          W.wrap.matrix.compose(_p, _q, _s);
+        }
         W.wrap.updateMatrixWorld(true);
         // 싸우는 동안에는 쏘는 사이에도 총을 내린 채로 둔다 (쏠 때마다 등으로 올렸다 내리지 않게)
         W.hold = state ? 2.5 : Math.max(0, (W.hold || 0) - dt);
@@ -778,8 +813,13 @@ export async function buildRose(variant, fx) {
       const want = state || W.hold > 0 ? 1 : 0;
       deploy += (want - deploy) * Math.min(1, dt * (want ? 9 : 3));
       const k = easeOut(deploy);
-      W.pivot.rotation.set(-1.45 * (1 - k), 0, 0.35 * (1 - k));
-      if (W.rifle) W.pivot.position.set(0.06 * k, -0.42 * k, -0.2 * k); // 공격 때 어깨 높이에서 가슴 높이로 내려 두 손으로 든다
+      if (W.rifle) {
+        // 평소에는 등에 비스듬히 눕혀 멘다 (총구가 아래 · 머리 위로 솟지 않게)
+        const r = 1 - k;
+        W.pivot.rotation.set(SLING.r[0] * r, SLING.r[1] * r, SLING.r[2] * r);
+        W.pivot.position.set(0.06 * k + SLING.p[0] * r, -0.42 * k + SLING.p[1] * r, -0.2 * k + SLING.p[2] * r);
+      } else W.pivot.rotation.set(-1.45 * (1 - k), 0, 0.35 * (1 - k));
+      // 공격 때 어깨 높이에서 가슴 높이로 내려 두 손으로 든다
       const charging = state ? (state.name === 'special' ? clamp01(state.t / 1.75) : clamp01(state.t / 0.7)) : 0;
       W.coils.forEach((c, i) => {
         c.rotation.z += dt * (1.5 + charging * 30) * (i % 2 ? -1 : 1);

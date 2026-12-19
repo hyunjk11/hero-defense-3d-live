@@ -24,7 +24,7 @@ export const AWAKEN_FORM = Object.freeze({
   thorn: 'rail',
 });
 // 게임 영웅 키(약 2.8)에 맞춘 크기 · 로봇은 조금 크게 남김
-const SCALE = { seraph: 0.7, buster: 0.7, catgun: 1.1, catshield: 1.1, beastdragon: 1.1, beasttiger: 1.1, twin: 1.25, rail: 1.25 };
+const SCALE = { seraph: 0.7, buster: 0.7, catgun: 1.1, catshield: 1.1, beastdragon: 1.1, beasttiger: 1.1, twin: 1.375, rail: 1.25 };
 // 게임은 ACES 톤매핑 + 블룸이라 샘플 무대보다 밝게 뜸 → 빛 효과 색과 모델 자체 발광을 낮춤
 const FX_DIM = 0.35,
   MODEL_EMISSIVE = 0.34; // 발광: 샘플 값의 34%
