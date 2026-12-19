@@ -22,7 +22,7 @@
   "src/account/direct-spire-start.js": "eae753b35fe225656fe299c759a6c488ce35ab4f20f0964f92a2a64b3bd74b41",
   "src/account/direct-town.js": "b3452adc5ede6a774b5f08e459a297d3ae3f3d6b41b64611ea1c38f8568a4eea",
   "src/account/dungeon-local.js": "fe47539af123233f701ef581c22b451dde00dcb9c4829f42a536ee4cd23fdbc1",
-  "src/account/equip.js": "8d874e04102675fc21c605dec62230b97640a02d42d5121a66782bcb8e14b6bb",
+  "src/account/equip.js": "bea9c6e55b53a142d256150db851479fac57cb6962db7048b8661e69e7147e6d",
   "src/account/loadouts.js": "d42ad64f6d7f845a29201b112c7e7e6a8857cd92599f34a1cd359d2114da5eec",
   "src/account/myth.js": "9553d63b97c3de39b3ed8b5221e1214cf4392acae40aa6727c86e7f5d884f2e3",
   "src/account/progress.js": "bb4e79a8a660e60f020f75c1911bca5a540f37f2218a1ef21370f8928846ee45",

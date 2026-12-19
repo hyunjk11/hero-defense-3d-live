@@ -209,49 +209,48 @@ G.gumihoTry = (own, tgt, ranged) => {
   emit(P, p.x, p.y + 1.3, p.z, 3, COL, 2, 0.25);
   if (O.list.length === ORB.max) Snd.play('magic', { pos: p, vol: 0.14, rate: 1.5 });
 };
-// 아홉 개가 찼고 사거리 안에 적이 있으면 발사. 가까운 적부터 하나씩 나눠 맡고, 적이 아홉보다 적으면 돌아가며 다시 맡는다
+// 아홉 개가 찼고 사거리 안에 적이 있으면 발사. 아홉 개가 한 적(체력이 가장 많이 남은 적)에게 몰려가 합쳐져 한 번에 터진다.
+// 피해 = 구슬 아홉 개 합 (구슬마다 평타와 같은 보정·치명타를 따로 굴려 더한다), 주변 r 칸에는 그 splash 배
 function orbVolley(own, O) {
   const p = own.g.position,
-    foes = near(p.x, p.z, ORB.reach).sort(
-      (x, y) =>
-        Math.hypot(x.g.position.x - p.x, x.g.position.z - p.z) - Math.hypot(y.g.position.x - p.x, y.g.position.z - p.z),
-    );
+    foes = near(p.x, p.z, ORB.reach);
   if (!foes.length) return;
-  const t = own.mythGear?.weapon?.t || 0,
+  const tgt = foes.reduce((a, e) => (e.hp > a.hp ? e : a)),
+    t = own.mythGear?.weapon?.t || 0,
     k = ORB.mul + ORB.tMul * t,
-    mode = own.adv?.k === 'dragon' ? 'ranged' : 'melee'; // 평타와 같은 보정(특성·치명타)을 구슬마다 따로 받는다
-  O.list.forEach((m, i) =>
-    shots.push({
-      m,
-      own,
-      tgt: foes[i % foes.length],
-      dmg: stat.dmg(undefined, foes[i % foes.length], mode) * k,
-      wait: i * 0.05,
-      t: 0,
-      run: G.tiles,
-      up: 1.6 + (i % 3) * 0.5,
-    }),
-  );
+    mode = own.adv?.k === 'dragon' ? 'ranged' : 'melee',
+    v = { own, tgt, dmg: 0, done: false };
+  O.list.forEach((m, i) => {
+    v.dmg += stat.dmg(undefined, tgt, mode) * k;
+    shots.push({ m, v, wait: i * 0.02, t: 0, run: G.tiles, up: 1.6 + (i % 3) * 0.5 });
+  });
   O.list = [];
   G.gumihoN.volley++;
   ringFx(p, 1.8, COL, 0.3);
   Snd.play('zap', { pos: p, vol: 0.16, rate: 1.2 });
 }
 function orbBoom(s, hit) {
-  const q = s.m.position;
-  if (hit) {
-    asOwner(s.own, () => {
-      hurt(hit, s.dmg, '#ff9ac8', true);
-      for (const e of near(q.x, q.z, ORB.r)) if (e !== hit) hurt(e, s.dmg * ORB.splash, '#ffc2dd', false);
-    });
-    G.gumihoN.orbHit++;
-    G.gumihoN.orbDmg += s.dmg;
-  }
-  ringFx(q, ORB.r, COL, 0.3);
-  emit(PB, q.x, q.y, q.z, 10, COL, 5, 0.35);
-  emit(P, q.x, q.y, q.z, 5, 0xffffff, 3, 0.25);
-  Snd.play('glass', { pos: q, vol: 0.1, rate: 1.5 });
+  const q = s.m.position,
+    v = s.v;
   orbFree(s.m);
+  if (v.done || !hit) {
+    emit(P, q.x, q.y, q.z, 4, COL, 3, 0.25);
+    return;
+  }
+  v.done = true;
+  asOwner(v.own, () => {
+    hurt(hit, v.dmg, '#ff4f9e', true);
+    for (const e of near(q.x, q.z, ORB.r)) if (e !== hit) hurt(e, v.dmg * ORB.splash, '#ffc2dd', false);
+  });
+  G.gumihoN.orbHit++;
+  G.gumihoN.orbDmg += v.dmg;
+  ringFx(q, ORB.r, COL, 0.45);
+  ringFx(q, ORB.r * 1.8, 0xffffff, 0.3);
+  emit(PB, q.x, q.y, q.z, 46, COL, 11, 0.6, 0, 1);
+  emit(P, q.x, q.y, q.z, 24, 0xffffff, 7, 0.45);
+  G.shake = Math.max(G.shake || 0, 0.55);
+  Snd.play('meteor', { pos: q, vol: 0.4, rate: 1.25 });
+  Snd.play('glass', { pos: q, vol: 0.2, rate: 0.8 });
 }
 function orbTick(dt, hs, fresh) {
   for (let i = shots.length - 1; i >= 0; i--) {
@@ -263,19 +262,17 @@ function orbTick(dt, hs, fresh) {
     }
     if ((s.wait -= dt) > 0) continue;
     s.t += dt;
-    if (!alive(s.tgt) || !G.enemies.includes(s.tgt)) {
-      const q = s.m.position; // 맡은 적이 먼저 죽으면 가장 가까운 다른 적으로
-      s.tgt = near(q.x, q.z, ORB.reach).sort(
-        (x, y) =>
-          Math.hypot(x.g.position.x - q.x, x.g.position.z - q.z) -
-          Math.hypot(y.g.position.x - q.x, y.g.position.z - q.z),
-      )[0];
+    const v = s.v;
+    if (!v.done && (!alive(v.tgt) || !G.enemies.includes(v.tgt))) {
+      const q = s.m.position; // 노린 적이 먼저 죽으면 체력이 가장 많은 다른 적으로
+      v.tgt = near(q.x, q.z, ORB.reach).reduce((a, e) => (!a || e.hp > a.hp ? e : a), null);
     }
-    if (!s.tgt || s.t > 3) {
+    if (!v.tgt || s.t > 3) {
       orbBoom(s, null);
       shots.splice(i, 1);
       continue;
     }
+    s.tgt = v.tgt;
     const q = s.m.position,
       e = s.tgt.g.position,
       ty = e.y + (s.tgt.E.fly ? 0.3 : 1),
