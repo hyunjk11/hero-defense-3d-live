@@ -46,6 +46,7 @@
 | `BLK` | main.js | 1 | main.js 가 노출하는 값/함수 |
 | `bossFinish` | render/boss-kill.js | 0 |  |
 | `bossIntro` | render/boss-cam.js | 0 |  |
+| `bossTick` | render/boss-glb.js | 0 |  |
 | `build` | main.js | 28 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `buildReason` | main.js | 16 | 함수 훅 (다른 모듈·테스트가 호출) |
 | `cam` | main.js | 86 | main.js 가 노출하는 값/함수 |

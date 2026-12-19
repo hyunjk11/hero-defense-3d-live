@@ -5,6 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { grad, mk, shareGeo, toon } from './toon.js';
 import { P, emit, ringFx } from './vfx.js';
 import { dropBit } from './mob-bits.js';
+import { bossTick } from './boss-glb.js';
 
 const cache = {};
 const geo = (k, fn) => (cache[k] ||= shareGeo(fn()));
@@ -526,6 +527,7 @@ export function makeSwampEnemy(E) {
     dropBit(tails[1], { mode: 'wiggle', vx: 0, vz: 0, vy: 2.6, life: 3.2, ground: 0.16 });
   };
   m.anim = (e, dt) => {
+    if (bossTick(m, e, dt, g, inner, mats, 'swamp')) return;
     const last = (m.last ||= e.g.position.clone()),
       speed = dt ? Math.min(8, e.g.position.distanceTo(last) / dt) : 0;
     last.copy(e.g.position);

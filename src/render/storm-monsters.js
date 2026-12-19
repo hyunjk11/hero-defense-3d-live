@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { mk, shareGeo, toon } from './toon.js';
+import { bossTick } from './boss-glb.js';
 const cache = new Map();
 const geo = (kind, ...args) => {
   const k = kind + args.join(',');
@@ -436,6 +437,7 @@ export function makeStormEnemy(E) {
       speed: 0,
     };
   m.anim = (e, dt) => {
+    if (bossTick(m, e, dt, g, inner, mats, 'storm')) return;
     const last = (m.last ||= e.g.position.clone()),
       v = dt ? Math.min(8, e.g.position.distanceTo(last) / dt) : 0;
     last.copy(e.g.position);
