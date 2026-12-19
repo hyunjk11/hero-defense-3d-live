@@ -115,7 +115,14 @@ export function makeBossBody(data, height, gradientMap) {
     bones[b.name] = bone;
     list.push(bone);
   }
-  const mat = new THREE.MeshToonMaterial({ color: 0xffffff, map, gradientMap, side: THREE.DoubleSide }),
+  const mat = new THREE.MeshToonMaterial({
+      color: 0xffffff,
+      map,
+      gradientMap,
+      side: THREE.DoubleSide,
+      emissiveMap: map,
+      emissive: 0x5a5a5a,
+    }),
     mesh = new THREE.SkinnedMesh(geo, mat),
     group = new THREE.Group();
   mat.userData.e = mat.emissive.clone();

@@ -458,7 +458,7 @@ export function makeDesertEnemy(E) {
     b.glow.scale.setScalar(0.02 * (1 + Math.sin(t * 5) * 0.2 + f * 0.9 + strike * 0.6));
     if (!e.flash) {
       M.venom.emissiveIntensity = 1 + Math.sin(t * 5) * 0.4 + f * 1.4;
-      b.mat.emissive.setHex(rage ? 0x3a1608 : 0x0a0812);
+      b.mat.emissive.setHex(rage ? 0xa87058 : 0x5a5a5a);
       b.mat.emissiveIntensity = rage ? 0.75 + Math.sin(t * 6) * 0.2 : 1;
     }
     b.halo.visible = !!rage || f > 0;
