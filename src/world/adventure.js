@@ -73,6 +73,9 @@ const fresh = () => ({
   goblin: null,
   visitor: null,
   visitWave: 0,
+  visN: 0,
+  silvia: null,
+  silWave: 0,
   track: [],
   cardT: 0,
 });
@@ -984,8 +987,10 @@ function visitorLoot(silvia = false) {
   if (!G.perm || !G.hero || G.stage?.hard) return;
   if (Acc.A.user) {
     if (!Acc.A.sb?.serverEconomy) return;
-    G.runVisitors = (G.runVisitors || 0) + 1;
+    // 서버 정산은 손님 처치를 판마다 정해진 수까지만 받는다 → 실비아는 손님 수에 더하지 않고, 손님을 하나도 못 잡은 판에서만 1로 센다
     if (silvia) G.runSilvia = 1;
+    else A.visN++;
+    G.runVisitors = Math.max(A.visN, G.runSilvia ? 1 : 0);
   } else
     (G.runDrops ||= []).push(
       randomItem(G.hero.cls, chestOdds(Math.floor(G.wave / 5) + 1), Math.random, undefined, G.dropCh),
@@ -1004,15 +1009,21 @@ function callVisitor(type) {
     e = special(type, 1, (boss ? 60 + G.wave * 8 : 20 + G.wave * 3) * lootMul(), 1, 'v_' + type);
   if (!e) return null;
   initVisitor(e);
-  if (boss) seen('v_' + type); // 실비아는 만나기만 해도 도감에 등록 (잘 안 나오고 55초 뒤 물러나서). 처치 보상은 그대로 잡아야 받는다
+  if (boss) seen('v_' + type); // 실비아는 만나기만 해도 도감에 등록. 처치 보상은 그대로 잡아야 받는다
   banner(boss ? `🔮 실비아 강림! ${V.tip}` : `✨ 특별한 손님: ${V.n}! ${V.tip}`, boss ? '#9af0b8' : '#ffd98a', 3000);
   Snd.roar?.(e.g.position);
   ringFx(e.g.position, 5, boss ? 0x4ae08a : 0xffe08a, 0.8);
   return e;
 }
-// 실비아는 3장부터(도전 모드는 8웨이브부터) 손님 차례에 가끔 대신 온다: 한 판에 손님이든 실비아든 하나만
-const silviaComes = () =>
-  (STAGE ? STAGE.ch >= SILVIA.from : G.wave >= 8) && R() < (STAGE?.hard ? SILVIA.odds.hard : SILVIA.odds.normal);
+// 실비아는 손님과 따로 온다. 스테이지: 3장부터 한 판에 한 번, odds 확률 · 손님과 다른 웨이브, 마지막 웨이브는 피한다
+// 도전 모드: 8~10웨이브에 처음 오고, 쓰러뜨리면 gap 웨이브쯤 뒤에 다시 온다
+function silviaWave(total, visitWave) {
+  if (!STAGE) return 8 + Math.floor(R() * 3);
+  if (STAGE.ch < SILVIA.from || R() >= (STAGE.hard ? SILVIA.odds.hard : SILVIA.odds.normal)) return 0;
+  let w = Math.max(2, Math.ceil(total * (0.25 + R() * 0.35)));
+  if (w === visitWave) w += w + 1 < total ? 1 : -1;
+  return Math.max(1, Math.min(total - 1, w));
+}
 const visitCtx = { zone };
 function updSpecials(dt) {
   if (A.goblin === 'due' && G.phase === 'wave' && G.t - A.waveT > 5 && ETYPES.goblin) {
@@ -1024,23 +1035,14 @@ function updSpecials(dt) {
   }
   if (A.visitWave === G.wave && !A.visitor && G.phase === 'wave' && G.t - A.waveT > 8) {
     const melee = (G.heroes?.length ? G.heroes : [hero]).every(h => h.cls === 'warrior');
-    A.visitor =
-      (silviaComes() && callVisitor(SILVIA_KEY)) || callVisitor(pick(visitorPool(STAGE?.ch, melee))) || 'none';
+    A.visitor = callVisitor(pick(visitorPool(STAGE?.ch, melee))) || 'none';
   }
+  if (A.silWave === G.wave && !A.silvia && G.phase === 'wave' && G.t - A.waveT > 6)
+    A.silvia = callVisitor(SILVIA_KEY) || 'none';
   for (let i = A.track.length - 1; i >= 0; i--) {
     const e = A.track[i],
       p = e.g.position;
     if (e.vis) visitorTick(e, dt, visitCtx);
-    if (e.silLeave && !e.dead && e.hp > 0) {
-      banner('🔮 실비아가 물러났다…', '#c8c8c8', 1800);
-      ringFx(p, 3, 0x4ae08a, 0.5);
-      removeEnemy(e);
-      const k = G.enemies.indexOf(e);
-      if (k >= 0) G.enemies.splice(k, 1);
-      A.track.splice(i, 1);
-      silviaClear();
-      continue;
-    }
     if (e.advTag === 'goblin' && !e.dead && e.hp > 0) {
       if (G.t % 0.5 < 0.05) emit(P, p.x, 1.4, p.z, 2, 0xffd24a, 2, 0.5);
       const [c, r] = toTile(p.x, p.z);
@@ -1059,7 +1061,11 @@ function updSpecials(dt) {
         seen(e.advTag === 'goblin' ? E_GOBLIN : e.advTag);
         if (e.advTag !== 'goblin') visitorLoot(e.advTag === 'v_' + SILVIA_KEY);
       }
-      if (e.advTag === 'v_' + SILVIA_KEY) silviaClear();
+      if (e.advTag === 'v_' + SILVIA_KEY) {
+        silviaClear();
+        if (e.hp > 0) banner('🔮 실비아가 성을 지나 사라졌다…', '#c8c8c8', 1800);
+        if (!STAGE) ((A.silWave = G.wave + SILVIA.gap + Math.floor(R() * 3)), (A.silvia = null));
+      }
       A.track.splice(i, 1);
     }
   }
@@ -1106,6 +1112,7 @@ export function updAdventure(dt) {
     if (!STAGE || STAGE.ch >= SILVIA.from) preloadSilvia();
     const total = STAGE ? STAGE.waves : 0;
     A.visitWave = STAGE ? Math.max(2, Math.ceil(total * (0.4 + R() * 0.3))) : 4 + Math.floor(R() * 3);
+    A.silWave = silviaWave(total, A.visitWave);
     if (G.wave === 0) {
       const b = startBonus();
       if (b) {

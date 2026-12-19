@@ -34,7 +34,7 @@ test('손님마다 전용 모델과 전용 행동이 있다', () => {
   }
   assert.match(read('src/world/adventure.js'), /callVisitor\(pick\(visitorPool\(STAGE\?\.ch, melee\)\)\)/);
 });
-// 적 보스 실비아 (2026-12-18): 손님 표와 따로 있고, 손님 차례에 대신 온다
+// 적 보스 실비아 (2026-12-18): 손님 표와 따로 있고, 손님과 따로 온다 (2026-12-19: 물러나지 않음)
 import { SILVIA, SILVIA_KEY } from '../src/data/visitors.js';
 test('실비아는 손님 뽑기에 섞이지 않고, 저주와 축복이 셋씩 있다', () => {
   assert.ok(!VISITOR_TYPES[SILVIA_KEY] && !ETYPES[SILVIA_KEY]);
@@ -47,7 +47,7 @@ test('실비아는 손님 뽑기에 섞이지 않고, 저주와 축복이 셋씩
   assert.equal(SILVIA.hex.silence.cd, 1.5);
   assert.ok(SILVIA.hex.bind.move < 1 && SILVIA.boon.haste.spd > 1 && SILVIA.boon.rage.dps > 1);
   assert.ok(SILVIA.from === 3 && SILVIA.odds.hard > SILVIA.odds.normal && SILVIA.odds.hard < 1);
-  assert.ok(SILVIA.spell.cast >= 2 && SILVIA.spell.stay > SILVIA.spell.every * 3);
+  assert.ok(SILVIA.spell.cast >= 2 && SILVIA.spell.stay === undefined && SILVIA.gap >= 6);
 });
 test('실비아의 저주는 모험 보정값으로 파티 전체에 걸리고, 사라지면 풀린다', () => {
   const adv = read('src/world/adventure.js'),
@@ -55,8 +55,11 @@ test('실비아의 저주는 모험 보정값으로 파티 전체에 걸리고, 
   assert.match(adv, /m\.hDmg = k\.hDmg \* b \* A\.pw\.dmg\(\) \* hex\.dmg;/);
   assert.match(adv, /m\.hCd = k\.hCd \* hex\.cd;/);
   assert.match(adv, /m\.hMove = hex\.move;/);
-  assert.match(adv, /\(silviaComes\(\) && callVisitor\(SILVIA_KEY\)\) \|\|/);
-  assert.ok(adv.split('silviaClear()').length >= 4, '끝·처치·물러남');
+  assert.match(adv, /A\.silvia = callVisitor\(SILVIA_KEY\) \|\| 'none';/);
+  assert.match(adv, /A\.visitor = callVisitor\(pick\(visitorPool\(STAGE\?\.ch, melee\)\)\) \|\| 'none';/);
+  assert.ok(!/silLeave/.test(adv + act), '물러나지 않는다');
+  assert.match(adv, /G\.runVisitors = Math\.max\(A\.visN, G\.runSilvia \? 1 : 0\);/);
+  assert.ok(adv.split('silviaClear()').length >= 3, '끝·처치');
   assert.match(read('src/heroes/hero.js'), /\(G\.advMods\?\.hMove\|\|1\)/);
   assert.match(act, /export function silvia\(e, dt, ctx\)/);
   assert.match(act, /c\.hp - e\.hp >= e\.max \* T\.breakAt/);

@@ -109,19 +109,19 @@ export function silvia(e, dt, ctx) {
     e.vt.spell = G.t + T.first;
   }
   e.sil0 ||= { x: p.x, z: p.z };
-  const still = G.t - e.bornT >= T.walk || Math.hypot(p.x - e.sil0.x, p.z - e.sil0.z) >= T.out,
+  const settled = G.t - e.bornT >= T.walk || Math.hypot(p.x - e.sil0.x, p.z - e.sil0.z) >= T.out,
     hp = G.hero?.g.position;
-  e.spdK = still ? STILL : 1;
+  // 다른 몬스터가 모두 쓰러져 혼자 남으면 잠시 뒤 길을 따라 성 쪽으로 다가온다 (입구에 숨어서 웨이브가 끝나지 않는 일이 없게)
+  const alone = !G.spawnQ?.length && !G.enemies.some(o => o !== e && !o.dead && o.dying === undefined);
+  e.silAlone = alone ? e.silAlone || G.t : 0;
+  const still = settled && !(alone && G.t - e.silAlone > T.alone);
+  e.spdK = still || S.cast ? STILL : 1;
   if (still && hp) {
     let d = Math.atan2(hp.x - p.x, hp.z - p.z) - e.g.rotation.y;
     d = Math.atan2(Math.sin(d), Math.cos(d));
     e.g.rotation.y += d * Math.min(1, dt * 3);
   }
   if (S.boon) applyBoon();
-  if (G.t - e.bornT > T.stay && !S.cast) {
-    e.silLeave = true;
-    return;
-  }
   const c = S.cast;
   if (c) {
     if (c.hp - e.hp >= e.max * T.breakAt) {
@@ -144,7 +144,7 @@ export function silvia(e, dt, ctx) {
     return;
   }
   if (e.vis.daze && G.t > e.dazeT) e.vis.daze = 0;
-  if (G.t < e.vt.spell || !still) return;
+  if (G.t < e.vt.spell || !settled) return;
   e.vt.spell = G.t + T.every;
   const side = (S.side = S.side === 'hex' ? 'boon' : 'hex'),
     kind = pickOther(SILVIA[side], side === 'hex' ? S.hex : S.boon),
