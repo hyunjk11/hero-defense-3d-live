@@ -348,6 +348,13 @@ function foxGone(f) {
   if (f.own.gFox === f) f.own.gFox = null;
 }
 G.gumihoN = { call: 0, bite: 0, end: 0, ward: 0, wardBurst: 0, bell: 0, bellStun: 0 };
+// 평타가 맞을 때마다 (heroes/fighter.js). 다른 전설 효과와 달리 맞은 적이 그 타격에 죽어도 굴린다 — 한 방에 잡는 판에서도 구미호가 나오게.
+const FOX_RANGED = 0.2; // 천기권사 장풍 적중
+G.gumihoTry = (own, tgt, ranged) => {
+  const ch = ranged && own.adv?.k === 'dragon' ? FOX_RANGED : FOX.chance;
+  if (!G.legendForce && Math.random() >= ch) return;
+  G.gumihoCall(own, tgt, stat.dmg());
+};
 G.gumihoCall = (own, tgt, dmg) => {
   if (!own?.g || !(dmg > 0)) return;
   const t = own.mythGear?.weapon?.t || 0,

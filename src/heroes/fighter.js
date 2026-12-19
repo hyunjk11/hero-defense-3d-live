@@ -63,7 +63,7 @@ function swing(tgt, moving) {
   const nm = kick ? 'SpinK' : n % 3 === 0 ? 'JabLs' : 'JabRs', spd = h.C.atkSpd * Math.max(1, stat.rate() / h.C.rate); let hitD = .1;
   if (!moving && h.ch.acts[nm]) { if(!(h.qPoseT>0))play(h.ch, nm, { once: true, force: true, speed: spd }); h.atkT = Math.min(LEN[nm] / spd, kick ? .7 : .45); hitD = HIT[nm] / spd; }
   Snd.whoosh(h.g.position, kick ? .35 : .18, kick ? 400 : 900, kick ? 1800 : 2600, kick ? .35 : .22);
-  const t0 = tgt; later(hitD, () => { if (hero.dead > 0) return; const hit = kick ? kickHit(mul, t0) : jabHit(t0, mul, n % 3); if (hit && typeof G !== 'undefined') G.focusHit?.(t0); if (hit && hero.lsk && !t0.dead) legendProc(t0, { mode: 'melee' }); });
+  const t0 = tgt; later(hitD, () => { if (hero.dead > 0) return; const hit = kick ? kickHit(mul, t0) : jabHit(t0, mul, n % 3); if (hit && typeof G !== 'undefined') G.focusHit?.(t0); if (hit && hero.lsk === 'foxcall') { if (G.gumihoTry) G.gumihoTry(hero, t0, false); } else if (hit && hero.lsk && !t0.dead) legendProc(t0, { mode: 'melee' }); });
 }
 function jabHit(t, mul, side) {
   const h = hero, F = h.ft, f = fwd(), R = stat.range() + .4, fk = F.fin ? 1 + F.o.fin : 1; let n = 0, hit = false; G.ftN.jab++;
@@ -129,7 +129,7 @@ function orb(from, tgt, dir, mul) {
   G.ftN.jpWeak++; const m = new THREE.Mesh(new THREE.SphereGeometry(.35, 14, 10), ADD(hero.ft.o.slow ? 0x9af0ff : 0xffc06a, .9)); m.position.copy(from); scene.add(m); const dmg = stat.dmg(undefined,tgt,'ranged') * mul; let t = 0;
   Snd.play('bolt', { pos: from, rate: 1.3 }); Snd.whoosh(from, .3, 800, 2400, .3);
   FX.push(dt => { t += dt; const aim = tgt && !tgt.dead ? tgt.g.position.clone().setY(tgt.E.fly ? tgt.g.position.y + 3 : tgt.g.position.y + 1) : m.position.clone().addScaledVector(dir, 5); const v = aim.clone().sub(m.position), L = v.length(), st = 26 * dt;
-    if (L <= st + .3 || t > 1.2) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); if (tgt && !tgt.dead && L <= st + .5) { hurt(tgt, dmg, '#ffd08a', false); G.ftN.jpHits++; jpSlow(tgt); if (G.gumihoOrb) G.gumihoOrb(hero, tgt, dmg); emit(P, aim.x, aim.y, aim.z, 14, ORANGE, 4, .3); pawMark(aim, .45, .25); if (hero.lsk) legendProc(tgt, { mode: 'ranged' }); } return false; }
+    if (L <= st + .3 || t > 1.2) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); if (tgt && !tgt.dead && L <= st + .5) { hurt(tgt, dmg, '#ffd08a', false); G.ftN.jpHits++; jpSlow(tgt); if (G.gumihoOrb) G.gumihoOrb(hero, tgt, dmg); emit(P, aim.x, aim.y, aim.z, 14, ORANGE, 4, .3); pawMark(aim, .45, .25); if (hero.lsk === 'foxcall') { if (G.gumihoTry) G.gumihoTry(hero, tgt, true); } else if (hero.lsk) legendProc(tgt, { mode: 'ranged' }); } return false; }
     m.position.addScaledVector(v.normalize(), st); emit(P, m.position.x, m.position.y, m.position.z, 2, ORANGE, .6, .25, 0, 0); return true; });
 }
 // 완전 충전: 관통 기파 (직선 길이 12 · 폭 1.3, 비행 포함 모든 적 250%) — 구간 판정(느린 프레임에서도 건너뛰지 않음)
@@ -141,7 +141,7 @@ function wave(from, dir, mul) {
     emit(PB, p.x, p.y, p.z, 2, 0xffc84a, .6, .35, 0, .3); emit(P, p.x, p.y, p.z, 5, 0xffe0a0, 1.6, .4, 0, .4);
     const seg = e => { const ex = e.g.position.x - px, ez = e.g.position.z - pz, t = Math.max(0, Math.min(st, ex * dir.x + ez * dir.z)), qx = ex - dir.x * t, qz = ez - dir.z * t; return qx * qx + qz * qz; };
     for (const e of alive()) if (!hit.has(e) && seg(e) < o.jpW * o.jpW) { hit.add(e); G.ftN.jpHits++; hurt(e, dmg, '#ffd86a', true); if (G.gumihoWave) G.gumihoWave(hero, e, dmg, hit.size); jpSlow(e); emit(P, e.g.position.x, 1.4, e.g.position.z, 18, 0xffe08a, 6, .4);
-      if ((!proc || hero.lsk === 'foxcall') && hero.lsk && pawCanProc(e, { mode: 'ranged' })) { proc = true; legendProc(e, { mode: 'ranged' }); } }
+      if (hero.lsk === 'foxcall') { if (G.gumihoTry) G.gumihoTry(hero, e, true); } else if (!proc && hero.lsk && pawCanProc(e, { mode: 'ranged' })) { proc = true; legendProc(e, { mode: 'ranged' }); } }
     if (dist < o.jpLen) return true; scene.remove(g); g.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); emit(P, p.x, p.y, p.z, 30, ORANGE, 7, .5); return false; });
 }
 

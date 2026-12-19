@@ -133,6 +133,7 @@
 | `gumihoRig` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoSkillHit` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoTick` | heroes/gumiho-fx.js | 0 |  |
+| `gumihoTry` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoWard` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoWardInfo` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoWave` | heroes/gumiho-fx.js | 0 |  |
