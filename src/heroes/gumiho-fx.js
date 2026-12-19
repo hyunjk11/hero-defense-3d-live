@@ -396,10 +396,11 @@ G.gumihoN = { call: 0, bite: 0, beam: 0, paw: 0, end: 0, ward: 0, wardBurst: 0, 
 const FOX_RANGED = 0.2, // 천기권사 장풍 적중
   FOX_SPEED = 13, // 날아가는 빠르기 (칸/초)
   FOX_BITE = 2.4, // 이 거리 안이면 앞발로 친다
-  FOX_BEAM = 11, // 이 거리 안이면 입에서 기파를 쏜다
+  FOX_BEAM = 15, // 이 거리 안이면 입에서 기파를 쏜다
   FOX_SHOT = 0.7, // 기파 한 발 = 구미호 피해의 70% (0.5초마다)
   FOX_PAW = 0.5, // 앞발 한 대 = 구미호 피해의 50% (0.25초마다)
-  FOX_RUSH = 3, // 같은 적에게 기파를 이만큼 쏘면 달려든다
+  FOX_SEE = 12, // 주인에게서 이 거리 안의 적만 노린다
+  FOX_LEASH = 5, // 주인에게서 이 거리 안에 온 적에게는 달려들어 앞발로 친다
   FOX_ALT = 1.7; // 떠 있는 높이
 G.gumihoTry = (own, tgt, ranged) => {
   const ch = ranged && own.adv?.k === 'dragon' ? FOX_RANGED : FOX.chance;
@@ -460,13 +461,16 @@ function foxTick(f, dt, now) {
     Snd.play('glass', { pos: p, vol: 0.22, rate: 1.2 });
     return foxGone(f);
   }
-  // 혼자 날아다니며 적을 찾아간다: 길·벽·지형과 상관없이 곧장 날아가고, 주인과의 거리 제한이 없다.
-  // 목표는 지금 구미호에게 가장 가까운 적(비행·실비아 포함). 잡던 적이 살아 있으면 끝까지 문다. 적이 없으면 주인 곁으로 돌아와 맴돈다.
+  // 주인 곁에 떠서 따라다닌다 (길·벽·지형과 상관없이 날아서). 목표는 주인에게 가장 가까운 적(비행·실비아 포함)이고,
+  // 주인에게서 FOX_SEE 칸 안의 적만 본다. 잡던 적이 그 안에 살아 있으면 끝까지 노린다. 적이 없으면 주인 곁을 맴돈다.
   const m = f.m,
     a = now / 1000,
-    dist = e => Math.hypot(e.g.position.x - m.position.x, e.g.position.z - m.position.z);
-  if (!alive(f.tgt) || !G.enemies.includes(f.tgt))
-    f.tgt = G.enemies.filter(alive).reduce((best, e) => (!best || dist(e) < dist(best) ? e : best), null);
+    dist = e => Math.hypot(e.g.position.x - m.position.x, e.g.position.z - m.position.z),
+    far = e => Math.hypot(e.g.position.x - hp.x, e.g.position.z - hp.z);
+  if (!alive(f.tgt) || !G.enemies.includes(f.tgt) || far(f.tgt) > FOX_SEE)
+    f.tgt = G.enemies
+      .filter(e => alive(e) && far(e) <= FOX_SEE)
+      .reduce((best, e) => (!best || far(e) < far(best) ? e : best), null);
   if (f.tgt !== f.last) {
     f.last = f.tgt;
     f.beams = 0;
@@ -475,7 +479,7 @@ function foxTick(f, dt, now) {
     q = tgt ? tgt.g.position : null,
     D = tgt ? dist(tgt) : 0,
     inPaw = tgt && D <= FOX_BITE,
-    rush = f.beams >= FOX_RUSH; // 같은 적에게 기파를 몇 번 쏘고도 안 죽으면 달려들어 앞발로 친다
+    rush = tgt && far(tgt) <= FOX_LEASH; // 주인 가까이 온 적에게만 달려들어 앞발로 친다
   if (tgt && G.t >= f.next) {
     if (inPaw) {
       // 근접: 앞발 연타. 0.25초마다 절반 피해씩 (0.5초에 구미호 피해 100% — 전과 같음)
@@ -508,20 +512,23 @@ function foxTick(f, dt, now) {
       Snd.play('zap', { pos: m.position, vol: 0.1, rate: 1.4 });
     }
   }
-  // 움직임: 기파 사거리 밖이면 다가가고, 사거리 안이면 떠서 쏜다. 달려들 때와 앞발로 칠 때는 바짝 붙는다
-  const stopAt = !q ? 0.1 : rush || inPaw ? FOX_BITE * 0.6 : FOX_BEAM * 0.75,
-    goalX = q ? q.x : hp.x + Math.cos(a * 0.9) * 2.5,
-    goalZ = q ? q.z : hp.z + Math.sin(a * 0.9) * 2.5,
+  // 움직임: 주인 곁을 맴돌며 쏘고, 적이 주인 가까이 오면 그 적에게 붙어 앞발로 친다
+  const near1 = rush || inPaw,
+    stopAt = near1 ? FOX_BITE * 0.6 : 0.1,
+    goalX = near1 ? q.x : hp.x + Math.cos(a * 0.9) * 2.5,
+    goalZ = near1 ? q.z : hp.z + Math.sin(a * 0.9) * 2.5,
     dx = goalX - m.position.x,
     dz = goalZ - m.position.z,
     L = Math.hypot(dx, dz),
     step = Math.min(Math.max(0, L - stopAt), FOX_SPEED * dt);
-  if (L > 0.05) {
-    let d = Math.atan2(dx, dz) - m.rotation.y;
+  if (L > 0.05 || q) {
+    let d = (q ? Math.atan2(q.x - m.position.x, q.z - m.position.z) : Math.atan2(dx, dz)) - m.rotation.y;
     d = Math.atan2(Math.sin(d), Math.cos(d));
     m.rotation.y += d * Math.min(1, dt * 12);
-    m.position.x += (dx / L) * step;
-    m.position.z += (dz / L) * step;
+    if (L > 0.05) {
+      m.position.x += (dx / L) * step;
+      m.position.z += (dz / L) * step;
+    }
   }
   // 떠 있는 높이: 앞발로 칠 때만 적 높이로 내려온다 (비행 적은 그 높이로 올라간다)
   const fly = hp.y + FOX_ALT + 0.18 * Math.sin(a * 3),
