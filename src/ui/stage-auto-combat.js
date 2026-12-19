@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { CORE, DIRS, GW, GH, inGrid, tileX, tileZ, toTile } from '../core/grid.js';
-import { clearOrders } from '../data/hard-party.js';
+import { clearOrders, movingSkill } from '../data/hard-party.js';
 import { FT, ftSkillId } from '../data/fighter.js';
 import { dungeonRole } from '../data/dungeon.js';
 import { skillBusy } from '../core/autoskill.js';
@@ -497,7 +497,9 @@ function defend() {
         const blocked = hunt && !points.length && !inside(pos(h), pos(foe), o.reach * 0.93);
         order(h, o, blocked ? huntPosts(zone, foe, i, pos(h)) : points);
       }
-      if (o.state !== 'RETURN')
+      // 홀드: 서 있는 자리가 코어 방어 반경 밖(입구의 실비아 앞 등)이어도 스킬 사거리 안의 적에게 쓴다. 움직이는 스킬은 빼고.
+      if (h.hardHold) useAutoSkill(h, { enemies: G.enemies.filter(tickable), allowCast: k => !movingSkill(h, k) });
+      else if (o.state !== 'RETURN')
         useAutoSkill(h, {
           enemies: [...local, ...aim.filter(t => t.range > zone.outer)].map(t => t.e),
           priorityTarget:
