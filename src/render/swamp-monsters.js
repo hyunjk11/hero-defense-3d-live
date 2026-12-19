@@ -401,6 +401,71 @@ export function makeSwampEnemy(E) {
     seed: Math.random() * 6,
   };
   const staffY = staff ? staff.position.y : 0;
+  // ---- 보스 개성 (2026-12-20) ----
+  let crown, heartCore, antlers;
+  const pods = [],
+    strands = [];
+  if (E.form === 'heartwood') {
+    bark.color.setHex(0x4d3145);
+    moss.color.setHex(0x8fd04a);
+    const leaf = material(0x7a44a8),
+      leaf2 = material(0x9a5fd0),
+      glow = material(0xd8ff5a, 0xa8e020),
+      ember = material(0xff6a2a, 0xff4a10);
+    crown = group(inner, 0, 3.75, -0.2);
+    for (const [x, y, z, r] of [
+      [0, 0.25, 0, 0.95],
+      [-0.85, 0, 0.1, 0.7],
+      [0.85, 0.05, -0.05, 0.72],
+      [-0.35, 0.1, -0.7, 0.66],
+      [0.4, -0.05, 0.6, 0.6],
+      [1.35, -0.35, -0.5, 0.45],
+      [-1.4, -0.3, -0.45, 0.48],
+    ])
+      part(crown, x * z > 0 ? leaf2 : leaf, x, y, z, r, r * 0.62, r);
+    for (const [x, y, z] of [
+      [-0.9, -0.55, 0.45],
+      [0.95, -0.5, 0.35],
+      [0.1, -0.5, -0.9],
+      [-1.4, -0.75, -0.4],
+      [1.35, -0.8, -0.45],
+    ]) {
+      const pod = group(crown, x, y, z);
+      part(pod, bark, 0, 0.18, 0, 0.025, 0.36, 0.025, cylinder());
+      part(pod, glow, 0, -0.08, 0, 0.2, 0.26, 0.2);
+      pods.push(pod);
+    }
+    heartCore = part(inner, glow, 0, 1.88, 0.74, 0.3, 0.46, 0.16);
+    for (const side of [-1, 1]) part(head, ember, side * 0.25, 0.08, 0.3, 0.075, 0.085, 0.04);
+    antennae.forEach((arm, i) => {
+      const side = i ? 1 : -1;
+      for (let k = 0; k < 3; k++) {
+        const st = group(arm, side * (0.25 + k * 0.28), -0.2 - k * 0.3, 0.2);
+        part(st, moss, 0, -0.3, 0, 0.035, 0.6 - k * 0.1, 0.035, cylinder());
+        strands.push(st);
+      }
+    });
+  } else if (E.form === 'larva') {
+    // 거목의 포자낭에서 나온 벌레: 등에 빛나는 포자낭
+    skin.color.setHex(0xe6d98a);
+    const pod = group(inner, 0, 0.95, -0.2);
+    part(pod, material(0xd8ff5a, 0xa8e020), 0, 0.05, 0, 0.3, 0.26, 0.36);
+    pods.push(pod);
+  } else if (E.form === 'beetle' && E.boss) {
+    // 수문장: 나뭇가지 뿔에 등불 버섯이 매달려 있다
+    const glow = material(0xfff09a, 0xe0b020);
+    antlers = group(head, 0, 0.12, 0);
+    for (const side of [-1, 1]) {
+      bone(antlers, [side * 0.14, 0, 0], [side * 0.5, 0.55, 0.1], 0.07);
+      bone(antlers, [side * 0.5, 0.55, 0.1], [side * 0.42, 1.0, 0.25], 0.05);
+      bone(antlers, [side * 0.5, 0.55, 0.1], [side * 0.85, 0.8, 0.05], 0.045);
+      const pod = group(antlers, side * 0.85, 0.8, 0.05);
+      part(pod, bark, 0, -0.12, 0, 0.02, 0.24, 0.02, cylinder());
+      part(pod, glow, 0, -0.3, 0, 0.13, 0.16, 0.13);
+      pods.push(pod);
+    }
+    part(antlers, moss, 0, 0.14, -0.05, 0.3, 0.1, 0.26);
+  }
   const useGlb = () => {
     const md = GLB[E.form]?.model;
     if (!md || m.glb) return;
@@ -481,7 +546,13 @@ export function makeSwampEnemy(E) {
           emit(P, q.x, E.h * 0.6, q.z, 26, 0xf4ee3a, 5, 0.7, -9, 0.8);
           ringFx(q, 1.3, 0xf4ee3a, 0.4);
         } else if (E.form === 'moth') wings.forEach(w => dropBit(w, { mode: 'leaf', life: 2.4, ground: 0.15 }));
-        else if (E.form === 'beetle' && !m.shed) shed();
+        else if (E.form === 'heartwood') {
+          emit(P, q.x, E.h * 0.35, q.z, 40, 0xd8ff5a, 7, 0.9, -8, 1);
+          ringFx(q, 2.6, 0xd8ff5a, 0.6);
+          heartCore.visible = false;
+          [...crown.children].forEach(c => dropBit(c, { mode: 'leaf', life: 2.8, ground: 0.2 }));
+        } else if (E.form === 'beetle' && !m.shed) shed();
+        if (antlers) dropBit(antlers, { mode: 'fall', life: 2.2, vy: 3, ground: 0.2 });
         else if (E.form === 'newt' && !m.cut) cutTail();
       }
       if (E.form === 'toad') sacs.forEach(s => (s.visible = false));
@@ -548,7 +619,41 @@ export function makeSwampEnemy(E) {
       heart.material.color.setHex(e.swampRuptured ? 0xf5cf6c : 0xd08c2a);
       if (!e.flash) heart.material.emissiveIntensity = e.swampRuptured ? 1.4 : 0.65;
     }
+    if (pods.length) {
+      pods.forEach((pod, i) => {
+        pod.rotation.z = Math.sin(G.t * 2.2 + i * 1.7) * (0.18 + a * 0.3);
+        pod.scale.setScalar(1 + Math.sin(G.t * 3 + i) * 0.1 + f * 0.5);
+      });
+      if (antlers && a > 0.3 && Math.random() < dt * 5)
+        emit(P, e.g.position.x, 0.15, e.g.position.z, 2, 0x9a8a6a, 1.4, 0.5, -1, 0.5);
+    }
     if (E.form === 'heartwood') {
+      const rupt = e.swampRuptured ? 1 : 0,
+        beat = Math.max(0, Math.sin(G.t * (rupt ? 11 : 3.2))) ** 3;
+      heartCore.scale.set(0.3 * (1 + beat * 0.3), 0.46 * (1 + beat * 0.22), 0.16 + beat * 0.12 + rupt * 0.1);
+      crown.rotation.z = Math.sin(G.t * 1.1) * 0.04 + Math.sin(m.ph) * a * 0.06;
+      crown.rotation.x = -f * 0.22;
+      strands.forEach((st, i) => (st.rotation.z = Math.sin(G.t * 1.8 + i) * 0.2 + Math.sin(m.ph + i) * a * 0.3));
+      const q = e.g.position;
+      if (Math.random() < dt * (3 + f * 26 + rupt * 8))
+        emit(
+          P,
+          q.x + (Math.random() - 0.5) * 2.2,
+          E.h * 0.82,
+          q.z + (Math.random() - 0.5) * 2.2,
+          1,
+          0xd8ff5a,
+          0.5,
+          1.4,
+          1.6,
+          0.3,
+        );
+      if (rupt && !m.burst) {
+        m.burst = true;
+        ringFx(q, 2, 0xd8ff5a, 0.45);
+        emit(P, q.x, E.h * 0.4, q.z, 22, 0xd8ff5a, 6, 0.6, -6, 0.6);
+      }
+      if (!rupt) m.burst = false;
       const opening = e.swampRuptured ? 1 : casting?.kind === 'rupture' ? f : 0;
       for (const { rib, side } of heartRibs) rib.rotation.y = side * opening * 1.25;
     }
