@@ -1188,6 +1188,14 @@ if (typeof document !== 'undefined') {
   }); // 도감 밖을 누르면 닫힘 (다른 화면 위에 남지 않게)
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') document.getElementById('advBook')?.remove();
+    // K = 도감 열기/닫기. 마을은 가방 패널의 통합 도감, 전투는 모험 도감
+    const tag = document.activeElement?.tagName;
+    if (e.key.toLowerCase() !== 'k' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const open = document.getElementById('advBook');
+    if (open) open.remove();
+    else if (G.screen === 'town') document.getElementById('twAdvBook')?.click();
+    else if (A && document.getElementById('advChip')) openAdventureBook();
   });
 }
 
