@@ -1,6 +1,29 @@
 import * as THREE from 'three';
 import { G } from '../core/state.js';
-import { mk, shareGeo, toon } from './toon.js';
+import { grad, mk, shareGeo, toon } from './toon.js';
+import { loadBossGlb, makeBossBody } from './boss-glb.js';
+
+// 보스 전용 모델의 가상 뼈대. 좌표는 가로·깊이 -1~1, 높이 0~1 (앞이 +z). 뒤에 적은 부위가 앞 부위를 덮는다.
+const side = (x, s) => s(0.45, 0.34, Math.abs(x));
+const BOSS = {
+  scorpion: {
+    bones: [
+      { name: 'clawL', pivot: [-0.45, 0.4, 0.1], w: (x, y, z, s) => s(0.36, 0.5, -x) * s(0.25, 0.34, y) },
+      { name: 'clawR', pivot: [0.45, 0.4, 0.1], w: (x, y, z, s) => s(0.36, 0.5, x) * s(0.25, 0.34, y) },
+      {
+        name: 'tail',
+        pivot: [0, 0.48, -0.6],
+        w: (x, y, z, s) => side(x, s) * Math.max(s(0.5, 0.62, y) * s(0, -0.25, z), s(0.66, 0.74, y)),
+      },
+      {
+        name: 'tip',
+        parent: 'tail',
+        pivot: [0, 0.93, -0.35],
+        w: (x, y, z, s) => side(x, s) * s(0.6, 0.7, y) * s(-0.15, 0.1, z),
+      },
+    ],
+  },
+};
 
 const cache = new Map();
 const geometry = (kind, args) => {
@@ -389,7 +412,71 @@ export function makeDesertEnemy(E) {
     phase: 0,
     speed: 0,
   };
+  // 보스 전용 모델이 오면 코드로 조립한 몸을 숨기고 그 모델로 바꾼다
+  if (BOSS[E.form]) loadBossGlb(E.form, BOSS[E.form]);
+  const K = E.h * 1.2; // 전용 모델의 키 (판정 크기는 그대로)
+  const useBoss = () => {
+    const data = loadBossGlb(E.form, BOSS[E.form]);
+    if (!data) return;
+    const b = (m.boss = makeBossBody(data, K, grad));
+    mats.push(b.mat);
+    inner.visible = false;
+    g.add(b.root);
+    // 독침 끝의 빛 (꼬리 끝 뼈에 달아 같이 움직인다)
+    b.glow = part(b.bones.tip, 'venom', 0, -0.2, 0.27, 0.02);
+    b.glow.visible = false; // 독 방울이 떨어지는 자리 표시로만 쓴다 (독침 빛은 모델 자체에 있음)
+    b.halo = disc;
+    b.root.add(disc);
+    disc.position.set(0, 0.8, -0.42);
+    disc.rotation.x = 0;
+    disc.scale.setScalar(0.42);
+    disc.visible = false;
+  };
+  const animBoss = (e, dt, f, strike, a) => {
+    const b = m.boss,
+      B = b.bones,
+      rage = e.desertAwakened ? 1 : 0,
+      t = G.t,
+      snap = Math.max(0, Math.sin(t * (2.4 + rage * 4))) ** 6,
+      fx = G.mobFx,
+      q = e.g.position;
+    b.root.position.y = Math.abs(Math.sin(m.phase)) * a * 0.12 + Math.sin(t * 2.2) * 0.04;
+    b.root.rotation.z = Math.sin(m.phase) * a * 0.05;
+    b.root.rotation.x = (e.flash > 0 ? -0.07 : 0) - f * 0.1 + strike * 0.16;
+    b.root.scale.set(K * (1 + Math.sin(t * 2.2) * 0.012), K * (1 - Math.sin(t * 2.2) * 0.012), K);
+    B.tail.rotation.x = Math.sin(t * (1.5 + rage * 2)) * 0.07 - f * 0.22 + strike * 0.45;
+    B.tail.rotation.z = Math.sin(t * 0.9) * 0.09;
+    B.tip.rotation.x = Math.sin(t * (1.5 + rage * 2) - 0.9) * 0.14 - f * 0.35 + strike * 0.7;
+    for (const [bone, sg] of [
+      [B.clawL, -1],
+      [B.clawR, 1],
+    ]) {
+      bone.rotation.y = sg * (snap * 0.28 - f * 0.35 + strike * 0.3);
+      bone.rotation.x = -f * 0.45 + strike * 0.35 + Math.sin(t * 1.7 + sg) * 0.05;
+      bone.rotation.z = sg * (Math.sin(t * 1.3 + sg) * 0.05 - f * 0.25);
+    }
+    b.glow.scale.setScalar(0.02 * (1 + Math.sin(t * 5) * 0.2 + f * 0.9 + strike * 0.6));
+    if (!e.flash) {
+      M.venom.emissiveIntensity = 1 + Math.sin(t * 5) * 0.4 + f * 1.4;
+      b.mat.emissive.setHex(rage ? 0x3a1608 : 0x0a0812);
+      b.mat.emissiveIntensity = rage ? 0.75 + Math.sin(t * 6) * 0.2 : 1;
+    }
+    b.halo.visible = !!rage || f > 0;
+    b.halo.rotation.z = t * (0.8 + rage * 2.4 + f * 5);
+    b.halo.scale.setScalar(0.55 * (1 + rage * 0.25 + f * 0.3 + Math.sin(t * 3) * 0.04));
+    if (fx && Math.random() < dt * (3 + rage * 6 + f * 16)) {
+      b.glow.getWorldPosition(tmp);
+      fx.puff(tmp.x, tmp.y, tmp.z, 1, 0x8dffd8, 0.5, 1, -5, 0.14);
+    }
+    if (fx && rage && Math.random() < dt * 14) fx.puff(q.x, E.h * 0.3, q.z, 1, 0xffb040, 2.2, 0.7, 3, 1.2);
+    if (rage && !m.raged) {
+      fx?.ring(q, 3.4, 0xffb040, 0.6);
+      fx?.puff(q.x, E.h * 0.35, q.z, 40, 0xe9b749, 8, 0.8, -8, 1.2);
+    }
+    m.raged = !!rage;
+  };
   m.anim = (e, dt) => {
+    if (BOSS[E.form] && !m.boss) useBoss();
     const last = (m.last ||= e.g.position.clone()),
       speed = dt ? Math.min(8, e.g.position.distanceTo(last) / dt) : 0;
     last.copy(e.g.position);
@@ -399,6 +486,27 @@ export function makeDesertEnemy(E) {
       const f = Math.min(1, ((E.fly ? 0.7 : 1.6) - e.dying) / 0.65);
       inner.rotation.z = f * 0.95;
       inner.scale.y = scale * (1 - f * 0.4);
+      if (m.boss) {
+        // 전용 모델: 꼬리와 집게가 힘없이 처지며 옆으로 쓰러진다
+        const b = m.boss,
+          B = b.bones;
+        b.root.rotation.z = f * 0.7;
+        b.root.position.y = -f * E.h * 0.12;
+        b.root.scale.set(K, K * (1 - f * 0.3), K);
+        B.tail.rotation.x = f * 0.9;
+        B.tip.rotation.x = f * 1.1;
+        B.clawL.rotation.x = B.clawR.rotation.x = f * 0.8;
+        b.halo.visible = false;
+        if (!m.gone) {
+          m.gone = true;
+          const fx = G.mobFx,
+            q = e.g.position;
+          fx?.puff(q.x, E.h * 0.4, q.z, 44, 0xe9b749, 9, 0.9, -9, 1.3);
+          fx?.puff(q.x, E.h * 0.6, q.z, 22, 0x8dffd8, 6, 0.9, -5, 1);
+          fx?.ring(q, 3.6, 0xffd36a, 0.6);
+        }
+        return;
+      }
       if (!m.gone) {
         m.gone = true;
         const fx = G.mobFx;
@@ -488,6 +596,8 @@ export function makeDesertEnemy(E) {
       if (!e.flash) M.glass.emissiveIntensity = 0.45 + f * 1.6;
     } else if (E.form === 'vulture') {
       if (head) head.rotation.y = Math.sin(G.t * 1.3) * 0.5;
+    } else if (E.form === 'scorpion' && m.boss) {
+      animBoss(e, dt, f, strike, a);
     } else if (E.form === 'scorpion') {
       const rage = e.desertAwakened ? 1 : 0,
         snap = Math.max(0, Math.sin(G.t * (2.4 + rage * 4))) ** 6;
