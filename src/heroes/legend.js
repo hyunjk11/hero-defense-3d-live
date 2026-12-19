@@ -69,6 +69,7 @@ function legendProc0(t, attack) {
   if (hero.cls === 'fighter' && !pawCanProc(t, attack)) return; // 빗나감·사거리 이탈은 확률/쿨다운을 소비하지 않음
   if (s.max && !procTargets(s, t, G.enemies, G.t, attack).length) return;
   if (LR() >= (G.legendForce ? 1 : s.chance)) return; hero.licd = s.icd; count(hero.lsk); G.procHit = G.procK?.(s.icd, 1 / Math.max(.01, G.legendForce ? 1 : s.chance)) ?? 1;
+  if (hero.lsk === 'foxcall') { if (G.gumihoCall) G.gumihoCall(hero, t, stat.dmg()); return; }
   const oldProc = ({ multishot, frostorb, boomerang, pawstorm })[hero.lsk];
   if (s === ARTILLERY) { artillery(t,s); return; }
   // A ricochet needs a second target. Report it only when the first tracer really appears.

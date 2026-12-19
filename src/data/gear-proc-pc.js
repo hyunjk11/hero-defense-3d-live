@@ -1,4 +1,4 @@
-import { LSK } from '../account/equip.js';
+import { LSK, MSK } from '../account/equip.js';
 
 // Keep the equipment key/stored loot unchanged; both clients interpret it as artillery.
 export const ARTILLERY = Object.freeze({
@@ -10,7 +10,7 @@ export const ARTILLERY = Object.freeze({
   d: '공격 시 22% · 착탄 범위 내 최대 4명에게 각 70%',
 });
 
-export const equipProc = key => (key === 'ricochet' ? ARTILLERY : LSK[key]);
+export const equipProc = key => (key === 'ricochet' ? ARTILLERY : LSK[key] || MSK[key]);
 
 export function artilleryTargets(enemies, x, z, time) {
   const near = [];

@@ -16,6 +16,12 @@ export function gumihoState(items) {
     k: full ? GUMIHO_FX.full : 1,
   };
 }
+// 부위별 전용 스킬용: 장착한 신화 부위와 초월 단계 (한 부위만 껴도 있다). 없으면 null
+export function gumihoGear(items) {
+  const out = {};
+  for (const it of items || []) if (it && it.set === 'gumiho') out[it.s] = { t: it.t || 0 };
+  return Object.keys(out).length ? out : null;
+}
 // 백호권성 표식: 같은 적을 mark 번째 맞힐 때마다 true
 export function gumihoMark(hero, e) {
   if (!hero?.myth?.three || hero.adv?.k !== 'tiger' || !e || e.dead) return false;

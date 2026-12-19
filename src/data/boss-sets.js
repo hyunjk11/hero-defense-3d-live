@@ -71,6 +71,10 @@ export const GUMIHO_FX = Object.freeze({
   pierce: 2, // 3세트 천기권사: 완전 충전 장풍이 처음 맞힌 2명을 한 번 더 · 약한 장풍은 뒤의 적 2명까지
   pr: 4,
   full: 1.5, // 세 부위 모두 5초월: 폭발·관통 피해 1.5배 + 오라
+  // 부위별 전용 스킬 (한 부위만 껴도 발동). t = 그 부위의 초월 단계
+  fox: { chance: 0.1, dur: 8, tick: 0.5, mul: 1, tMul: 0.1, reach: 9, end: 3, endR: 3 }, // 권갑: 구미호 소환
+  ward: { hp: 0.4, shield: 0.2, tShield: 0.02, dur: 6, burst: 2, r: 3.5, cd: 30, tCd: 2 }, // 도복: 여우불 보호막
+  bell: { dur: 4, rate: 0.15, tRate: 0.02, every: 5, stun: 1.5, stunBoss: 0.5, r: 5 }, // 목걸이: 방울 울림
 });
 export const GUMIHO = {
   key: 'gumiho',
@@ -87,6 +91,17 @@ export const GUMIHO = {
     ),
   ),
   main: { weapon: ['atk', 30], armor: ['hp', 40], acc: ['cdr', 15] },
+  lsk: 'foxcall', // 무기 전용 스킬 (account/equip.js MSK)
+  skills: {
+    armor: {
+      n: '천령 여우불',
+      d: '체력이 40% 아래로 떨어지면 6초 동안 여우불 보호막(최대 체력의 20%). 보호막이 깨지거나 끝날 때 주변 적에게 공격력 200% 피해 · 쿨타임 30초 · 초월마다 보호막 +2%p, 쿨타임 −2초',
+    },
+    acc: {
+      n: '방울 울림',
+      d: '스킬(Q)을 쓸 때마다 4초 동안 공격 속도 +15%. 5번째 울림마다 주변 적 1.5초 기절(보스 0.5초) · 초월마다 공격 속도 +2%p',
+    },
+  },
   accW: { skill: 4, cdr: 3 },
   subW: { atk: 3, skill: 4, crit: 3 },
   bonuses: [

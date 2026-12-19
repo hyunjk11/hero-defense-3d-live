@@ -36,6 +36,10 @@ export const GEAR_NAMES = {
 // Stable u IDs and LPOOL order preserve existing items/hash assignments. Former E slots now resolve to procs.
 // ---------- 전설 무기 자동 효과 ----------
 
+// 신화 무기 전용 자동 효과. 전설 스킬 뽑기 목록(LSK)과 따로 둔다 (data/gear-proc-pc.js equipProc가 함께 찾는다)
+export const MSK = {
+  foxcall: { h: 'fighter', type: 'proc', n: '구미호 강림', chance: .1, icd: 0, mul: 1, color: 0xff6fae, d: '기본 공격 적중 시 10% 확률로 구미호를 8초 동안 소환 — 0.5초마다 가까운 적을 물어 공격력 100% 피해(비행 포함), 사라질 때 여우불 폭발로 주변에 300% · 소환 중 다시 발동하면 시간 연장 · 초월마다 구미호 피해 +10%p' },
+};
 export const LSK = {
   multishot: { h: 'archer', type: 'proc', n: '멀티샷', chance: .25, icd: 1.2, mul: .6, d: '공격 시 25% 확률로 화살 5발을 부채꼴로 발사 (각 60% 피해)' },
   pierce: { h: 'archer', type: 'proc', n: HERO_E.pierce.n, chance: .2, icd: 1.8, mul: 1.6, max: 1, color: 0xffdf85, d: '기본 공격 시 20% 확률로 대상에게 추가 160% 피해 · 1명 · 내부 쿨타임 1.8초' },
@@ -53,7 +57,7 @@ export const LSK = {
 export const LPOOL = { archer: ['multishot', 'pierce'], mage: ['frostorb', 'meteorstorm'], warrior: ['boomerang', 'quake'], gunner: ['ricochet', 'rosebarrage'], mechanic: ['overdrill', 'gigahammer'], fighter: ['pawstorm', 'tigerdash'] };
 const hashId = id => { let h = 2166136261; for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
 
-export function legendKey(it) { if (it?.uq || it?.id?.startsWith('u_')) return null; if (!it || it.s !== 'weapon' || it.g !== 4 || !LPOOL[it.h]) return null; const P = LPOOL[it.h]; return P.includes(it.u) ? it.u : P[hashId(it.id) % P.length]; }
+export function legendKey(it) { if (it?.uq || it?.id?.startsWith('u_')) return null; if (!it || it.s !== 'weapon' || it.g !== 4 || !LPOOL[it.h]) return null; if (BOSS_SETS[it.set]?.lsk) return BOSS_SETS[it.set].lsk; const P = LPOOL[it.h]; return P.includes(it.u) ? it.u : P[hashId(it.id) % P.length]; }
 export function legendOf(save, hero) { const id = ((save.eq || {})[hero] || {}).weapon, it = (save.inv || []).find(x => x.id === id); return legendKey(it); }
 const rid = r => (Math.floor(r() * 2176782336)).toString(36).padStart(6, '0') + (Date.now() % 1296).toString(36);
 const pick = (a, r) => a[Math.floor(r() * a.length) % a.length];
@@ -73,6 +77,7 @@ export function makeItem(slot, hero, g, r = Math.random, ch) {
   if (C && C.main && C.main[s]) it.m = C.main[s].slice();
   const u = legendKey(it); if (u) it.u = u; // 난수 소비 없음 (기존 시드 결과 유지)
   if (BOSS_SETS[ch]) it.set = ch; else if (C) it.c = +ch;
+  if (s === 'weapon' && BOSS_SETS[ch]?.lsk) it.u = BOSS_SETS[ch].lsk;
   return it;
 }
 
@@ -188,7 +193,7 @@ export function cleanItem(x, heroes) {
   if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !SLOT_KEYS.includes(x.s)) return null; const g = fin(x.g, 0, 4);
   const okStat = k => Object.prototype.hasOwnProperty.call(STAT, k), m = Array.isArray(x.m) && okStat(x.m[0]) ? [x.m[0], Math.max(0, Math.min(100, +x.m[1] || 0))] : null; if (!m) return null;
   const it = { id: x.id.slice(0, 16), s: x.s, g, n: String(x.n || '장비').slice(0, 24), m, sub: (Array.isArray(x.sub) ? x.sub : []).filter(p => Array.isArray(p) && okStat(p[0])).slice(0, 3).map(p => [p[0], Math.max(0, Math.min(100, +p[1] || 0))]), e: fin(x.e, 0, MAXE) };
-  if (x.s === 'weapon') { const h = heroKey(x.h); if (!heroes.includes(h)) return null; it.h = h; const u = legendKey({ ...it, u: x.u }); if (u) it.u = u; } if (BOSS_SETS[x.set] && g === BOSS_SETS[x.set].grade && BOSS_SETS[x.set].names[it.h || it.s]) { it.set = x.set; if (BOSS_SETS[x.set].myth) { const t = fin(x.t, 0, MYTH_T); if (t) it.t = t; const M = BOSS_SETS[x.set].main?.[it.s]; if (M) it.m = [M[0], M[1]]; } } else if (x.c) it.c = Number(x.c); return it;
+  if (x.s === 'weapon') { const h = heroKey(x.h); if (!heroes.includes(h)) return null; it.h = h; const u = legendKey({ ...it, u: x.u }); if (u) it.u = u; } if (BOSS_SETS[x.set] && g === BOSS_SETS[x.set].grade && BOSS_SETS[x.set].names[it.h || it.s]) { it.set = x.set; if (BOSS_SETS[x.set].myth) { const t = fin(x.t, 0, MYTH_T); if (t) it.t = t; const M = BOSS_SETS[x.set].main?.[it.s]; if (M) it.m = [M[0], M[1]]; if (it.s === 'weapon' && BOSS_SETS[x.set].lsk) it.u = BOSS_SETS[x.set].lsk; } } else if (x.c) it.c = Number(x.c); return it;
 }
 export function cleanEquip(d, e, heroes) {
   const seen = new Set(), all = (Array.isArray(d.inv) ? d.inv : []).map(x => cleanItem(x, heroes)).filter(x => x && !seen.has(x.id) && seen.add(x.id)), keep = new Set(all.slice(0, bagCap(d) + 20));

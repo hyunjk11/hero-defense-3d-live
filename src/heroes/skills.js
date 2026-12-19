@@ -23,6 +23,7 @@ function castSkill(at) {
   if (!skillAllowed(hero, 'Q')) return;
   const cd = hero && hero.skillCd, result = asSkill(castSkill0, at);
   if (hero && hero.skillCd > cd) {
+    if (hero.mythGear && G.gumihoBell) G.gumihoBell(hero);
     // Visual hold only: basic attacks, cooldowns and movement keep their original timing.
     G.Snd?.voice?.(hero.cls+'_q',1,hero.adv?.k);
     const k=hero.adv?.skill;

@@ -178,7 +178,7 @@ function step(dt) {
   const autoStage = updateStageRepeat(dt, clearBonus);
   if (!autoStage && !stageManualOverride()) updAutoWave(clearBonus);
   if (G.dungeon) updDungeon(dt); // 던전 원정: 층·웨이브·결과 (src/dungeon/run.js)
-  updateHardParty(dt);
+  updateHardParty(dt); if (G.gumihoTick) G.gumihoTick(dt);
   if (G.practiceSandbox) updatePracticeParty(dt);
   if (hero && G.phase !== 'over' && G.phase !== 'select') {
     if (G.prof) { const pf = G.prof, tm = (k, f) => { const t0 = performance.now(); f(); pf[k] = (pf[k] || 0) + performance.now() - t0; };
