@@ -332,6 +332,12 @@ function foxBody() {
   const glow = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 28).rotateX(-Math.PI / 2), ADD(COL, 0.6));
   glow.position.y = 0.05;
   g.add(glow);
+  const shade = new THREE.Mesh(
+    new THREE.CircleGeometry(0.7, 24).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }),
+  );
+  glow.add(shade);
+  g.userData.glow = glow;
   g.userData.real = !!foxProto;
   scene.add(g);
   return g;
@@ -349,7 +355,10 @@ function foxGone(f) {
 }
 G.gumihoN = { call: 0, bite: 0, end: 0, ward: 0, wardBurst: 0, bell: 0, bellStun: 0 };
 // 평타가 맞을 때마다 (heroes/fighter.js). 다른 전설 효과와 달리 맞은 적이 그 타격에 죽어도 굴린다 — 한 방에 잡는 판에서도 구미호가 나오게.
-const FOX_RANGED = 0.2; // 천기권사 장풍 적중
+const FOX_RANGED = 0.2, // 천기권사 장풍 적중
+  FOX_SPEED = 13, // 날아가는 빠르기 (칸/초)
+  FOX_BITE = 2.2, // 이 거리 안에 들어와야 문다
+  FOX_ALT = 1.7; // 떠 있는 높이
 G.gumihoTry = (own, tgt, ranged) => {
   const ch = ranged && own.adv?.k === 'dragon' ? FOX_RANGED : FOX.chance;
   if (!G.legendForce && Math.random() >= ch) return;
@@ -377,7 +386,7 @@ G.gumihoCall = (own, tgt, dmg) => {
       lunge: 0,
       to: null,
     };
-    f.m.position.set(p.x + 1.2, p.y, p.z + 0.6);
+    f.m.position.set(p.x + 1.2, p.y + FOX_ALT, p.z + 0.6);
     foxes.push(f);
     ringFx(f.m.position, 1.6, COL, 0.45);
     emit(PB, f.m.position.x, p.y + 1, f.m.position.z, 18, COL, 5, 0.5, 0, 1);
@@ -407,38 +416,48 @@ function foxTick(f, dt, now) {
     Snd.play('glass', { pos: p, vol: 0.22, rate: 1.2 });
     return foxGone(f);
   }
-  if (G.t >= f.next) {
-    f.next = G.t + FOX.tick;
-    const e = near(hp.x, hp.z, FOX.reach).sort(
-      (a, b) =>
-        Math.hypot(a.g.position.x - f.m.position.x, a.g.position.z - f.m.position.z) -
-        Math.hypot(b.g.position.x - f.m.position.x, b.g.position.z - f.m.position.z),
-    )[0];
-    if (e) {
-      const q = e.g.position;
-      f.to = new THREE.Vector3(q.x, q.y, q.z);
-      f.lunge = 0.22;
-      asOwner(own, () => hurt(e, f.dmg, '#ff9ac8', false));
-      G.gumihoN.bite++;
-      emit(P, q.x, q.y + 1, q.z, 6, COL, 3.5, 0.3);
-    }
-  }
-  // 움직임: 물 때는 목표로 뛰어들고, 아니면 주인 곁을 돈다
+  // 혼자 날아다니며 적을 찾아간다: 길·벽·지형과 상관없이 곧장 날아가고, 주인과의 거리 제한이 없다.
+  // 목표는 지금 구미호에게 가장 가까운 적(비행·실비아 포함). 잡던 적이 살아 있으면 끝까지 문다. 적이 없으면 주인 곁으로 돌아와 맴돈다.
   const m = f.m,
     a = now / 1000,
-    home = new THREE.Vector3(hp.x + Math.cos(a * 0.9) * 1.5, hp.y, hp.z + Math.sin(a * 0.9) * 1.5),
-    goal = f.lunge > 0 && f.to ? f.to : home,
-    k = Math.min(1, dt * (f.lunge > 0 ? 16 : 6)),
-    dx = goal.x - m.position.x,
-    dz = goal.z - m.position.z;
-  if (Math.hypot(dx, dz) > 0.05) m.rotation.y = Math.atan2(dx, dz);
-  m.position.x += dx * k;
-  m.position.z += dz * k;
-  m.position.y = hp.y + (f.lunge > 0 ? 0.35 : 0.08 + 0.06 * Math.sin(a * 5));
-  m.userData.body.rotation.x = f.lunge > 0 ? 0.25 : 0;
+    dist = e => Math.hypot(e.g.position.x - m.position.x, e.g.position.z - m.position.z);
+  if (!alive(f.tgt) || !G.enemies.includes(f.tgt))
+    f.tgt = G.enemies.filter(alive).reduce((best, e) => (!best || dist(e) < dist(best) ? e : best), null);
+  const tgt = f.tgt,
+    q = tgt ? tgt.g.position : null,
+    inBite = tgt && dist(tgt) <= FOX_BITE;
+  if (inBite && G.t >= f.next) {
+    f.next = G.t + FOX.tick;
+    f.lunge = 0.22;
+    asOwner(own, () => hurt(tgt, f.dmg, '#ff9ac8', false));
+    G.gumihoN.bite++;
+    emit(P, q.x, q.y + 1, q.z, 6, COL, 3.5, 0.3);
+  }
+  const goalX = q ? q.x : hp.x + Math.cos(a * 0.9) * 2.5,
+    goalZ = q ? q.z : hp.z + Math.sin(a * 0.9) * 2.5,
+    dx = goalX - m.position.x,
+    dz = goalZ - m.position.z,
+    L = Math.hypot(dx, dz),
+    stop = q ? FOX_BITE * 0.6 : 0.1,
+    step = Math.min(Math.max(0, L - stop), FOX_SPEED * dt);
+  if (L > 0.05) {
+    let d = Math.atan2(dx, dz) - m.rotation.y;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    m.rotation.y += d * Math.min(1, dt * 12);
+    m.position.x += (dx / L) * step;
+    m.position.z += (dz / L) * step;
+  }
+  // 떠 있는 높이: 물 때만 목표 높이로 내려꽂는다 (비행 적은 그 높이로 올라간다)
+  const fly = hp.y + FOX_ALT + 0.18 * Math.sin(a * 3),
+    wantY = f.lunge > 0 && q ? q.y + (tgt.E.fly ? 0.2 : 0.5) : fly;
+  m.position.y += (wantY - m.position.y) * Math.min(1, dt * (f.lunge > 0 ? 18 : 5));
+  m.userData.body.rotation.x = f.lunge > 0 ? 0.45 : step > 0.01 ? 0.12 : 0;
+  m.userData.glow.position.y = hp.y + 0.06 - m.position.y; // 그림자 고리는 땅에 남는다
+  const k = 1,
+    spd = step / Math.max(dt, 1e-3);
   const U = m.userData.body.userData.U;
   if (U) {
-    const sp = (Math.hypot(dx, dz) * k) / Math.max(dt, 1e-3); // 실제로 움직인 빠르기에 발을 맞춘다
+    const sp = spd * k; // 실제로 움직인 빠르기에 발을 맞춘다
     U.uGait.value += dt * Math.min(22, 5 + sp * 3.2);
     U.uAmp.value = f.lunge > 0 ? 0.6 : Math.min(0.5, 0.12 + sp * 0.12);
     U.uTime.value = a;
