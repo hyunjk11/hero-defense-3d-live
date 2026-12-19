@@ -129,6 +129,7 @@
 | `gumihoHit` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoN` | heroes/gumiho-fx.js | 0 | 계측/카운터 (테스트·통계용) |
 | `gumihoOrb` | heroes/gumiho-fx.js | 0 |  |
+| `gumihoRig` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoTick` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoWard` | heroes/gumiho-fx.js | 0 |  |
 | `gumihoWardInfo` | heroes/gumiho-fx.js | 0 |  |

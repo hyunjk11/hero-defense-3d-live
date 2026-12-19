@@ -160,9 +160,113 @@ const asOwner = (own, fn) => {
 };
 const near = (x, z, r) => G.enemies.filter(e => alive(e) && Math.hypot(e.g.position.x - x, e.g.position.z - z) <= r);
 
-// 구미호 모델: models/gumiho_fox.glb (Meshy, 뼈대 없음). 받기 전에는 간단한 대역 모형.
+// 구미호 모델: models/gumiho_fox.glb (Meshy, 뼈대 없음). Meshy 자동 리깅은 사람형 뼈대뿐이라 네발 모델이 망가진다.
+// 그래서 받을 때 다리 네 개와 꼬리 영역을 정점 위치로 찾아 두고, 정점 셰이더에서 다리를 번갈아 젓고 꼬리를 흔든다.
 let foxLoad = null,
   foxProto = null;
+const TAIL0 = new THREE.Vector3(-0.1, -0.1, -0.1); // 꼬리가 모이는 자리 (모델 좌표)
+function rigFox(mesh) {
+  const src = mesh.geometry,
+    pa = src.attributes.position,
+    n = pa.count,
+    pos = new Float32Array(n * 3),
+    v = new THREE.Vector3();
+  let minY = Infinity;
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(pa, i).applyMatrix4(mesh.matrixWorld);
+    pos.set([v.x, v.y, v.z], i * 3);
+    minY = Math.min(minY, v.y);
+  }
+  // 발바닥 정점을 네 무리로 묶어 다리 위치를 찾는다
+  const feet = [];
+  for (let i = 0; i < n; i++) if (pos[i * 3 + 1] < minY + 0.07) feet.push([pos[i * 3], pos[i * 3 + 2]]);
+  const d2 = (p, c) => (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2,
+    cs = [feet[0]];
+  while (cs.length < 4 && feet.length)
+    cs.push(
+      feet.reduce((best, p) => (Math.min(...cs.map(c => d2(p, c))) > Math.min(...cs.map(c => d2(best, c))) ? p : best)),
+    );
+  for (let k = 0; k < 8; k++) {
+    const sum = cs.map(() => [0, 0, 0]);
+    for (const p of feet) {
+      const j = cs.reduce((b, c, i) => (d2(p, c) < d2(p, cs[b]) ? i : b), 0);
+      sum[j][0] += p[0];
+      sum[j][1] += p[1];
+      sum[j][2]++;
+    }
+    sum.forEach((q, j) => q[2] && (cs[j] = [q[0] / q[2], q[1] / q[2]]));
+  }
+  const byZ = cs.slice().sort((p, q) => q[1] - p[1]),
+    front = byZ.slice(0, 2).sort((p, q) => p[0] - q[0]),
+    hind = byZ.slice(2).sort((p, q) => p[0] - q[0]),
+    legs = [
+      [front[0], 0],
+      [front[1], Math.PI],
+      [hind[0], Math.PI],
+      [hind[1], 0],
+    ].filter(l => l[0]),
+    hipY = minY + 0.46,
+    ss = (e0, e1, x) => {
+      const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+      return t * t * (3 - 2 * t);
+    },
+    aLeg = new Float32Array(n * 4),
+    aTail = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = pos[i * 3],
+      y = pos[i * 3 + 1],
+      z = pos[i * 3 + 2];
+    let leg = null;
+    if (y < hipY) {
+      // 발끝에 가까울수록 좁게, 엉덩이 쪽은 넓게 잡는다 (낮게 늘어진 꼬리가 섞이지 않게)
+      const reach = 0.13 + 0.1 * ss(minY, hipY, y);
+      for (const l of legs)
+        if (Math.sqrt(d2([x, z], l[0])) < reach && (!leg || d2([x, z], l[0]) < d2([x, z], leg[0]))) leg = l;
+    }
+    if (leg) aLeg.set([leg[1], ss(hipY, hipY - 0.22, y), hipY, leg[0][1]], i * 4);
+    else if (z < 0.05) aTail[i] = ss(0.3, 0.9, v.set(x, y, z).distanceTo(TAIL0));
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', src.attributes.uv);
+  geo.setAttribute('aLeg', new THREE.BufferAttribute(aLeg, 4));
+  geo.setAttribute('aTail', new THREE.BufferAttribute(aTail, 1));
+  geo.setIndex(src.index);
+  geo.computeBoundingBox();
+  return { geo, map: mesh.material.map || null, legs: legs.length };
+}
+function foxModel() {
+  const U = { uGait: { value: 0 }, uAmp: { value: 0.3 }, uTime: { value: 0 } },
+    mat = new THREE.MeshBasicMaterial({ map: foxProto.map, color: 0xffffff });
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute vec4 aLeg;\nattribute float aTail;\nuniform float uGait, uAmp, uTime;',
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        float ga = sin(uGait + aLeg.x) * uAmp * aLeg.y;
+        vec2 gq = transformed.yz - aLeg.zw;
+        transformed.yz = aLeg.zw + vec2(gq.x * cos(ga) - gq.y * sin(ga), gq.x * sin(ga) + gq.y * cos(ga));
+        float gb = sin(uTime * 3.2 - transformed.y * 3.0 + transformed.x * 2.0) * 0.16 * aTail;
+        vec2 gp = transformed.xz - vec2(${TAIL0.x.toFixed(2)}, ${TAIL0.z.toFixed(2)});
+        transformed.xz = vec2(${TAIL0.x.toFixed(2)}, ${TAIL0.z.toFixed(2)}) + vec2(gp.x * cos(gb) - gp.y * sin(gb), gp.x * sin(gb) + gp.y * cos(gb));`,
+      );
+  };
+  const mesh = new THREE.Mesh(foxProto.geo, mat),
+    g = new THREE.Group(),
+    box = foxProto.geo.boundingBox;
+  mesh.frustumCulled = false;
+  mesh.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+  g.add(mesh);
+  g.scale.setScalar(2.3 / (box.max.y - box.min.y || 1));
+  g.userData.U = U;
+  g.userData.mat = mat;
+  return g;
+}
 function loadFox() {
   if (foxLoad) return foxLoad;
   const loader = new GLTFLoader();
@@ -171,17 +275,13 @@ function loadFox() {
     .loadAsync('models/gumiho_fox.glb')
     .then(g => {
       g.scene.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(g.scene),
-        k = 2.3 / (box.max.y - box.min.y || 1);
+      let mesh = null;
       g.scene.traverse(o => {
-        if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ map: o.material.map || null, color: 0xffffff });
+        if (o.isMesh && !mesh) mesh = o;
       });
-      const inner = new THREE.Group();
-      g.scene.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
-      inner.add(g.scene);
-      inner.scale.setScalar(k);
-      foxProto = inner;
-      return inner;
+      foxProto = rigFox(mesh);
+      G.gumihoRig = { legs: foxProto.legs };
+      return foxProto;
     })
     .catch(e => {
       foxLoad = null;
@@ -217,7 +317,8 @@ function standIn() {
 function foxBody() {
   const g = new THREE.Group();
   g.name = 'gumiho-fox';
-  g.add(foxProto ? foxProto.clone(true) : standIn());
+  g.userData.body = foxProto ? foxModel() : standIn();
+  g.add(g.userData.body);
   const glow = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 28).rotateX(-Math.PI / 2), ADD(COL, 0.6));
   glow.position.y = 0.05;
   g.add(glow);
@@ -231,6 +332,7 @@ function foxGone(f) {
   f.m.traverse(o => {
     if (o.isMesh && !f.m.userData.real) o.geometry?.dispose();
   });
+  f.m.userData.body?.userData.mat?.dispose();
   const i = foxes.indexOf(f);
   if (i >= 0) foxes.splice(i, 1);
   if (f.own.gFox === f) f.own.gFox = null;
@@ -271,8 +373,9 @@ function foxTick(f, dt, now) {
     hp = own.g.position;
   if (!own.g.parent || own.dead > 0 || f.run !== G.tiles || !['build', 'wave'].includes(G.phase)) return foxGone(f);
   if (!f.m.userData.real && foxProto) {
-    f.m.remove(f.m.children[0]);
-    f.m.add(foxProto.clone(true));
+    f.m.remove(f.m.userData.body);
+    f.m.userData.body = foxModel();
+    f.m.add(f.m.userData.body);
     f.m.userData.real = true;
   }
   if (G.t >= f.until) {
@@ -315,7 +418,14 @@ function foxTick(f, dt, now) {
   m.position.x += dx * k;
   m.position.z += dz * k;
   m.position.y = hp.y + (f.lunge > 0 ? 0.35 : 0.08 + 0.06 * Math.sin(a * 5));
-  m.children[0].rotation.x = f.lunge > 0 ? 0.25 : 0;
+  m.userData.body.rotation.x = f.lunge > 0 ? 0.25 : 0;
+  const U = m.userData.body.userData.U;
+  if (U) {
+    const sp = (Math.hypot(dx, dz) * k) / Math.max(dt, 1e-3); // 실제로 움직인 빠르기에 발을 맞춘다
+    U.uGait.value += dt * Math.min(22, 5 + sp * 3.2);
+    U.uAmp.value = f.lunge > 0 ? 0.6 : Math.min(0.5, 0.12 + sp * 0.12);
+    U.uTime.value = a;
+  }
   if (f.lunge > 0) f.lunge -= dt;
   const left = f.until - G.t;
   m.visible = left > 1 || Math.floor(a * 10) % 2 === 0; // 사라지기 1초 전부터 깜빡임
