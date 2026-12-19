@@ -52,15 +52,30 @@ export function makeMachineEnemy(E){
   head=group(inner,0,2.57,.07);part(head,'silver',0,0,0,.52,.4,.47);eye(head,0,.03,.26);part(head,'brass',0,.24,0,.65,.13,.52);for(const s of [-1,1])beam(head,[s*.24,.2,0],[s*.36,.55,0],.045);part(head,'core',0,.4,0,.08,.2,.1,cone);for(const s of [-1,1])part(inner,'brass',s*.3,2,-.5,.1,.8,.1,rod);
  }
  inner.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(inner),scale=E.h/Math.max(.1,b.max.y-b.min.y),y=E.fly?3:-b.min.y*scale;inner.scale.setScalar(scale);inner.position.y=y;
+ // 개성 (2026-12-19): 종마다 고유 색 + 멀리서 보이는 포인트. 높이를 잰 뒤에 붙여 몸 크기는 그대로
+ const tint=(k,c,glow)=>{M[k].color.setHex(c);if(glow!==undefined){M[k].emissive.setHex(glow);M[k].userData.e.setHex(glow);}};let prop,prop2;const tmp=new THREE.Vector3();
+ if(E.form==='hound'){tint('steel',0xc2562f);tint('core',0xff5a3a,0x8a1c0c);prop=group(inner,0,1.2,-.12);beam(prop,[0,0,0],[0,.4,0],.045,'brass');for(const s of [-1,1])part(prop,'brass',s*.2,.52,0,.2,.2,.2,torus);}
+ else if(E.form==='drone'){tint('silver',0xf4f8f4);tint('brass',0x49c98a);tint('red',0xe0352b);prop=group(inner,0,-.28,0);beam(prop,[0,0,0],[0,-.22,0],.02,'dark');part(prop,'red',0,-.32,0,.26,.18,.18);part(prop,'silver',0,-.32,.095,.14,.045,.02);part(prop,'silver',0,-.32,.095,.045,.14,.02);}
+ else if(E.form==='bulwark'){tint('steel',0x2f6f7a);tint('red',0xff3b30,0x8a0f0a);M.hazard=material(0xf2c230);for(const sh of panels)for(let i=0;i<3;i++)part(sh,'hazard',0,-.22+i*.24,.1,.5,.07,.03).rotation.z=.5;prop=group(head,0,.24,0);part(prop,'red',0,0,0,.15,.13,.15,orb);part(prop,'hazard',.13,0,0,.1,.05,.05);}
+ else if(E.form==='crawler'){tint('steel',0x9b4a32);tint('red',0xe0352b);prop=group(inner,-.42,.95,-.5);part(prop,'dark',0,.3,0,.12,.6,.12,rod);part(prop,'brass',0,.6,0,.16,.07,.16,rod);prop2=group(head,.3,.22,-.2);beam(prop2,[0,0,0],[0,.75,0],.02);part(prop2,'red',.17,.65,0,.32,.17,.02);}
+ else if(E.form==='wasp'){tint('orange',0xffd21f);tint('brass',0x35d6ff,0x0f6f8a);}
+ else if(E.form==='riveter'){tint('steel',0xe08a2e);tint('orange',0x2b2f3a);prop=group(head,0,0,.2);part(prop,'dark',0,0,.02,.42,.36,.08);part(prop,'core',0,.02,.07,.3,.05,.03);for(let i=0;i<6;i++)part(inner,'brass',-.3+i*.12,1.74-i*.08,.25,.05,.15,.05,cone);}
  batchMachineParts(inner);
  const rest=barrels.map(n=>n.position.clone()),m={g,inner,mats,legs,arms,panels,wheels,rotors,wings,core,proc:'machine',form:E.form,mixer:null,acts:null,phase:0,speed:0};
  m.anim=(e,dt)=>{const last=m.last||=e.g.position.clone(),v=dt?Math.min(8,e.g.position.distanceTo(last)/dt):0;last.copy(e.g.position);m.speed+=(v-m.speed)*Math.min(1,dt*8);m.phase+=dt*(2+m.speed*3);
-  if(e.dying!==undefined){inner.rotation.z=Math.min(1,(1.6-e.dying)/.7)*.85;return;}
+  if(e.dying!==undefined){inner.rotation.z=Math.min(1,(1.6-e.dying)/.7)*.85;if(!m.gone){m.gone=true;const fx=G.mobFx;if(fx){if(E.form==='wasp')wings.forEach(w=>fx.drop(w,{mode:'leaf',life:2.2,ground:.15}));if(E.form==='drone')rotors.forEach((r,i)=>fx.drop(r,{vx:(i?1:-1)*3,vy:4,life:1.6}));if(prop&&E.form!=='riveter')fx.drop(prop,{vy:5,life:1.7});if(prop2)fx.drop(prop2,{mode:'leaf',life:2});}}return;}
   const c=e.machineCast,charge=c?Math.max(0,1-c.t/c.duration):0,strike=(e.machineStrikeT||0)/.4,a=Math.min(1,m.speed/2);
   inner.position.y=y+(E.fly?Math.sin(G.t*3)*.12:Math.abs(Math.sin(m.phase))*a*.025*scale);inner.rotation.x=e.flash>0?-.04:0;
   legs.forEach((l,i)=>l.rotation.x=Math.sin(m.phase+i%2*Math.PI)*a*(E.form==='hound'?.55:.25));wheels.forEach(w=>w.rotation.z+=dt*m.speed*1.6);rotors.forEach(r=>r.rotation.y+=dt*20);wings.forEach((w,i)=>w.rotation.z=Math.sin(G.t*24+i%2*Math.PI)*.28);
   arms.forEach((arm,i)=>{arm.rotation.x=-charge*.65+strike*.65;arm.rotation.z=E.form==='drone'?(i?1:-1)*(.3-charge*.5):0;});barrels.forEach((n,i)=>{n.position.copy(rest[i]);n.position.z-=strike*.18;});
   panels.forEach((p,i)=>{const opened=e.machineRecover>0||e.machineAwakened||c?.kind==='forge';p.rotation.y=opened?(i?1:-1)*.95:0;});if(head)head.rotation.x=-charge*.09;if(tail)tail.rotation.y=Math.sin(m.phase)*.15;if(core&&!e.flash)core.material.emissiveIntensity=.5+charge*.6+(e.machineAwakened?.4:0);
+  const fx=G.mobFx,q=e.g.position,run=Math.min(1,m.speed/3);
+  if(E.form==='hound'){prop.rotation.y+=dt*(1.5+m.speed*3.5)*(e.flash>0?-2:1);if(tail)tail.rotation.y=Math.sin(m.phase*1.6)*.45;}
+  else if(E.form==='drone'){prop.rotation.z=Math.sin(G.t*3.1)*.35;prop.rotation.x=-a*.4;inner.rotation.x+=a*.22;if(fx&&c&&Math.random()<dt*24)fx.puff(q.x,inner.position.y-.3*scale,q.z,1,0x8dffb8,2,.3,-4,.4);}
+  else if(E.form==='bulwark'){prop.rotation.y=G.t*6;if(!e.flash)M.red.emissiveIntensity=.6+Math.max(0,Math.sin(G.t*6))*1.4;if(fx&&e.machineRecover>0&&Math.random()<dt*16)fx.puff(q.x,E.h*.7,q.z,1,0xf2f2f2,1.2,.6,1.5,.9);}
+  else if(E.form==='crawler'){prop2.rotation.y=Math.sin(G.t*7)*.5;prop.scale.y=1+Math.max(0,Math.sin(G.t*5))*.08;if(fx&&Math.random()<dt*(4+run*8+strike*40)){prop.getWorldPosition(tmp);fx.puff(tmp.x,tmp.y+.65*scale,tmp.z,1,0x4a4a52,.5,1.1,1.6,.25);}}
+  else if(E.form==='wasp'){if(!e.flash)M.brass.emissiveIntensity=.6+Math.abs(Math.sin(G.t*23))*1.2+charge;if(fx&&Math.random()<dt*(5+charge*30))fx.puff(q.x,inner.position.y,q.z,1,0x7fe9ff,2.4,.2,0,.5);}
+  else if(E.form==='riveter'){if(!e.flash)M.core.emissiveIntensity=.6+charge*1.5+(strike>0?1.5:0);if(fx&&strike>.6&&Math.random()<dt*40)fx.puff(q.x,E.h*.75,q.z,1,0xe9b85a,3,.5,-12,.4);}
  };
  return m;
 }

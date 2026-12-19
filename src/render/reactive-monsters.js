@@ -68,6 +68,8 @@ export function makeReactiveEnemy(E) {
   const stuck = []; // 몸에 박힌 것·들고 있는 것 (죽거나 놀라면 떨어짐)
   const bigEyes = [];
   let umbrella = null;
+  let needle = null;
+  let junk = null;
 
   const eye = (parent, x, y, z, size = 0.1) => {
     part(parent, 'bone', x, y, z, size, size, size * 0.6, orb);
@@ -328,6 +330,29 @@ export function makeReactiveEnemy(E) {
       part(c, 'light', -0.12, 0.1, 0.05, 0.055, 0.055, 0.055, orb);
       stuck.push(c);
     }
+  } else if (form === 'boiler') {
+    M.body.color.setHex(0x3f8f86);
+    M.plate.color.setHex(0xd98b3a);
+    const dial = group(inner, 0.26, 1.62, 0.44);
+    dial.rotation.y = 0.5;
+    part(dial, 'bone', 0, 0, 0, 0.16, 0.16, 0.03, orb);
+    needle = group(dial, 0, 0, 0.035);
+    part(needle, 'dark', 0, 0.06, 0, 0.025, 0.13, 0.02);
+    needle.rotation.z = 1.2;
+  } else if (form === 'scavenger') {
+    M.body.color.setHex(0x6a8f3a);
+    M.dark.color.setHex(0x4a3a2a);
+    M.magnet = mat(0xe0352b);
+    junk = group(inner, 0, 1.85, -0.4);
+    part(junk, 'plate', -0.18, 0.12, 0, 0.2, 0.05, 0.2, rod).rotation.z = 0.9;
+    beam(junk, [0.1, -0.1, 0], [0.3, 0.5, 0.05], 0.05, 'bone');
+    beam(junk, [0.0, -0.1, 0.1], [-0.05, 0.38, 0.12], 0.035, 'light');
+    part(junk, 'plate', 0.05, 0.2, -0.12, 0.13, 0.13, 0.13, gem);
+    stuck.push(junk);
+    for (const x of [-0.1, 0.1]) {
+      part(arms[1], 'magnet', 0.08 + x, -0.1, 0.72, 0.07, 0.2, 0.08);
+      part(arms[1], 'bone', 0.08 + x, 0.03, 0.72, 0.07, 0.06, 0.08);
+    }
   } else if (form === 'beast') {
     M.body.color.setHex(0x3b3f6e);
     M.plate.color.setHex(0x6268b8);
@@ -444,6 +469,18 @@ export function makeReactiveEnemy(E) {
     }
     if (form === 'blob' && walk > 0.3 && Math.random() < dt * 6)
       emit(P, e.g.position.x, 0.12, e.g.position.z, 1, 0x5a4230, 0.5, 0.8, -2, 0.6);
+    if (form === 'boiler') {
+      needle.rotation.z = 1.2 - glow * 2.4 + (glow > 0.5 ? Math.sin(G.t * 40) * 0.15 : 0);
+      head.position.y = 1.9 + Math.abs(Math.sin(G.t * (6 + glow * 22))) * (0.02 + glow * 0.1);
+      inner.rotation.z = Math.sin(G.t * 45) * 0.04 * glow;
+      if (Math.random() < dt * (3 + glow * 26))
+        emit(P, e.g.position.x - 0.2 * scale, E.h * 1.02, e.g.position.z, 1, 0xf4f4f4, 0.5, 0.8, 2.2, 0.25);
+    }
+    if (form === 'scavenger') {
+      junk.rotation.z = Math.sin(m.phase) * 0.16 * (0.3 + walk);
+      junk.position.y = 1.85 + Math.abs(swing) * walk * 0.07;
+      if (!(e.flash > 0)) M.magnet.emissive.setHex(glow > 0 && Math.sin(G.t * 8) > 0.6 ? 0x7a1208 : 0);
+    }
     if (form === 'beast') {
       orbit.forEach((n, i) => {
         n.scale.y = (0.5 - i * 0.05) * (1 + glow * 0.9 + (glow > 0.5 ? Math.sin(G.t * 30 + i) * 0.12 : 0));
