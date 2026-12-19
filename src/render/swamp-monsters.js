@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { mk, shareGeo, toon } from './toon.js';
+import { P, emit, ringFx } from './vfx.js';
+import { dropBit } from './mob-bits.js';
 
 const cache = {};
 const geo = (k, fn) => (cache[k] ||= shareGeo(fn()));
@@ -67,7 +69,7 @@ export function makeSwampEnemy(E) {
     sacs = [],
     shells = [],
     tails = [];
-  let head, jaw, heart, staff, wings, bloom;
+  let head, jaw, heart, staff, wings, bloom, belly, lampGlow;
   const heartRibs = [];
   const limb = (side, z, wide = 0.7, mat = skin) => {
     const p = group(inner, side * wide, 0.62, z);
@@ -102,7 +104,8 @@ export function makeSwampEnemy(E) {
     head = group(inner, 0, 0.95, 0.43);
     part(head, skin, 0, 0, 0.1, 0.65, 0.29, 0.45);
     jaw = part(head, pale, 0, -0.22, 0.22, 0.58, 0.1, 0.37);
-    const sac = part(head, amber, 0, -0.33, 0.3, 0.38, 0.24, 0.34);
+    const wart = material(0x9a62cf),
+      sac = part(head, material(0xf4ee3a, 0x7d7a08), 0, -0.36, 0.34, 0.46, 0.3, 0.4);
     sacs.push(sac);
     for (const side of [-1, 1]) {
       part(head, skin, side * 0.43, 0.24, 0.15, 0.22, 0.23, 0.2);
@@ -111,14 +114,15 @@ export function makeSwampEnemy(E) {
       const rear = limb(side, -0.55, 0.51);
       part(rear, skin, side * 0.08, -0.03, -0.08, 0.29, 0.28, 0.37);
       for (let i = 0; i < 3; i++)
-        part(inner, moss, side * (0.27 + i * 0.11), 1.17 - i * 0.1, -0.1 - i * 0.18, 0.13, 0.09, 0.17);
+        part(inner, wart, side * (0.27 + i * 0.11), 1.19 - i * 0.1, -0.1 - i * 0.18, 0.15, 0.12, 0.17);
     }
     for (let i = 0; i < 4; i++)
-      part(inner, amber, i % 2 ? -0.25 : 0.25, 1.25, -0.38 + Math.floor(i / 2) * 0.4, 0.11, 0.08, 0.1);
+      part(inner, wart, i % 2 ? -0.25 : 0.25, 1.27, -0.38 + Math.floor(i / 2) * 0.4, 0.14, 0.12, 0.14);
   } else if (E.form === 'beetle') {
     part(inner, dark, 0, 0.7, -0.13, 0.6, 0.4, 0.85);
     for (const side of [-1, 1]) {
       const shell = part(inner, skin, side * 0.27, 0.99, -0.15, 0.37, 0.42, 0.84);
+      shell.userData.side = side;
       shell.rotation.z = -side * 0.17;
       shells.push(shell);
       for (let i = 0; i < 3; i++) limb(side, 0.45 - i * 0.6, 0.49, bark);
@@ -134,7 +138,7 @@ export function makeSwampEnemy(E) {
       const fang = part(head, pale, side * 0.28, -0.06, 0.4, 0.11, 0.48, 0.11, cone());
       fang.rotation.set(Math.PI / 2, 0, side * 0.3);
     }
-    part(inner, amber, 0, 1.1, -0.2, 0.17, 0.16, 0.62); // vulnerable abdomen is revealed when the paired shell breaks
+    belly = part(inner, material(0xff8fb0, 0x5a1c30), 0, 1.02, -0.2, 0.34, 0.3, 0.7); // vulnerable abdomen is revealed when the paired shell breaks
   } else if (E.form === 'mender') {
     const robe = part(inner, moss, 0, 1.06, 0, 0.55, 1.2, 0.45, cone());
     robe.rotation.z = 0.08;
@@ -178,6 +182,7 @@ export function makeSwampEnemy(E) {
     head = group(inner, 0, 0.08, 0.48);
     part(head, pale, 0, 0, 0, 0.22);
     eyes(head, 0.12, 0.05, 0.18, 0.07);
+    const glowPink = material(0xff9be0, 0xa02c80);
     wings = [-1, 1].map(side => {
       const p = group(inner, side * 0.13, 0.05, 0.12);
       const wingGeo = geo('moth-wing', () => {
@@ -187,19 +192,20 @@ export function makeSwampEnemy(E) {
         s.bezierCurveTo(1.18, -0.68, 0.55, -0.9, 0, 0);
         return new THREE.ShapeGeometry(s, 10);
       });
-      const wing = new THREE.Mesh(wingGeo, material(0xb8c66a));
+      const wing = new THREE.Mesh(wingGeo, material(0xd58be0));
       wing.material.side = THREE.DoubleSide;
       wing.rotation.x = -Math.PI / 2;
       wing.scale.x = side;
       p.add(wing);
       const rear = wing.clone();
-      rear.material = material(0x7b9466);
+      rear.material = material(0x8a63c9);
       rear.position.z = -0.42;
       rear.scale.multiplyScalar(0.68);
       rear.rotation.z = side * 0.25;
       p.add(rear);
-      part(p, dark, side * 0.86, 0.02, -0.06, 0.23, 0.018, 0.28);
-      part(p, amber, side * 0.86, 0.04, -0.06, 0.13, 0.025, 0.18);
+      part(p, pale, side * 0.84, 0.02, -0.06, 0.33, 0.016, 0.36);
+      part(p, dark, side * 0.84, 0.035, -0.06, 0.25, 0.018, 0.28);
+      part(p, glowPink, side * 0.84, 0.05, -0.06, 0.13, 0.022, 0.15);
       for (let i = 0; i < 3; i++)
         bone(p, [0, 0.025, 0], [side * (1.08 - i * 0.23), 0.025, -0.4 + i * 0.28], 0.015, pale);
       return p;
@@ -207,6 +213,7 @@ export function makeSwampEnemy(E) {
     for (const side of [-1, 1]) {
       const p = group(head, side * 0.13, 0.15, 0);
       bone(p, [0, 0, 0], [side * 0.15, 0.3, 0.15], 0.025, bark);
+      part(p, glowPink, side * 0.15, 0.32, 0.15, 0.06);
       antennae.push(p);
     }
     sacs.push(part(inner, amber, 0, -0.2, -0.35, 0.13, 0.17, 0.22));
@@ -282,6 +289,71 @@ export function makeSwampEnemy(E) {
     height = Math.max(0.1, bounds.max.y - bounds.min.y),
     scale = E.h / height;
   inner.scale.setScalar(scale);
+  // ---- 개성 (2026-12-19): 종마다 고유 색 + 멀리서 보이는 포인트. 높이를 잰 뒤에 붙여 몸 크기는 그대로 ----
+  if (E.form === 'newt') {
+    skin.color.setHex(0x25b592);
+    const stripe = material(0x17485a),
+      glowTip = material(0x8ffcff, 0x2fd6e6);
+    for (let i = 0; i < 4; i++) {
+      const z = 0.4 - i * 0.3,
+        k = Math.sqrt(Math.max(0.1, 1 - ((z + 0.12) / 0.85) ** 2));
+      part(inner, stripe, 0, 0.63, z, 0.39 * k, 0.28 * k, 0.06);
+    }
+    const claw = part(tails[3], glowTip, 0, 0.02, -0.62, 0.1, 0.5, 0.1, cone());
+    claw.rotation.x = -Math.PI / 2;
+    part(tails[3], glowTip, 0, 0.02, -0.38, 0.12);
+  } else if (E.form === 'toad') {
+    skin.color.setHex(0x4e8a4a);
+  } else if (E.form === 'beetle') {
+    skin.color.setHex(0x4f9a3e);
+    moss.color.setHex(0x9fd060);
+    const cap = material(0xe2483d),
+      petal = material(0xff9ed0);
+    for (const side of [-1, 1]) {
+      const deco = group(inner, 0, 0, 0);
+      deco.userData.side = side;
+      shells.push(deco);
+      for (const [x, y, z, r] of [
+        [0.3, 1.4, 0.22, 1],
+        [0.2, 1.4, -0.6, 0.75],
+      ]) {
+        part(deco, pale, side * x, y + 0.07 * r, z, 0.045 * r, 0.16 * r, 0.045 * r, cylinder());
+        part(deco, cap, side * x, y + 0.17 * r, z, 0.15 * r, 0.1 * r, 0.15 * r);
+        part(deco, pale, side * x + 0.06 * r, y + 0.23 * r, z + 0.05 * r, 0.035 * r);
+      }
+      for (let i = 0; i < 5; i++)
+        part(
+          deco,
+          petal,
+          side * 0.38 + Math.cos(i * 1.257) * 0.08,
+          1.37,
+          -0.2 + Math.sin(i * 1.257) * 0.08,
+          0.06,
+          0.03,
+          0.06,
+        );
+      part(deco, amber, side * 0.38, 1.39, -0.2, 0.045);
+    }
+  } else if (E.form === 'mender') {
+    const straw = material(0xe0c65a);
+    part(head, straw, 0, 0.5, 0, 0.74, 0.36, 0.74, cone());
+    part(head, straw, 0, 0.33, 0, 0.8, 0.03, 0.8, cylinder());
+    bloom.material = material(0x7dffd9, 0x2fd6a8);
+    bloom.scale.multiplyScalar(1.5);
+    lampGlow = new THREE.Mesh(
+      sphere(),
+      new THREE.MeshBasicMaterial({
+        color: 0x7dffd9,
+        transparent: true,
+        opacity: 0.2,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    lampGlow.scale.setScalar(1.5);
+    bloom.add(lampGlow);
+  }
   if (E.fly) inner.position.y = 3;
   const baselineY = E.fly ? 3 : -bounds.min.y * scale,
     sacScales = sacs.map(s => s.scale.clone());
@@ -301,21 +373,46 @@ export function makeSwampEnemy(E) {
     form: E.form,
     ph: 0,
     v: 0,
+    seed: Math.random() * 6,
   };
+  const staffY = staff ? staff.position.y : 0;
   if (E.form === 'beetle') m.iceParts = shells;
+  const shed = () => {
+    m.shed = true;
+    for (const s of shells) dropBit(s, { vx: (s.userData.side || 0) * 2.6, vy: 4.2, vz: -0.8, life: 1.7 });
+  };
+  const cutTail = () => {
+    m.cut = true;
+    dropBit(tails[1], { mode: 'wiggle', vx: 0, vz: 0, vy: 2.6, life: 3.2, ground: 0.16 });
+  };
   m.anim = (e, dt) => {
     const last = (m.last ||= e.g.position.clone()),
       speed = dt ? Math.min(8, e.g.position.distanceTo(last) / dt) : 0;
     last.copy(e.g.position);
     m.v += (speed - m.v) * Math.min(1, dt * 8);
-    m.ph += dt * (2.5 + m.v * 3);
+    const frantic = E.form === 'beetle' && e.cracked;
+    m.ph += dt * (2.5 + m.v * 3) * (frantic ? 2.2 : 1);
     if (e.dying !== undefined) {
       const d = Math.min(1, (E.fly ? 0.7 - e.dying : 1.6 - e.dying) / 0.6);
       inner.rotation.z = d * (E.form === 'heartwood' ? 0.4 : 1.2);
       inner.scale.y = scale * (1 - d * 0.35);
       sacs.forEach(s => (s.visible = d < 0.65));
+      if (!m.gone) {
+        m.gone = true;
+        const q = e.g.position;
+        if (E.form === 'toad') {
+          sacs.forEach(s => (s.visible = false));
+          emit(P, q.x, E.h * 0.6, q.z, 26, 0xf4ee3a, 5, 0.7, -9, 0.8);
+          ringFx(q, 1.3, 0xf4ee3a, 0.4);
+        } else if (E.form === 'moth') wings.forEach(w => dropBit(w, { mode: 'leaf', life: 2.4, ground: 0.15 }));
+        else if (E.form === 'beetle' && !m.shed) shed();
+        else if (E.form === 'newt' && !m.cut) cutTail();
+      }
+      if (E.form === 'toad') sacs.forEach(s => (s.visible = false));
       return;
     }
+    if (E.form === 'newt' && !m.cut && e.flash > 0) cutTail();
+    if (frantic && !m.shed) shed();
     const casting = e.swampCast,
       f = casting ? Math.max(0, 1 - casting.t / casting.windup) : 0;
     const a = Math.min(1, m.v / 2),
@@ -324,14 +421,40 @@ export function makeSwampEnemy(E) {
       l.rotation.x = Math.sin(m.ph + (i % 2) * Math.PI) * a * 0.48 + (attack && i < 2 ? Math.sin(G.t * 14) * 0.25 : 0);
     });
     tails.forEach((p, i) => {
-      p.rotation.y = Math.sin(m.ph * 0.7 - i * 0.7) * (0.15 + a * 0.15);
+      p.rotation.y = Math.sin(m.ph * 0.7 - i * 0.7) * (0.15 + a * (E.form === 'newt' ? 0.4 : 0.15));
     });
+    inner.rotation.y = E.form === 'newt' ? Math.sin(m.ph * 0.7) * a * 0.3 : 0;
+    inner.rotation.z = frantic ? Math.sin(G.t * 23) * 0.1 : 0;
+    if (belly) belly.scale.set(0.34, 0.3 + (frantic ? Math.sin(G.t * 16) * 0.05 : 0), 0.7);
     if (!E.fly) inner.position.y = baselineY + Math.abs(Math.sin(m.ph)) * a * 0.07 * scale;
     inner.rotation.x = e.flash > 0 ? -0.13 : attack ? 0.1 + Math.sin(G.t * 13) * 0.07 : casting ? -0.12 * f : 0;
     if (head) head.rotation.x = attack ? Math.sin(G.t * 13) * 0.16 : -f * 0.23;
     if (jaw) jaw.rotation.x = f * 0.5 + (attack ? Math.max(0, Math.sin(G.t * 13)) * 0.3 : 0);
+    const toad = E.form === 'toad',
+      croak = toad && !casting ? Math.max(0, Math.sin(G.t * 2.4 + m.seed)) ** 6 * 0.4 : 0;
+    if (E.form === 'mender') {
+      if (m.wasCast && !casting && m.wasF < 0.93) m.sag = 1.4;
+      m.wasCast = casting?.kind === 'mend';
+      m.wasF = f;
+      if (m.sag > 0) m.sag -= dt;
+    }
+    const sag = m.sag > 0 ? Math.min(1, m.sag / 0.3) : 0;
+    if (E.form === 'mender') {
+      inner.scale.y = scale * (1 - sag * 0.22);
+      if (head) head.rotation.x = sag ? 0.45 * sag : -f * 0.23;
+      staff.position.y = staffY + f * 0.55;
+      if (!e.flash) bloom.material.emissiveIntensity = sag ? 0 : 1.1 + f * 2.2 + Math.sin(G.t * 4) * 0.15;
+      lampGlow.visible = !sag;
+      lampGlow.scale.setScalar(1.5 + f * 1.3);
+    }
+    if (E.form === 'moth' && Math.random() < dt * 7)
+      emit(P, e.g.position.x, inner.position.y - 0.1, e.g.position.z, 1, 0xf0b8ff, 0.5, 0.9, -1.6, 0.6);
     sacs.forEach((s, i) =>
-      s.scale.copy(sacScales[i]).multiplyScalar(1 + f * 0.42 + Math.sin(G.t * (e.swampRuptured ? 7 : 3) + i) * 0.045),
+      s.scale
+        .copy(sacScales[i])
+        .multiplyScalar(
+          1 + f * (toad ? 1.15 : 0.42) + croak + Math.sin(G.t * (e.swampRuptured ? 7 : 3) + i) * 0.045 - sag * 0.35,
+        ),
     );
     antennae.forEach((p, i) => {
       p.rotation.x = casting ? -f * 0.55 : Math.sin(m.ph + i) * 0.08;

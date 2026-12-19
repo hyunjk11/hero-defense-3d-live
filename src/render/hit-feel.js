@@ -3,6 +3,7 @@
 // - 맞은 적이 순간 찌그러졌다 튕겨 돌아옴 (세게 맞을수록 크게)
 // - 영웅의 치명타·강타·정예 처치에 아주 짧은 히트스톱 + 약한 화면 흔들림
 // - 치명타 숫자는 더 크게 튀어 오름 (style.css .dmg.crit)
+import { tickBits } from './mob-bits.js';
 import { G } from '../core/state.js';
 import { mobileApp } from '../ui/mobile-mode.js';
 import { AWAKEN_FORM_SECONDS } from './awaken-form.js';
@@ -54,6 +55,7 @@ export function hitStopScale(raw) {
 
 // 게임 시간 기준 (main.js step)
 export function updateHitFeel(dt) {
+  tickBits(dt);
   for (const e of G.enemies || []) {
     if (!(e.punchT > 0)) continue;
     e.punchT -= dt;

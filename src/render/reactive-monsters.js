@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { mk, toon, shareGeo } from './toon.js';
+import { P, emit } from './vfx.js';
+import { dropBit } from './mob-bits.js';
 
 const box = shareGeo(new THREE.BoxGeometry(1, 1, 1));
 const orb = shareGeo(new THREE.SphereGeometry(1, 12, 9));
@@ -63,6 +65,9 @@ export function makeReactiveEnemy(E) {
   const scraps = []; // 고철을 주울 때마다 하나씩 보임
   let head = null;
   let squash = null; // 통통 튀는 몸 (진흙·개구리·알)
+  const stuck = []; // 몸에 박힌 것·들고 있는 것 (죽거나 놀라면 떨어짐)
+  const bigEyes = [];
+  let umbrella = null;
 
   const eye = (parent, x, y, z, size = 0.1) => {
     part(parent, 'bone', x, y, z, size, size, size * 0.6, orb);
@@ -120,8 +125,10 @@ export function makeReactiveEnemy(E) {
     part(squash, 'body', 0, 0.55, 0, 0.6, 0.42, 0.7, orb);
     part(squash, 'bone', 0, 0.42, 0.25, 0.48, 0.3, 0.5, orb);
     for (const side of [-1, 1]) {
-      part(squash, 'body', side * 0.28, 0.95, 0.3, 0.2, 0.2, 0.2, orb);
-      eye(squash, side * 0.28, 0.98, 0.42, 0.13);
+      part(squash, 'body', side * 0.28, 0.95, 0.3, 0.24, 0.24, 0.24, orb);
+      const eg = group(squash, side * 0.28, 1.02, 0.44);
+      bigEyes.push(eg);
+      eye(eg, 0, 0, 0, 0.19);
       const back = group(inner, side * 0.5, 0.4, -0.35);
       legs.push(back);
       beam(back, [0, 0, 0], [side * 0.25, 0.15, -0.2], 0.12, 'body');
@@ -283,6 +290,57 @@ export function makeReactiveEnemy(E) {
   const y0 = -bounds.min.y * scale;
   inner.position.y = y0;
 
+  // ---- 개성 (2026-12-19): 높이를 잰 뒤에 붙여 몸 크기는 그대로 ----
+  if (form === 'blob') {
+    M.body.color.setHex(0x7a5a3c);
+    M.plate.color.setHex(0x93704a);
+    M.dark.color.setHex(0x4a3626);
+    M.leaf = mat(0x5fbf4a);
+    M.petal = mat(0xff9ed0);
+    M.twig = mat(0x4f3a26);
+    const a = group(squash, 0, 0, 0);
+    beam(a, [-0.5, 0.7, 0.1], [-0.95, 1.05, 0.0], 0.05, 'bone');
+    part(a, 'bone', -0.97, 1.07, 0.04, 0.08, 0.08, 0.08, orb);
+    part(a, 'bone', -0.93, 1.1, -0.05, 0.08, 0.08, 0.08, orb);
+    stuck.push(a);
+    const b = group(squash, 0, 0, 0);
+    beam(b, [0.35, 0.9, -0.35], [0.7, 1.5, -0.6], 0.045, 'twig');
+    beam(b, [0.55, 1.25, -0.5], [0.8, 1.3, -0.35], 0.03, 'twig');
+    stuck.push(b);
+    if (!E.small) {
+      const c = group(squash, 0.12, 1.3, -0.08);
+      c.rotation.z = -0.18;
+      part(c, 'leaf', 0, 0, 0, 0.5, 0.035, 0.5, rod);
+      part(c, 'body', 0.3, 0.01, 0.3, 0.16, 0.04, 0.16, rod);
+      for (let i = 0; i < 5; i++)
+        part(
+          c,
+          'petal',
+          -0.12 + Math.cos(i * 1.257) * 0.1,
+          0.07,
+          0.05 + Math.sin(i * 1.257) * 0.1,
+          0.08,
+          0.04,
+          0.08,
+          orb,
+        );
+      part(c, 'light', -0.12, 0.1, 0.05, 0.055, 0.055, 0.055, orb);
+      stuck.push(c);
+    }
+  } else if (form === 'frog') {
+    M.body.color.setHex(0x9be03a);
+    M.plate.color.setHex(0x6fbf2e);
+    M.bone.color.setHex(0xf6f3c8);
+    M.dark.color.setHex(0x23331f);
+    M.leaf = mat(0x3fa24a);
+    M.twig = mat(0x7dc24a);
+    umbrella = group(squash, 0.05, 0.75, -0.25);
+    umbrella.rotation.x = -0.22;
+    beam(umbrella, [0, 0, 0], [0, 0.95, 0], 0.035, 'twig');
+    part(umbrella, 'leaf', 0, 0.97, 0, 0.72, 0.04, 0.72, rod);
+    part(umbrella, 'twig', 0, 1.0, 0, 0.12, 0.025, 0.12, rod);
+  }
+
   // 무리 고리 (자칼)
   let packRing = null;
   if (E.ab?.pack) {
@@ -329,6 +387,11 @@ export function makeReactiveEnemy(E) {
     m.phase += dt * (2 + m.speed * 3);
     if (e.dying !== undefined) {
       inner.rotation.z = Math.min(1, (1.6 - e.dying) / 0.8) * 0.8;
+      if (!m.gone) {
+        m.gone = true;
+        stuck.forEach((n, i) => dropBit(n, { vx: (i - 1) * 2.4, vy: 4 + i * 0.6, life: 1.6 }));
+        if (umbrella && !m.dropped) dropBit(umbrella, { mode: 'leaf', life: 2.2 });
+      }
       return;
     }
     const walk = Math.min(1, m.speed / 2);
@@ -342,9 +405,28 @@ export function makeReactiveEnemy(E) {
     tails.forEach(n => (n.rotation.y = swing * 0.3));
     if (head) head.rotation.y = swing * walk * 0.08;
     if (squash) {
-      const s = form === 'egg' ? 1 + Math.sin(G.t * (6 + glow * 20)) * 0.04 * (0.3 + glow) : 1 + swing * walk * 0.08;
+      const s =
+        form === 'egg'
+          ? 1 + Math.sin(G.t * (6 + glow * 20)) * 0.04 * (0.3 + glow)
+          : form === 'blob'
+            ? 1 + swing * walk * 0.15 + Math.sin(G.t * 5 + m.phase) * 0.04
+            : 1 + swing * walk * 0.08;
       squash.scale.set(2 - s, s, 2 - s);
       if (form === 'egg') squash.rotation.z = Math.sin(G.t * (8 + glow * 24)) * 0.06 * glow;
+    }
+    if (form === 'blob' && walk > 0.3 && Math.random() < dt * 6)
+      emit(P, e.g.position.x, 0.12, e.g.position.z, 1, 0x5a4230, 0.5, 0.8, -2, 0.6);
+    if (form === 'frog') {
+      const scared = e.panicT > 0;
+      bigEyes.forEach(n =>
+        n.scale.setScalar(scared ? 1.6 : 1 + Math.max(0, Math.sin(G.t * 1.7 + m.phase)) ** 20 * -0.7),
+      );
+      if (scared && !m.dropped) {
+        m.dropped = true;
+        dropBit(umbrella, { mode: 'leaf', life: 2.4 });
+      }
+      inner.position.y = y0 + Math.abs(Math.sin(scared ? G.t * 13 : m.phase)) * (scared ? 0.5 : walk * 0.2) * scale;
+      if (umbrella && !m.dropped) umbrella.rotation.z = Math.sin(m.phase * 0.5) * 0.12;
     }
     if (form === 'echo') orbit.forEach((n, i) => (n.rotation.z += dt * (i ? -1.1 : 0.8) * (1 + glow * 4)));
     if (!(e.flash > 0)) M.light.emissiveIntensity = 0.5 + glow * 1.6 + (glow > 0.6 ? Math.sin(G.t * 18) * 0.3 : 0);

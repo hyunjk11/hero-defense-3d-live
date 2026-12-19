@@ -1,0 +1,91 @@
+// 몬스터 개성 연출 공용 (2026-12-19): 몸에서 떨어져 나가는 조각(꼬리·껍질·날개·우산)과 종별 처치 색.
+// 조각은 모델에서 떼어 장면에 직접 붙이고 여기서 움직인다. 화면 연출 전용 — 전투 계산과 난수(rand)는 건드리지 않는다.
+import { scene } from './scene.js';
+import { ETYPES } from '../data/monsters.js';
+
+const bits = [];
+const MAX = 70;
+const R = (a, b) => a + Math.random() * (b - a);
+
+// mode: 'fall'(튕기며 구름) · 'leaf'(나풀나풀 떨어짐) · 'wiggle'(바닥에서 꿈틀)
+export function dropBit(obj, o = {}) {
+  if (!obj?.parent) return;
+  if (bits.length >= MAX) {
+    obj.visible = false;
+    return;
+  }
+  obj.visible = true;
+  scene.attach(obj);
+  bits.push({
+    obj,
+    t: 0,
+    life: o.life ?? 1.8,
+    mode: o.mode || 'fall',
+    vx: o.vx ?? R(-2, 2),
+    vy: o.vy ?? R(2.5, 4.5),
+    vz: o.vz ?? R(-2, 2),
+    ground: o.ground ?? 0.12,
+    ph: R(0, 6),
+    s: obj.scale.clone(),
+    ry: obj.rotation.y,
+  });
+}
+
+export function tickBits(dt) {
+  for (let i = bits.length - 1; i >= 0; i--) {
+    const b = bits[i],
+      p = b.obj.position,
+      r = b.obj.rotation;
+    b.t += dt;
+    if (b.t >= b.life) {
+      scene.remove(b.obj);
+      bits.splice(i, 1);
+      continue;
+    }
+    const landed = p.y <= b.ground + 0.001;
+    if (b.mode === 'leaf') {
+      if (!landed) {
+        p.y = Math.max(b.ground, p.y - dt * 1.5);
+        p.x += Math.sin(b.t * 5 + b.ph) * dt * 1.3;
+        p.z += Math.cos(b.t * 4 + b.ph) * dt * 1.1;
+        r.z = Math.sin(b.t * 6 + b.ph) * 0.7;
+        r.x += dt * 1.5;
+      }
+    } else {
+      if (!landed || b.vy > 0) {
+        b.vy -= 20 * dt;
+        p.x += b.vx * dt;
+        p.y += b.vy * dt;
+        p.z += b.vz * dt;
+        if (b.mode === 'fall') {
+          r.x += dt * 7;
+          r.z += dt * 5;
+        }
+        if (p.y <= b.ground) {
+          p.y = b.ground;
+          b.vy = b.vy < -4 ? -b.vy * 0.35 : 0;
+          b.vx *= 0.5;
+          b.vz *= 0.5;
+        }
+      } else if (b.mode === 'wiggle') {
+        r.y = b.ry + Math.sin(b.t * 22 + b.ph) * 0.7 * Math.max(0, 1 - b.t / b.life);
+      }
+    }
+    const k = Math.min(1, (b.life - b.t) / 0.35);
+    b.obj.scale.copy(b.s).multiplyScalar(k);
+  }
+}
+
+// 종별 처치 색·파편 색 (화면 전용: 서버 공용 데이터 파일은 그대로 두고 여기서 덮어쓴다)
+const DEATH = {
+  swamp_runner: [0x25b592, [0x25b592, 0x17485a, 0x8ffcff]],
+  swamp_spitter: [0xf4ee3a, [0x4e8a4a, 0x9a62cf, 0xf4ee3a]],
+  swamp_beetle: [0xff8fb0, [0x4f9a3e, 0xe2483d, 0xff8fb0]],
+  swamp_mender: [0x7dffd9, [0xe0c65a, 0x6c4c37, 0x7dffd9]],
+  swamp_moth: [0xd58be0, [0xd58be0, 0x8a63c9]],
+  swamp_mud: [0x7a5a3c, [0x7a5a3c, 0x4a3626, 0xf2ead2]],
+  swamp_mudling: [0x7a5a3c, [0x7a5a3c, 0x4a3626]],
+  swamp_frog: [0x9be03a, [0x9be03a, 0xf3f0c0, 0x3f8a3a]],
+};
+for (const [k, [c, d]] of Object.entries(DEATH))
+  if (ETYPES[k]) Object.assign(ETYPES[k], { deathColor: c, deathDebris: d });
