@@ -224,7 +224,7 @@ function chillAura(e, S) { const p = e.g.position; for (const tw of G.towers) { 
   if (!(tw.chillT > G.t) || S.k < tw.chillK) tw.chillK = S.k; tw.chillT = G.t + .12; } if (!e.m.chillRing) e.m.chillRing = groundRing(e.g, S.r, 0x9ad8ff, .35); }
 // 비행 호위: 가장 가까운 지상 동료 위로 (없으면 코어로)
 function escort(e, S, dt) { e.escT = (e.escT || 0) - dt; if (e.escT <= 0 || (e.esc && (e.esc.dead || e.esc.dying !== undefined))) { e.escT = .5; let best = null, bd = S.r * S.r;
-  for (const o of G.enemies) { if (o === e || o.dead || o.E.fly || o.dying !== undefined || o.state === 'spawn') continue; const d = o.g.position.distanceToSquared(e.g.position); if (d < bd) { bd = d; best = o; } } e.esc = best; }
+  for (const o of G.enemies) { if (o === e || o.dead || o.E.fly || o.dying !== undefined || o.state === 'spawn' || o.silAt) continue; const d = o.g.position.distanceToSquared(e.g.position); if (d < bd) { bd = d; best = o; } } e.esc = best; }
   e.flyTo = e.esc ? e.esc.g.position : null; }
 // ---- 방어력 / 보호막 / 갑옷 깨짐 ----
 function armorOf(e) { const base = e.armor !== undefined ? e.armor : (e.E.armor || 0); return e.packOn ? 1 - (1 - base) * (1 - e.E.ab.pack.red) : base; }
