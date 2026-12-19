@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { G } from '../core/state.js';
-import { mk, shareGeo, toon } from './toon.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { grad, mk, shareGeo, toon } from './toon.js';
 import { P, emit, ringFx } from './vfx.js';
 import { dropBit } from './mob-bits.js';
 
@@ -10,6 +12,29 @@ const sphere = () => geo('sphere', () => new THREE.SphereGeometry(1, 14, 10));
 const cone = () => geo('cone', () => new THREE.ConeGeometry(1, 1, 7));
 const cylinder = () => geo('cylinder', () => new THREE.CylinderGeometry(1, 1, 1, 7));
 const up = new THREE.Vector3(0, 1, 0);
+
+// 독낭 두꺼비·갈대 재생술사 전용 모델 (2026-12-20, Meshy, 뼈대 없는 한 덩어리). 받기 전에 나온 개체는 조립 모형으로 있다가 받는 대로 바뀐다.
+const GLB = { toad: { url: 'models/swamp_toad.glb' }, mender: { url: 'models/swamp_mender.glb' } };
+function loadGlb(form) {
+  const S = GLB[form];
+  if (S.p) return;
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  S.p = loader
+    .loadAsync(S.url)
+    .then(g => {
+      g.scene.updateMatrixWorld(true);
+      const parts = [];
+      g.scene.traverse(o => {
+        if (o.isMesh) parts.push([shareGeo(o.geometry), o.material.map || null, o.matrixWorld.clone()]);
+      });
+      S.model = { parts, box: new THREE.Box3().setFromObject(g.scene) };
+    })
+    .catch(e => {
+      S.p = null;
+      console.warn('swamp model', e);
+    });
+}
 
 // Models are built independently of the skeleton/wolf/slime assets used in earlier chapters.
 export function makeSwampEnemy(E) {
@@ -376,6 +401,56 @@ export function makeSwampEnemy(E) {
     seed: Math.random() * 6,
   };
   const staffY = staff ? staff.position.y : 0;
+  const useGlb = () => {
+    const md = GLB[E.form]?.model;
+    if (!md || m.glb) return;
+    for (const c of inner.children) c.visible = false;
+    const k = height / (md.box.max.y - md.box.min.y),
+      body = new THREE.Group();
+    for (const [ge, map, mx] of md.parts) {
+      const mt = new THREE.MeshToonMaterial({ color: 0xffffff, map, gradientMap: grad });
+      mt.userData.e = mt.emissive.clone();
+      mats.push(mt);
+      const mesh = new THREE.Mesh(ge, mt);
+      mesh.applyMatrix4(mx);
+      mesh.castShadow = true;
+      body.add(mesh);
+    }
+    body.scale.setScalar(k);
+    body.position.set(
+      (-(md.box.min.x + md.box.max.x) / 2) * k,
+      bounds.min.y - md.box.min.y * k,
+      (-(md.box.min.z + md.box.max.z) / 2) * k,
+    );
+    inner.add(body);
+    m.glb = body;
+    m.glbK = k;
+    m.glbY = body.position.y;
+    const top = bounds.min.y + height,
+      front = ((md.box.max.z - md.box.min.z) / 2) * k;
+    if (E.form === 'toad') {
+      const sac = part(inner, material(0xf4ee3a, 0x7d7a08), 0, bounds.min.y + height * 0.5, front * 0.72, 1, 1, 1);
+      sac.scale.set(height * 0.2, height * 0.15, height * 0.16);
+      sacs.length = 0;
+      sacs.push(sac);
+      sacScales.length = 0;
+      sacScales.push(sac.scale.clone());
+    } else {
+      // 등불을 삿갓 꼭대기 위에 달아, 위에서 내려다봐도 보이게
+      const hook = group(inner, 0, top, 0);
+      bone(hook, [0, -0.05, 0], [0, 0.3, 0], 0.03);
+      inner.add(bloom);
+      bloom.visible = true;
+      m.lampY = top + 0.45;
+      bloom.position.set(0, m.lampY, 0);
+      bloom.scale.multiplyScalar(0.7);
+      sacScales[sacs.indexOf(bloom)].copy(bloom.scale);
+    }
+  };
+  if (GLB[E.form]) {
+    loadGlb(E.form);
+    useGlb();
+  }
   if (E.form === 'beetle') m.iceParts = shells;
   const shed = () => {
     m.shed = true;
@@ -390,6 +465,7 @@ export function makeSwampEnemy(E) {
       speed = dt ? Math.min(8, e.g.position.distanceTo(last) / dt) : 0;
     last.copy(e.g.position);
     m.v += (speed - m.v) * Math.min(1, dt * 8);
+    if (GLB[E.form] && !m.glb) useGlb();
     const frantic = E.form === 'beetle' && e.cracked;
     m.ph += dt * (2.5 + m.v * 3) * (frantic ? 2.2 : 1);
     if (e.dying !== undefined) {
@@ -439,6 +515,13 @@ export function makeSwampEnemy(E) {
       if (m.sag > 0) m.sag -= dt;
     }
     const sag = m.sag > 0 ? Math.min(1, m.sag / 0.3) : 0;
+    if (m.glb) {
+      const sq = Math.sin(m.ph * (toad ? 1 : 2)) * a * (toad ? 0.09 : 0.035) + croak * 0.06 - f * (toad ? 0.08 : 0);
+      m.glb.scale.set(m.glbK * (1 + sq), m.glbK * (1 - sq), m.glbK * (1 + sq));
+      m.glb.rotation.z = toad ? 0 : Math.sin(m.ph) * a * 0.07;
+      if (toad) inner.position.y = baselineY + Math.max(0, Math.sin(m.ph)) * a * 0.22 * scale;
+      if (m.lampY) bloom.position.y = m.lampY + f * 0.5 + Math.sin(G.t * 2.6 + m.seed) * 0.05 - sag * 0.35;
+    }
     if (E.form === 'mender') {
       inner.scale.y = scale * (1 - sag * 0.22);
       if (head) head.rotation.x = sag ? 0.45 * sag : -f * 0.23;
