@@ -1430,6 +1430,26 @@ export const SPEC = {
           Object.assign(W, lightBow(g, P, 0xffffff, undefined, 0.18));
           W.bow = g;
           c.root.userData.shotFrom = () => stringOf(c); // 실제 화살도 시위에서 (heroes/hero.js heroTip)
+          // 시위에 메긴 바람 빛 화살 세 대 (천공의 매와 같은 방식 · 쏘는 화살이 셋이라 부채꼴로): 겨누는 동안만 보이고 쏘는 순간 사라짐
+          W.nock = new THREE.Group();
+          for (let i = -1; i <= 1; i++) {
+            const one = new THREE.Group(),
+              shaft = new THREE.Mesh(
+                GEO.cyl(0.022, 0.022, 0.9, 6),
+                new THREE.MeshBasicMaterial({ color: i ? 0x35e0b0 : 0xc8fff0 }),
+              ),
+              tip = new THREE.Mesh(bladeGeo(0.1, 0.24, 0.03, 0.5), new THREE.MeshBasicMaterial({ color: 0x18c896 }));
+            shaft.rotation.z = Math.PI / 2;
+            shaft.position.x = -0.45;
+            tip.rotation.z = Math.PI / 2;
+            tip.position.x = -0.9;
+            one.add(shaft, tip);
+            one.position.x = 0.18;
+            one.rotation.y = i * 0.16;
+            W.nock.add(one);
+          }
+          W.nock.visible = false;
+          g.add(W.nock);
         },
         { pos: [0, 0, 0.05], dir: [0, 0.3, 1], up: a.restDir('LeftForeArm', 'LeftHand') },
       );
@@ -1448,6 +1468,8 @@ export const SPEC = {
         t = c.time;
       W.glow.material.opacity = 0.4 + 0.2 * Math.sin(t * 4) + (st ? 0.35 : 0);
       aimBow(c, dt, st);
+      W.nockT = Math.max(0, (W.nockT || 0) - dt);
+      W.nock.visible = W.headW > 0.6 && !W.nockT; // 겨누는 동안 내내 메겨져 있고, 쏜 직후 잠깐만 비었다가 다시 메김
       W.ribbons.forEach((r, i) => {
         r.position.y = 0.5 + i * 0.45 + Math.sin(t * 1.5 + i) * 0.1;
         r.rotation.set(
@@ -1459,12 +1481,14 @@ export const SPEC = {
     },
     attack(c) {
       const { fx, P } = c;
+
       return strike(
         c,
         0,
         'Shot',
         'RightHand',
         () => {
+          c.W.nockT = 0.12;
           const from = stringOf(c);
           for (let i = 0; i < 3; i++) {
             const to = c.ahead(12, 1, (i - 1) * 2.4);
@@ -1486,12 +1510,14 @@ export const SPEC = {
     },
     special(c) {
       const { fx, P } = c;
+
       const s = strike(
         c,
         0,
         'Shot',
         'RightHand',
         () => {
+          c.W.nockT = 0.12;
           fx.flash('#e0fff4', 0.5, 0.5);
           fx.shake(1);
           tornado(fx, c.ahead(1.5), c.ahead(12), P.main, { h: 9, dur: 2.6, r: 1.6 });
