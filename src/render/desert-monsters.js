@@ -8,6 +8,9 @@ const side = (x, s) => s(0.45, 0.34, Math.abs(x));
 const BOSS = {
   scorpion: {
     bones: [
+      // 다리 묶음 좌우: 걸을 때 번갈아 긁듯 움직인다 (집게는 뒤에 적은 뼈가 덮는다)
+      { name: 'legsL', pivot: [-0.3, 0.3, 0], w: (x, y, z, s) => s(0.3, 0.18, y) * s(0.04, 0.2, -x) },
+      { name: 'legsR', pivot: [0.3, 0.3, 0], w: (x, y, z, s) => s(0.3, 0.18, y) * s(0.04, 0.2, x) },
       { name: 'clawL', pivot: [-0.45, 0.4, 0.1], w: (x, y, z, s) => s(0.36, 0.5, -x) * s(0.25, 0.34, y) },
       { name: 'clawR', pivot: [0.45, 0.4, 0.1], w: (x, y, z, s) => s(0.36, 0.5, x) * s(0.25, 0.34, y) },
       {
@@ -440,8 +443,14 @@ export function makeDesertEnemy(E) {
       snap = Math.max(0, Math.sin(t * (2.4 + rage * 4))) ** 6,
       fx = G.mobFx,
       q = e.g.position;
-    b.root.position.y = Math.abs(Math.sin(m.phase)) * a * 0.12 + Math.sin(t * 2.2) * 0.04;
-    b.root.rotation.z = Math.sin(m.phase) * a * 0.05;
+    // 이동: 다리 묶음이 번갈아 앞뒤로 긁고 몸이 좌우로 흔들린다
+    b.root.position.y = Math.abs(Math.sin(m.phase * 2)) * a * K * 0.025 + Math.sin(t * 2.2) * 0.04;
+    b.root.rotation.z = Math.sin(m.phase) * a * 0.07;
+    b.root.rotation.y = Math.sin(m.phase) * a * 0.08;
+    B.legsL.rotation.x = Math.sin(m.phase * 2) * a * 0.4;
+    B.legsR.rotation.x = -Math.sin(m.phase * 2) * a * 0.4;
+    B.legsL.rotation.z = -Math.max(0, Math.cos(m.phase * 2)) * a * 0.14;
+    B.legsR.rotation.z = Math.max(0, -Math.cos(m.phase * 2)) * a * 0.14;
     b.root.rotation.x = (e.flash > 0 ? -0.07 : 0) - f * 0.1 + strike * 0.16;
     b.root.scale.set(K * (1 + Math.sin(t * 2.2) * 0.012), K * (1 - Math.sin(t * 2.2) * 0.012), K);
     B.tail.rotation.x = Math.sin(t * (1.5 + rage * 2)) * 0.07 - f * 0.22 + strike * 0.45;

@@ -144,6 +144,25 @@ export function makeBossBody(data, height, gradientMap) {
 const warmed = {};
 const ax = Math.abs;
 // 좌표: x·z 는 -1~1 (앞이 +z), y 는 0~1. w 의 네 번째 값 s 는 부드러운 경계 함수 s(시작, 끝, 값).
+// 네발 짐승의 다리 뼈 넷. (y0,y1: 다리 높이 경계 · f0,f1: 앞다리 z 경계 · h0,h1,h2,h3: 뒷다리 z 범위 · py: 관절 높이 · pf,ph: 앞·뒤 관절 z)
+function quadLegs(y0, y1, f0, f1, h0, h1, h2, h3, py, pf, ph) {
+  const out = [];
+  for (const [name, sg, front] of [
+    ['legFL', -1, 1],
+    ['legFR', 1, 1],
+    ['legHL', -1, 0],
+    ['legHR', 1, 0],
+  ])
+    out.push({
+      name,
+      role: 'leg',
+      sg,
+      off: sg > 0 === !!front ? Math.PI : 0,
+      pivot: [sg * 0.35, py, front ? pf : ph],
+      w: (x, y, z, s) => s(y0, y1, y) * s(0.02, 0.12, sg * x) * (front ? s(f0, f1, z) : s(h0, h1, z) * s(h2, h3, z)),
+    });
+  return out;
+}
 export const BOSS_DEFS = {
   heartwood: {
     file: 'heartwood',
@@ -152,6 +171,21 @@ export const BOSS_DEFS = {
     c2: 0xff8a2a,
     rageTint: 0x8a9a40,
     bones: [
+      // 다리(뿌리 기둥 둘): 걸을 때 번갈아 내딛는다. 늘어진 손은 뒤에 적은 팔 뼈가 덮는다
+      {
+        name: 'legL',
+        role: 'leg',
+        sg: -1,
+        pivot: [-0.25, 0.4, 0],
+        w: (x, y, z, s) => s(0.42, 0.3, y) * s(0.02, 0.1, -x) * s(0.6, 0.5, -x),
+      },
+      {
+        name: 'legR',
+        role: 'leg',
+        sg: 1,
+        pivot: [0.25, 0.4, 0],
+        w: (x, y, z, s) => s(0.42, 0.3, y) * s(0.02, 0.1, x) * s(0.6, 0.5, x),
+      },
       {
         name: 'armL',
         role: 'arm',
@@ -221,6 +255,20 @@ export const BOSS_DEFS = {
     c2: 0xffc04a,
     bones: [
       {
+        name: 'legL',
+        role: 'leg',
+        sg: -1,
+        pivot: [-0.3, 0.42, 0],
+        w: (x, y, z, s) => s(0.44, 0.34, y) * s(0.02, 0.1, -x) * s(0.68, 0.58, -x),
+      },
+      {
+        name: 'legR',
+        role: 'leg',
+        sg: 1,
+        pivot: [0.3, 0.42, 0],
+        w: (x, y, z, s) => s(0.44, 0.34, y) * s(0.02, 0.1, x) * s(0.68, 0.58, x),
+      },
+      {
         name: 'armL',
         role: 'arm',
         sg: -1,
@@ -282,6 +330,8 @@ export const BOSS_DEFS = {
     c2: 0xffc23a,
     flap: 2.6,
     bones: [
+      // 네 다리: 대각선끼리 짝지어 걷는다 (꼬리·날개는 뒤에 적은 뼈가 덮는다)
+      ...quadLegs(0.36, 0.24, 0.35, 0.5, 0.32, 0.2, -0.45, -0.3, 0.38, 0.7, 0.05),
       {
         name: 'wingL',
         role: 'wing',
@@ -345,7 +395,7 @@ Object.assign(BOSS_DEFS, {
       b.tossed = toss < -0.9;
       for (const sg of [-1, 1]) {
         const l = B[sg < 0 ? 'legsL' : 'legsR'].rotation;
-        l.x = sin(b.ph * 2 + (sg > 0 ? Math.PI : 0)) * a * 0.22 * (1 + open);
+        l.x = sin(b.ph * 2 + (sg > 0 ? Math.PI : 0)) * a * 0.4 * (1 + open * 0.5);
         l.z = 0;
       }
       // 갑각이 깨지면: 몸이 달아오르고 부들부들 떨며 등에서 불티가 샌다
@@ -379,36 +429,41 @@ Object.assign(BOSS_DEFS, {
   sand_sentinel: {
     file: 'sphinx',
     fam: 'desert',
-    k: 0.95,
+    k: 1.45,
     c1: 0x3ae0d0,
     c2: 0xffd98a,
+    flap: 2.4,
+    // 2026-12-20: 엎드린 석상이 미끄러지던 것을 네 다리로 서서 걷는 모델로 바꿨다. 다리 넷이 대각선으로 짝지어 걷고 날개가 천천히 친다
     bones: [
+      ...quadLegs(0.4, 0.28, 0.3, 0.45, 0.1, -0.05, -0.75, -0.6, 0.42, 0.7, -0.3),
+      { name: 'tail', role: 'tail', pivot: [0, 0.4, -0.65], w: (x, y, z, s) => s(-0.62, -0.82, z) },
       {
         name: 'wingL',
-        pivot: [-0.42, 0.55, -0.1],
-        w: (x, y, z, s) => s(0.4, 0.55, -x) * s(0.4, 0.52, y) * s(0.45, 0.25, z),
+        pivot: [-0.3, 0.6, 0.25],
+        w: (x, y, z, s) => s(0.28, 0.42, -x) * s(0.45, 0.55, y),
       },
       {
         name: 'wingR',
-        pivot: [0.42, 0.55, -0.1],
-        w: (x, y, z, s) => s(0.4, 0.55, x) * s(0.4, 0.52, y) * s(0.45, 0.25, z),
+        pivot: [0.3, 0.6, 0.25],
+        w: (x, y, z, s) => s(0.28, 0.42, x) * s(0.45, 0.55, y),
       },
       {
         name: 'head',
-        pivot: [0, 0.58, 0.3],
-        w: (x, y, z, s) => s(0.56, 0.66, y) * s(0.05, 0.22, z) * s(0.5, 0.38, ax(x)),
+        pivot: [0, 0.55, 0.5],
+        w: (x, y, z, s) => s(0.5, 0.58, y) * s(0.42, 0.32, ax(x)) * s(0.15, 0.35, z),
       },
     ],
     tick(c) {
-      const { b, B, t, f, strike, q, K } = c;
-      b.root.rotation.x = -f * 0.3 + strike * 0.22;
-      b.root.position.y += f * K * 0.1;
-      B.head.rotation.x = sin(t * 1.1) * 0.04 - f * 0.4 + strike * 0.6;
-      B.head.rotation.y = f ? 0 : sin(t * 0.6) * 0.22;
+      const { b, B, t, f, strike, q, K, a } = c,
+        beat = sin(b.wph);
+      // 시전: 앞발을 들듯 상체를 세우고 날개를 치켜든다 · 타격: 머리를 내리찍는다
+      b.root.rotation.x += -f * 0.14 + strike * 0.08;
+      B.head.rotation.x = sin(t * 1.1) * 0.04 - f * 0.3 + strike * 0.5;
+      B.head.rotation.y = f ? 0 : sin(t * 0.6) * 0.18;
       for (const sg of [-1, 1]) {
         const r = B[sg < 0 ? 'wingL' : 'wingR'].rotation;
-        r.z = sg * -(f * 0.75 + sin(t * 1.5) * 0.04 + strike * 0.2);
-        r.y = sg * f * 0.5;
+        r.z = sg * (beat * (0.1 + a * 0.12) - f * 0.3 + strike * 0.35);
+        r.y = sg * (beat * 0.06 - f * 0.25);
       }
       if (f > 0 && Math.random() < c.dt * 30)
         emit(P, q.x + (Math.random() - 0.5), K * 0.95, q.z + (Math.random() - 0.5), 1, 0x3ae0d0, 2, 0.5, 3, 0.9);
@@ -569,8 +624,8 @@ Object.assign(BOSS_DEFS, {
       B.pot.rotation.x = tip * 0.85 + sin(t * 2) * 0.03;
       B.stack.rotation.z = sin(t * 3) * 0.03 - step * a * 0.08;
       B.stack.scale.y = 1 + Math.max(0, sin(t * 5)) * 0.04;
-      B.legsL.rotation.x = step * a * 0.3;
-      B.legsR.rotation.x = -step * a * 0.3;
+      B.legsL.rotation.x = step * a * 0.5;
+      B.legsR.rotation.x = -step * a * 0.5;
       if (tip > 0.3 && Math.random() < c.dt * 40) {
         const d = e.g.rotation.y;
         emit(P, q.x + sin(d) * K * 0.42, K * 0.72, q.z + Math.cos(d) * K * 0.42, 1, 0xff8a1a, 1.2, 0.6, -9, 1.2);
@@ -696,6 +751,21 @@ Object.assign(BOSS_DEFS, {
     c1: 0xffc04a,
     c2: 0xff5a1a,
     bones: [
+      // 두 다리: 걸을 때 번갈아 내딛는다 (창·방패는 뒤에 적은 뼈가 덮는다)
+      {
+        name: 'legL',
+        role: 'leg',
+        sg: -1,
+        pivot: [-0.2, 0.44, 0],
+        w: (x, y, z, s) => s(0.46, 0.36, y) * s(0.02, 0.1, -x) * s(0.52, 0.42, -x),
+      },
+      {
+        name: 'legR',
+        role: 'leg',
+        sg: 1,
+        pivot: [0.2, 0.44, 0],
+        w: (x, y, z, s) => s(0.46, 0.36, y) * s(0.02, 0.1, x) * s(0.52, 0.42, x),
+      },
       {
         name: 'wingL',
         role: 'wing',
@@ -737,8 +807,8 @@ Object.assign(BOSS_DEFS, {
       r.y = (cleave ? f * 1.1 : 0) - hitCleave * 1.6;
       r.z = sin(t * 1.4) * 0.03 - aim * 0.25;
       b.root.position.z = (hitLine * 0.3 - (line ? f * 0.08 : 0)) * K;
-      b.root.rotation.x = (line ? f * 0.12 : 0) + hitLine * 0.2;
-      b.root.rotation.y = (cleave ? f * 0.5 : 0) - hitCleave * 0.6;
+      b.root.rotation.x = (line ? f * 0.12 : 0) + hitLine * 0.2 + a * 0.05;
+      b.root.rotation.y = (cleave ? f * 0.5 : 0) - hitCleave * 0.6 + sin(b.ph) * a * 0.07;
       B.shield.rotation.x = -aim * 0.5 - (cleave ? f * 0.3 : 0);
       B.shield.rotation.z = sin(t * 1.2) * 0.03;
     },
@@ -781,7 +851,7 @@ export function bossTick(m, e, dt, g, inner, mats, tag) {
     b.v = 0;
     mats.push(b.mat);
     inner.visible = false;
-    if (def.tick && e.hb) e.hb.y = Math.max(e.hb.y, b.K + (def.hover || 0) * b.K + 0.35);
+    if (def.tick && e.hb) e.hb.y = Math.max(e.hb.y, b.K + ((def.hover || 0) + (def.fly || 0)) * b.K + 0.35);
     g.add(b.root);
     const at = e.g.position;
     ringFx(at, 3.8, def.c1, 0.7);
@@ -798,7 +868,7 @@ export function bossTick(m, e, dt, g, inner, mats, tag) {
   b.last.copy(q);
   b.v += (speed - b.v) * Math.min(1, dt * 8);
   b.ph += dt * (2.5 + b.v * 3);
-  const a = Math.min(1, b.v / 2);
+  const a = Math.min(1, b.v / 0.7); // 걷기만 해도 이동 몸짓이 다 나온다
   if (e.dying !== undefined) {
     const f = Math.min(1, (1.6 - e.dying) / 0.65);
     if (def.die)
@@ -807,7 +877,7 @@ export function bossTick(m, e, dt, g, inner, mats, tag) {
       b.root.rotation.z = f * 0.75;
       b.root.position.y = hover * (1 - f) - f * K * 0.1;
       b.root.scale.set(K, K * (1 - f * 0.3), K);
-      for (const d of def.bones) B[d.name].rotation.x = f * (d.role === 'wing' ? 0.3 : 0.8);
+      for (const d of def.bones) B[d.name].rotation.x = d.role === 'leg' ? 0 : f * (d.role === 'wing' ? 0.3 : 0.8);
     }
     if (!b.gone) {
       b.gone = true;
@@ -825,10 +895,24 @@ export function bossTick(m, e, dt, g, inner, mats, tag) {
         ? 1
         : 0,
     breath = Math.sin(t * 2.2);
+  // 이동 몸짓 (2026-12-20): 땅을 걷는 보스는 발을 구르듯 몸이 오르내리고 좌우로 기우뚱하며 몸통이 틀어진다.
+  // fly 가 있는 보스는 움직일 때 날개를 크게 치며 낮게 떠서 난다. 정지 자세 그대로 미끄러지지 않게 한다
+  const fly = (def.fly || 0) * a,
+    air = hover || def.fly;
+  b.wph = (b.wph || 0) + dt * (def.flap || 3) * (1 + rage * 0.6 + (def.fly ? a * 1.4 : 0));
   b.root.position.y =
-    hover + (hover ? Math.sin(t * 1.6) * K * 0.03 : Math.abs(Math.sin(b.ph)) * a * 0.12) + breath * 0.03;
-  b.root.rotation.z = Math.sin(b.ph) * a * (hover ? 0.02 : 0.05);
-  b.root.rotation.x = (e.flash > 0 ? -0.07 : 0) - f * 0.1 + strike * 0.16 + (hover ? a * 0.08 : 0);
+    hover +
+    fly * K +
+    (air ? Math.sin(t * 1.6) * K * 0.03 * (hover ? 1 : a) : Math.abs(Math.sin(b.ph)) * a * K * 0.04) +
+    breath * 0.03;
+  b.root.rotation.z = Math.sin(b.ph) * a * (air ? 0.02 : 0.085);
+  b.root.rotation.y = air ? 0 : Math.sin(b.ph) * a * 0.07;
+  b.root.rotation.x = (e.flash > 0 ? -0.07 : 0) - f * 0.1 + strike * 0.16 + (air ? a * 0.1 : 0);
+  if (!air && a > 0.5) {
+    const down = Math.abs(Math.sin(b.ph)) < 0.2;
+    if (down && !b.step) emit(P, q.x, 0.15, q.z, 4, 0xcfc4b0, 2.5, 0.45, 1, 0.6);
+    b.step = down;
+  }
   b.root.scale.set(K * W * (1 + breath * 0.012), K * (1 - breath * 0.012), K * W);
   for (const d of def.bones) {
     const bone = B[d.name],
@@ -837,14 +921,16 @@ export function bossTick(m, e, dt, g, inner, mats, tag) {
       amp = d.amp || 1;
     if (d.role === 'arm') {
       r.x =
-        (-f * 0.6 + strike * 0.7 + Math.sin(t * 1.7 + sg) * 0.06 + Math.sin(b.ph + (sg > 0 ? Math.PI : 0)) * a * 0.2) *
+        (-f * 0.6 + strike * 0.7 + Math.sin(t * 1.7 + sg) * 0.06 + Math.sin(b.ph + (sg > 0 ? Math.PI : 0)) * a * 0.34) *
         amp;
       r.z = sg * (Math.sin(t * 1.3 + sg) * 0.05 - f * 0.3 - rage * 0.08) * amp;
       r.y = sg * (strike * 0.3 - f * 0.2) * amp;
     } else if (d.role === 'wing') {
-      const flap = Math.sin(t * (def.flap || 3) * (1 + rage * 0.6));
-      r.z = sg * (flap * 0.22 + 0.05 + f * 0.3) * amp;
+      const flap = Math.sin(b.wph);
+      r.z = sg * (flap * (0.22 + (def.fly ? a * 0.3 : 0)) + 0.05 + f * 0.3) * amp;
       r.y = sg * (flap * 0.1 - strike * 0.3) * amp;
+    } else if (d.role === 'leg') {
+      r.x = Math.sin(b.ph + (d.off ?? (sg > 0 ? Math.PI : 0))) * a * 0.42 * amp;
     } else if (d.role === 'head') {
       r.x = (Math.sin(t * 1.3) * 0.05 - f * 0.32 + strike * 0.38) * amp;
       r.y = Math.sin(t * 0.7) * 0.1 * amp;
