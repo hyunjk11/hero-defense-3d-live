@@ -1,5 +1,5 @@
 import { inGrid, isBlock, T, toTile } from '../core/grid.js';
-import { G, heroFx } from '../core/state.js';
+import { heroFx } from '../core/state.js';
 import { tileAt } from '../world/terrain.js';
 const FX = heroFx();
 const walk = (x, z) => {

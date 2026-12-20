@@ -16,8 +16,6 @@ import {
   easeIn,
   backOut,
   seg,
-  clamp01,
-  lerp,
   wait,
 } from './common.js';
 import { makeActor, runner, reveal, magicCircle, comet } from './kit.js';
@@ -112,21 +110,6 @@ function tornado(fx, from, to, col, { h = 6, dur = 2.2, r = 1.2 } = {}) {
         size: 0.15,
         grav: 0,
       });
-  });
-}
-// 육각 보호막 돔
-function dome(fx, p, col, { r = 3.5, dur = 2.2 } = {}) {
-  const g = new THREE.Group();
-  g.position.copy(p).setY(fx.y0);
-  const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), glowMat(col, 0.18));
-  const wire = new THREE.Mesh(new THREE.IcosahedronGeometry(1.01, 2), glowMat(0xffffff, 0.55, { wireframe: true }));
-  g.add(shell, wire);
-  fx.add(g, dur, (k, dt) => {
-    const s = r * backOut(seg(k, 0, 0.2)) * (1 - easeIn(seg(k, 0.85, 1)));
-    g.scale.set(s, s * 0.8, s);
-    wire.rotation.y += dt * 0.6;
-    shell.material.opacity = 0.18 + 0.12 * Math.sin(k * 40);
-    wire.material.opacity = 0.55 * (1 - seg(k, 0.85, 1));
   });
 }
 // 빛 깃털이 흩날림
@@ -816,8 +799,7 @@ export const SPEC = {
       );
     },
     special(c) {
-      const { fx, P, W } = c,
-        a = c.A[0];
+      const { fx, P, W } = c;
       const s = strike(
         c,
         0,
@@ -1302,8 +1284,7 @@ export const SPEC = {
       );
     },
     update(c, dt, st) {
-      const W = c.W,
-        a = c.A[0];
+      const W = c.W;
       W.glow.material.opacity = 0.4 + 0.2 * Math.sin(c.time * 4) + (st ? 0.35 : 0);
       aimBow(c, dt, st);
       if (!st) W.nock.visible = false;
@@ -1325,7 +1306,7 @@ export const SPEC = {
             hit,
             () => {
               c.W.nock.visible = false;
-              const from = c.W.bow.localToWorld(V(0.18, 0, 0)), // 시위 한가운데
+              const from = stringOf(c),
                 to = c.ahead(13, from.y - c.at().y);
               fx.bolt(from, to, P.main, {
                 w: 0.07,

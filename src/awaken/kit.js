@@ -1,5 +1,5 @@
 // 각성 샘플 공용 도구: Meshy 리깅 모델 배우(동작 재생 · 타격 시점 자동 계산 · 팔 조준) · 동작 진행기 · 홀로그램 등장
-import { THREE, loadHero, attachToBone, glowMat, GEO, TEX, easeOut, seg, clamp01 } from './common.js';
+import { THREE, loadHero, attachToBone, glowMat, GEO, TEX, easeOut, seg } from './common.js';
 
 const V = () => new THREE.Vector3();
 

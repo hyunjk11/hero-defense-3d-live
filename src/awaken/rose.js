@@ -10,9 +10,7 @@ import {
   grp,
   loadHero,
   attachToBone,
-  ease,
   easeOut,
-  easeIn,
   backOut,
   seg,
   clamp01,
@@ -607,8 +605,7 @@ export async function buildRose(variant, fx) {
     aimW += (wantAim - aimW) * Math.min(1, dt * 12);
     if (aimW > 0.01) {
       hero.holder.updateMatrixWorld(true);
-      const base = wp(root),
-        f = fwd();
+      const base = wp(root);
       if (duel && state?.name === 'special') {
         const a = time * 9;
         for (const [sd, o] of [
