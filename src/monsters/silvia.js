@@ -154,7 +154,7 @@ export function silvia(e, dt, ctx) {
   const side = (S.side = S.side === 'hex' ? 'boon' : 'hex'),
     kind = pickOther(SILVIA[side], side === 'hex' ? S.hex : S.boon),
     name = SILVIA[side][kind].n;
-  e.vis.cast = 1;
+  e.vis.cast = side === 'hex' ? 1 : 2; // 모델이 주문 색을 고른다 (1 저주·2 축복)
   S.cast = {
     side,
     kind,

@@ -64,5 +64,5 @@ test('실비아의 저주는 모험 보정값으로 파티 전체에 걸리고, 
   assert.match(act, /export function silvia\(e, dt, ctx\)/);
   assert.match(act, /c\.hp - e\.hp >= e\.max \* T\.breakAt/);
   assert.match(read('src/render/visitors3d.js'), /silvia: makeSilvia/);
-  assert.ok(fs.existsSync(new URL('../models/silvia_lady.glb', import.meta.url)));
+  assert.ok(fs.existsSync(new URL('../models/silvia_throne.glb', import.meta.url)));
 });
