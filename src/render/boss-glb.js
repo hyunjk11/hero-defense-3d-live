@@ -868,7 +868,9 @@ function stages(b, f, ks, fn) {
 Object.assign(BOSS_DEFS.heartwood, {
   // 5장 역병의 거목: 늪의 갈색 바닥에 묻히지 않게 몸에 병든 초록빛이 돈다. 시전 때 두 팔을 벌려 가슴을 열고 포자를 쏟는다.
   // 터진 뒤(각성)에는 몸을 떨며 수액이 흐른다. 죽으면 떨다가 앞으로 쓰러지며 껍질과 잎이 흩어진다
-  glow: 0x7c8a4a,
+  // tint: 모델 색에 곱하는 색. 붉은 기를 눌러 따뜻한 조명에서도 이끼 낀 초록으로 보이게 한다
+  tint: 0xa8e08c,
+  glow: 0x4f8a3a,
   tick(c) {
     const { b, B, e, t, f, q, K, rage, a } = c,
       fx = sin(e.g.rotation.y),
@@ -1147,6 +1149,7 @@ export function bossTick(m, e, dt, g, inner, mats, tag) {
     b.ph = 0;
     b.last = e.g.position.clone();
     b.v = 0;
+    if (def.tint) b.mat.color.setHex(def.tint);
     mats.push(b.mat);
     inner.visible = false;
     if (def.tick && def.k && e.hb) e.hb.y = Math.max(e.hb.y, b.K + ((def.hover || 0) + (def.fly || 0)) * b.K + 0.35);
