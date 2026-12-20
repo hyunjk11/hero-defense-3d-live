@@ -273,7 +273,7 @@ function busterSaw(g, P) {
   saw.add(ring);
   return { saw, ring };
 }
-function lightBow(g, P, col2, limbCol = 0x1c8f72) {
+function lightBow(g, P, col2, limbCol = 0x1c8f72, strX = 0) {
   // 빛의 활 (손잡이 원점 · 활대 = ±Z · 줄 = -X 쪽)
   const pts = [];
   for (let i = 0; i <= 24; i++) {
@@ -300,7 +300,7 @@ function lightBow(g, P, col2, limbCol = 0x1c8f72) {
   part(g, GEO.cyl(0.04, 0.04, 0.16, 8), M.gold, { r: [Math.PI / 2, 0, 0], ol: 0 });
   const str = new THREE.Mesh(GEO.cyl(0.006, 0.006, 1.3, 4), glowMat(0xffffff, 0.9));
   str.rotation.x = Math.PI / 2;
-  str.position.x = 0.0;
+  str.position.x = strX; // strX 0.18 = 활 끝과 끝을 잇는 자리 (활 등은 -X, 시위는 +X)
   g.add(str);
   return { glow, str };
 }
@@ -1232,7 +1232,7 @@ export const SPEC = {
       a.add(
         'LeftHand',
         g => {
-          Object.assign(W, lightBow(g, P, P.sub, 0xb5791f));
+          Object.assign(W, lightBow(g, P, P.sub, 0xb5791f, 0.18));
           W.bow = g;
         },
         { pos: [0, 0, 0.05], dir: [0, 0.3, 1], up: a.restDir('LeftForeArm', 'LeftHand') },
@@ -1264,8 +1264,11 @@ export const SPEC = {
       a.bones.LeftHand.updateMatrixWorld(true);
       const o = c.at(),
         f = c.ahead(1).sub(o).normalize(),
-        z = _bz.set(0, 1, 0).addScaledVector(f, 0.55 - 0.45 * W.aimW).normalize(),
-        x = _bx.copy(f).addScaledVector(z, -f.dot(z)).normalize();
+        z = _bz
+          .set(0, 1, 0)
+          .addScaledVector(f, 0.55 - 0.45 * W.aimW)
+          .normalize(),
+        x = _bx.copy(f).negate().addScaledVector(z, f.dot(z)).normalize(); // 활 등(손잡이)이 목표 쪽, 시위(+X)가 몸 쪽
       _bq.setFromRotationMatrix(_bm.makeBasis(x, _by.crossVectors(z, x), z));
       W.bow.quaternion.copy(W.bow.parent.getWorldQuaternion(_bp).invert().multiply(_bq));
     },
