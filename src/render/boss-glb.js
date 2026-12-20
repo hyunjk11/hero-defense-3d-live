@@ -485,7 +485,7 @@ Object.assign(BOSS_DEFS, {
         b.aura.scale.y = 0.62;
         b.mesh.add(b.aura);
       }
-      b.aura.material.opacity = 0.16 + Math.max(0, sin(t * 13) * sin(t * 4.1)) * 0.3 + f * 0.3;
+      b.aura.material.opacity = 0.05 + Math.max(0, sin(t * 13) * sin(t * 4.1)) * 0.22 + f * 0.25;
       b.aura.scale.set(w, 0.62 * (1 + puff * 0.5), w);
       b.halo.scale.setScalar(w * (1 + f * 0.5));
       b.halo.material.opacity = 0.35 + Math.max(0, sin(t * 17) * sin(t * 5.3)) * 0.65 + f * 0.3;
