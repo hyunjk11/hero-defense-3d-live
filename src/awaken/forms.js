@@ -487,6 +487,26 @@ const SHOT_AT = 0.15,
   _bq = new THREE.Quaternion(),
   _bp = new THREE.Quaternion();
 
+// 활 든 팔을 쏘는 동안 목표 쪽으로 들어 올리고, 활은 늘 세로로 세워 목표를 향하게 한다
+// (손에 붙인 그대로면 활대가 창처럼 앞으로 눕는다). 활 등(손잡이)이 목표 쪽, 시위(+X)가 몸 쪽.
+function aimBow(c, dt, st) {
+  const W = c.W,
+    a = c.A[0];
+  W.aimW = (W.aimW || 0) + ((st ? 1 : 0) - (W.aimW || 0)) * Math.min(1, dt * 12);
+  a.aim('Left', c.ahead(3, 1.3, -0.25), W.aimW * 0.85);
+  a.bones.LeftHand.updateMatrixWorld(true);
+  const o = c.at(),
+    f = c.ahead(1).sub(o).normalize(),
+    z = _bz
+      .set(0, 1, 0)
+      .addScaledVector(f, 0.55 - 0.45 * W.aimW)
+      .normalize(),
+    x = _bx.copy(f).negate().addScaledVector(z, f.dot(z)).normalize();
+  _bq.setFromRotationMatrix(_bm.makeBasis(x, _by.crossVectors(z, x), z));
+  W.bow.quaternion.copy(W.bow.parent.getWorldQuaternion(_bp).invert().multiply(_bq));
+}
+const stringOf = c => c.W.bow.localToWorld(V(0.18, 0, 0)); // 시위 한가운데
+
 // ---------- 형태 정의 ----------
 // 고양이 동작이 상체·고개를 좌우로 크게 비틂(최대 80°) → 척추·목·머리 움직임은 일부만 남김
 const CAT_CALM = { Spine: 0.2, Spine01: 0.2, Spine02: 0.3, neck: 0.15, Head: 0.1 };
@@ -1234,7 +1254,7 @@ export const SPEC = {
         g => {
           Object.assign(W, lightBow(g, P, P.sub, 0xb5791f, 0.18));
           W.bow = g;
-          c.root.userData.shotFrom = () => g.localToWorld(V(0.18, 0, 0)); // 실제 화살도 시위에서 나가게 (heroes/hero.js heroTip)
+          c.root.userData.shotFrom = () => stringOf(c); // 실제 화살도 시위에서 나가게 (heroes/hero.js heroTip)
           // 시위에 메긴 빛 화살: 겨누는 동안만 보이고, 쏘는 순간 사라지며 같은 자리에서 빛 화살이 날아간다
           W.nock = new THREE.Group();
           const shaft = new THREE.Mesh(GEO.cyl(0.018, 0.018, 0.95, 6), glowMat(0xffffff, 0.95)),
@@ -1270,20 +1290,8 @@ export const SPEC = {
       const W = c.W,
         a = c.A[0];
       W.glow.material.opacity = 0.4 + 0.2 * Math.sin(c.time * 4) + (st ? 0.35 : 0);
-      // 쏘는 동안 활 든 팔을 목표 쪽으로 들어 올리고, 활은 늘 세로로 세워 목표를 향하게 (손에 붙인 그대로면 활대가 창처럼 앞으로 누움)
-      W.aimW = (W.aimW || 0) + ((st ? 1 : 0) - (W.aimW || 0)) * Math.min(1, dt * 12);
+      aimBow(c, dt, st);
       if (!st) W.nock.visible = false;
-      a.aim('Left', c.ahead(3, 1.3, -0.25), W.aimW * 0.85);
-      a.bones.LeftHand.updateMatrixWorld(true);
-      const o = c.at(),
-        f = c.ahead(1).sub(o).normalize(),
-        z = _bz
-          .set(0, 1, 0)
-          .addScaledVector(f, 0.55 - 0.45 * W.aimW)
-          .normalize(),
-        x = _bx.copy(f).negate().addScaledVector(z, f.dot(z)).normalize(); // 활 등(손잡이)이 목표 쪽, 시위(+X)가 몸 쪽
-      _bq.setFromRotationMatrix(_bm.makeBasis(x, _by.crossVectors(z, x), z));
-      W.bow.quaternion.copy(W.bow.parent.getWorldQuaternion(_bp).invert().multiply(_bq));
     },
     attack(c) {
       const { fx, P } = c,
@@ -1422,7 +1430,9 @@ export const SPEC = {
       a.add(
         'LeftHand',
         g => {
-          Object.assign(W, lightBow(g, P, 0xffffff));
+          Object.assign(W, lightBow(g, P, 0xffffff, undefined, 0.18));
+          W.bow = g;
+          c.root.userData.shotFrom = () => stringOf(c); // 실제 화살도 시위에서 (heroes/hero.js heroTip)
         },
         { pos: [0, 0, 0.05], dir: [0, 0.3, 1], up: a.restDir('LeftForeArm', 'LeftHand') },
       );
@@ -1440,6 +1450,7 @@ export const SPEC = {
       const W = c.W,
         t = c.time;
       W.glow.material.opacity = 0.4 + 0.2 * Math.sin(t * 4) + (st ? 0.35 : 0);
+      aimBow(c, dt, st);
       W.ribbons.forEach((r, i) => {
         r.position.y = 0.5 + i * 0.45 + Math.sin(t * 1.5 + i) * 0.1;
         r.rotation.set(
@@ -1457,7 +1468,7 @@ export const SPEC = {
         'Shot',
         'RightHand',
         () => {
-          const from = c.bone(0, 'LeftHand');
+          const from = stringOf(c);
           for (let i = 0; i < 3; i++) {
             const to = c.ahead(12, 1, (i - 1) * 2.4);
             fx.bolt(from, to, i === 1 ? 0xffffff : P.main, {
@@ -1489,7 +1500,7 @@ export const SPEC = {
           tornado(fx, c.ahead(1.5), c.ahead(12), P.main, { h: 9, dur: 2.6, r: 1.6 });
           wait(() => tornado(fx, c.ahead(1.5, 0, -2.5), c.ahead(11, 0, -4), P.main, { h: 6, dur: 2.2, r: 1.1 }), 150);
           wait(() => tornado(fx, c.ahead(1.5, 0, 2.5), c.ahead(11, 0, 4), P.main, { h: 6, dur: 2.2, r: 1.1 }), 300);
-          const from = c.bone(0, 'LeftHand');
+          const from = stringOf(c);
           for (let i = 0; i < 14; i++)
             wait(() => {
               const an = i * 0.9;
