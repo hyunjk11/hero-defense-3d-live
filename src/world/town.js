@@ -1,7 +1,7 @@
 // ================= 마을 (절차적 생성, 툰 스타일): 광장·분수·집·풍차·호수광장·여신탑 =================
 import * as THREE from 'three';
 import { mk, toon, glow, olGeo, outlineMat } from '../render/toon.js';
-import { DG_OPEN } from '../data/dungeon.js';
+import { DG_OPEN, FLOORS } from '../data/dungeon.js';
 
 export const LAKE = new THREE.Vector2(21, 2);
 export const LR = 6.6; // 호수 중심/반지름 (마을 로컬)
@@ -1382,7 +1382,7 @@ export function buildTown(parent) {
     sign: '던전',
     signBg: '#3a2a5a',
     smoke: 0x9a8ab0,
-    label: DG_OPEN ? '🔮 영혼석 던전<small>5층 · 하루 1회</small>' : '⚔ 던전<small>준비 중</small>',
+    label: DG_OPEN ? `🔮 영혼석 던전<small>${FLOORS.length}층 · 하루 1회</small>` : '⚔ 던전<small>준비 중</small>',
     cls: DG_OPEN ? 'dungeon' : undefined,
     extra: (g, w, d) => {
       mk(Cyl(1, 1.2, 7, 10), toon(0x5a4a6a), w / 2 + 0.6, 3.5, -d / 2 + 0.2, g, 0.04);
