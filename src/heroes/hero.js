@@ -190,7 +190,7 @@ function updHero(dt) {
   else if (tgt && h.spinT <= 0) { const want = Math.atan2(tgt.g.position.x - h.g.position.x, tgt.g.position.z - h.g.position.z); if (!moving) h.face = want;
     if (h.cd <= 0) { h.cd = 1 / stat.rate();
       let hitD = h.cls === 'warrior' ? .12 : .08;
-      if (!moving) { const nm = h.cls === 'warrior' && rand() < .5 ? '1H_Melee_Attack_Slice_Horizontal' : h.C.atk, spd = h.C.atkSpd * Math.max(1, stat.rate() / h.C.rate); if(!(h.qPoseT>0||h.ePoseT>0))play(h.ch, nm, { once: true, force: true, speed: spd }); h.atkT = Math.min(.55, 1 / stat.rate());
+      if (!moving) { const nm = h.cls === 'warrior' && rand() < .5 ? '1H_Melee_Attack_Slice_Horizontal' : h.C.atk, spd = h.C.atkSpd * Math.max(1, stat.rate() / h.C.rate); const slow=h.ch.shotDur&&nm===h.C.atk; /* 궁수: 사격 동작 한 바퀴(다시 메기기-들어 올리기-겨누기)가 발사 간격에 딱 맞게 돌고, 겨눈 자세 끝에서 화살이 나감 (연출만 - 발사 시점 그대로) */ if(!(h.qPoseT>0||h.ePoseT>0)){const a0=play(h.ch, nm, { once: !slow, force: true, speed: slow?h.ch.shotDur*stat.rate():spd });if(a0&&slow){a0.loop=2201;a0.clampWhenFinished=false;a0.time=Math.max(0,h.ch.shotAt-h.ch.hitAt/spd*a0.timeScale);}} h.atkT = slow ? Math.max(h.atkT, 1 / stat.rate() + .05) : Math.min(.55, 1 / stat.rate());
         if (h.ch.hitAt) hitD = h.ch.hitAt / spd; } // Meshy 전사: 칼 휘두름 정점에 타격
       const t0 = tgt; later(hitD, () => { if (!t0.dead && hero.dead <= 0 && !practiceRest(hero)) { attack(t0); if (hero.lsk) legendProc(t0); G.focusHit?.(t0); } }); } }
   if (h.spinT > 0) { h.spinT -= dt; h.spinTick -= dt; h.g.rotation.y += dt * 9;

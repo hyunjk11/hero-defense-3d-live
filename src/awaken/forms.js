@@ -479,6 +479,14 @@ const flashHit = (fx, p, col, k = 1) => {
   fx.disc(p, col, { r: 1.8 * k, dur: 0.35 });
 };
 
+const SHOT_AT = 0.15,
+  _bx = new THREE.Vector3(),
+  _by = new THREE.Vector3(),
+  _bz = new THREE.Vector3(),
+  _bm = new THREE.Matrix4(),
+  _bq = new THREE.Quaternion(),
+  _bp = new THREE.Quaternion();
+
 // ---------- 형태 정의 ----------
 // 고양이 동작이 상체·고개를 좌우로 크게 비틂(최대 80°) → 척추·목·머리 움직임은 일부만 남김
 const CAT_CALM = { Spine: 0.2, Spine01: 0.2, Spine02: 0.3, neck: 0.15, Head: 0.1 };
@@ -1209,6 +1217,7 @@ export const SPEC = {
     },
   },
   // ===== 실바 · 매의 눈: 백금 천공 사수 =====
+  // (SHOT_AT = 기본 공격에서 실제 화살이 나가는 시점: heroes/hero.js 의 hitAt 0.27 ÷ 동작 속도 1.8)
   hawk: {
     name: '천공의 매',
     color: 0xffe08a,
@@ -1224,6 +1233,7 @@ export const SPEC = {
         'LeftHand',
         g => {
           Object.assign(W, lightBow(g, P, P.sub, 0xb5791f));
+          W.bow = g;
         },
         { pos: [0, 0, 0.05], dir: [0, 0.3, 1], up: a.restDir('LeftForeArm', 'LeftHand') },
       );
@@ -1245,33 +1255,53 @@ export const SPEC = {
       );
     },
     update(c, dt, st) {
-      c.W.glow.material.opacity = 0.4 + 0.2 * Math.sin(c.time * 4) + (st ? 0.35 : 0);
+      const W = c.W,
+        a = c.A[0];
+      W.glow.material.opacity = 0.4 + 0.2 * Math.sin(c.time * 4) + (st ? 0.35 : 0);
+      // 쏘는 동안 활 든 팔을 목표 쪽으로 들어 올리고, 활은 늘 세로로 세워 목표를 향하게 (손에 붙인 그대로면 활대가 창처럼 앞으로 누움)
+      W.aimW = (W.aimW || 0) + ((st ? 1 : 0) - (W.aimW || 0)) * Math.min(1, dt * 12);
+      a.aim('Left', c.ahead(3, 1.3, -0.25), W.aimW * 0.85);
+      a.bones.LeftHand.updateMatrixWorld(true);
+      const o = c.at(),
+        f = c.ahead(1).sub(o).normalize(),
+        z = _bz.set(0, 1, 0).addScaledVector(f, 0.55 - 0.45 * W.aimW).normalize(),
+        x = _bx.copy(f).addScaledVector(z, -f.dot(z)).normalize();
+      _bq.setFromRotationMatrix(_bm.makeBasis(x, _by.crossVectors(z, x), z));
+      W.bow.quaternion.copy(W.bow.parent.getWorldQuaternion(_bp).invert().multiply(_bq));
     },
     attack(c) {
-      const { fx, P } = c;
-      return strike(
-        c,
-        0,
-        'Shot',
-        'RightHand',
-        () => {
-          const from = c.bone(0, 'LeftHand'),
-            to = c.ahead(13, 1);
-          fx.bolt(from, to, P.main, {
-            w: 0.07,
-            len: 2,
-            speed: 60,
-            onHit: p => {
-              flashHit(fx, p, P.main, 1);
-              feathers(fx, p, P.main, { n: 8, r: 2, dur: 0.9 });
+      const { fx, P } = c,
+        A = c.A[0],
+        speed = 1.5,
+        act = A.play('Shot', { speed, fade: 0.12 }),
+        pk = A.peak('Shot', 'RightHand', 0.18, 0.32),
+        hit = Math.min(SHOT_AT, pk / speed);
+      if (act) act.time = Math.max(0, pk - hit * speed); // 시위를 놓는 순간이 실제 화살이 나가는 때(공격 시작 0.15초 뒤)와 맞게 동작을 중간부터 재생
+      return {
+        dur: hit + 0.45,
+        hit,
+        ev: [
+          [
+            hit,
+            () => {
+              const from = c.bone(0, 'LeftHand'),
+                to = c.ahead(13, 1);
+              fx.bolt(from, to, P.main, {
+                w: 0.07,
+                len: 2,
+                speed: 60,
+                onHit: p => {
+                  flashHit(fx, p, P.main, 1);
+                  feathers(fx, p, P.main, { n: 8, r: 2, dur: 0.9 });
+                },
+              });
+              fx.beam(from, to, P.main, { w: 0.05, dur: 0.2 });
+              fx.ring(from, P.main, { r1: 1, dur: 0.3, y: from.y });
+              fx.shake(0.2);
             },
-          });
-          fx.beam(from, to, P.main, { w: 0.05, dur: 0.2 });
-          fx.ring(from, P.main, { r1: 1, dur: 0.3, y: from.y });
-          fx.shake(0.2);
-        },
-        { speed: 1.5, a: 0.18, b: 0.32, cut: 0.45 },
-      );
+          ],
+        ],
+      };
     },
     special(c) {
       const { fx, P } = c,

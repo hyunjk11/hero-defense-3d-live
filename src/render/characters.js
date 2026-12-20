@@ -115,7 +115,7 @@ const MESHY = {
     tilt: [['Cast', 'RightArm', [0, 1, 0], -25, .5, .95, .15], ['Cast', 'RightForeArm', [0, 1, 0], -25, .5, .95, .15], ['Run', 'RightHand', [0, 1, 0], 20], ['Run', 'RightArm', [0, 0, 1], 15],
       ['CastCharged', 'RightForeArm', [1, 0, 0], 30, .1, .45, .1], ['CastCharged', 'RightHand', [1, 0, 0], 30, .6, 2.2, .15]] },
   archer_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'IdleLookAround', '2H_Ranged_Shoot': 'Shoot', Ranged_Skill: 'ShootQuick' },
-    aim: { Shoot: -2.15, ShootQuick: -1.7, ShootCharged: -1.75 }, hitAt: .27, strike: { '2H_Ranged_Shoot': .27 }, fidget: ['IdleLookAround', 'Sway'] }, // hitAt = 활을 끝까지 당겼다 놓는 순간(두 손 거리 최대 직후) // 사격 클립은 몸이 옆으로 서서 활이 왼쪽(+X)을 겨눔 → 활 방향이 정면(목표)이 되게 모델 회전
+    aim: { Shoot: -2.15, ShootQuick: -1.7, ShootCharged: -1.75 }, hitAt: .27, slowShot: ['2H_Ranged_Shoot', .9], strike: { '2H_Ranged_Shoot': .27 }, fidget: ['IdleLookAround', 'Sway'] }, // hitAt = 활을 끝까지 당겼다 놓는 순간(두 손 거리 최대 직후) // 사격 클립은 몸이 옆으로 서서 활이 왼쪽(+X)을 겨눔 → 활 방향이 정면(목표)이 되게 모델 회전
   // Meshy 총사 로즈: 쌍권총(왼손·오른손 뼈에 스킨). ShootLoop = Shoot 1.1–2.7초(뽑기 동작 제외) 반복, ShootCharged = 회전 사격(스킬), Flourish = 총 돌리기(선택 화면·승리)
   gunner_meshy: { alias: { Running_A: 'Run', Death_A: 'Death', Cheer: 'Flourish', Melee_Show: 'Flourish' }, sub: [['ShootLoop', 'Shoot', 1.1, 2.7]], mix: [['ShootStand', 'ShootWalk', 'Idle']], fidget: ['Flourish', 'Tuck', 'IdleLookAround'] }, // Tuck = 총 든 손을 모자챙 옆으로 척 (Meshy 동작 315) // 각 팔과 손이 같은 사격 방향을 겨누게 gunPose 에서 보정
   // 로즈 2차 전직 '장미 저격수' 전용 몸 (총 없는 로즈 + Meshy 소총 동작). 소총은 별도 강체 모델 rose_rifle_gun → 오른손 손잡이·왼손 받침을 각 팔 관절로 맞춤 (늘어남 없음)
@@ -196,7 +196,7 @@ const altOk = alt => !!(alt && GL[alt] && MESHY[alt] && (!MESHY[alt].rifle || GL
 function makeHeroModel(cls, key0, alt) {
   const want = key0 || (altOk(alt) ? alt : CLASSES[cls].model), key = FB[want] || want, M = MESHY[key], ch = makeChar(key, M ? M.h || 2.8 : 2.5, M ? GL[key].animations : heroClips(), .032);
   if (M) { for (const [a, b] of Object.entries(M.alias)) if (ch.acts[b]) ch.acts[a] = ch.acts[b]; // 기존 동작 이름 → 새 클립
-    ch.hitAt = M.hitAt || 0; ch.strike = M.strike || null; ch.fidget = M.fidget === false ? null : (M.fidget || []).filter(n => n[0] === '@' || ch.acts[n]); ch.strikeAt = (n, lead, o) => strikeAt(ch, n, lead, o); ch.root.updateMatrixWorld(true);
+    ch.hitAt = M.hitAt || 0; ch.shotAt = M.slowShot ? M.slowShot[1] : 0; ch.shotDur = (M.slowShot && ch.acts[M.slowShot[0]] && ch.acts[M.slowShot[0]].getClip().duration) || 0; ch.strike = M.strike || null; ch.fidget = M.fidget === false ? null : (M.fidget || []).filter(n => n[0] === '@' || ch.acts[n]); ch.strikeAt = (n, lead, o) => strikeAt(ch, n, lead, o); ch.root.updateMatrixWorld(true);
     if (M.aim) { ch.aim = M.aim; ch.yawT = 0; const up = ch.mixer.update.bind(ch.mixer); ch.mixer.update = dt => { ch.root.rotation.y += (ch.yawT - ch.root.rotation.y) * Math.min(1, dt * 16); return up(dt); }; }
     if (key === 'mage_meshy') { const hand = ch.root.getObjectByName('RightHand'), st = ch.root.getObjectByName('StaffTip'); if (st) ch.tip = st; /* 새 루나(2026-12-09): 손에 붙인 지팡이 모델의 수정 위치 */ else if (hand) { const hp = hand.getWorldPosition(new THREE.Vector3()), tip = new THREE.Object3D();
       tip.position.copy(hand.worldToLocal(staffTop(ch, hp))); hand.add(tip); ch.tip = tip; } } // 지팡이 수정 위치
