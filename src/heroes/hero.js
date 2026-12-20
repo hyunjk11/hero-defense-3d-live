@@ -217,7 +217,7 @@ function updParty(dt) {
   for (const h of G.heroes) withHero(h, () => { if ((h !== G.hero || (G.dungeon && G.dg?.auto)) && G.partyAI && h.dead <= 0) G.partyAI(h, dt); updHero(dt); if (h !== G.hero && h.skillCd > 0) h.skillCd -= dt; });
   advFx(dt); for (const h of G.heroes) if (h !== G.hero) withHero(h, () => updLegendHero(dt));
 }
-function heroTip() { if (hero.ch.tip) { hero.g.updateMatrixWorld(true); const v = hero.ch.tip.getWorldPosition(new THREE.Vector3()); if (v.y > .8) return v; } const p = hero.g.position, f = hero.g.rotation.y; return new THREE.Vector3(p.x + Math.sin(f) * .6, p.y + (hero.cls === 'mage' ? 2.2 : 1.5), p.z + Math.cos(f) * .6); }
+function heroTip() { const formTip = hero.awForm?.on && hero.awForm.f?.root?.userData.shotFrom; if (formTip) return formTip(); /* 각성 변신 중: 변신한 모습의 활(시위)에서 화살이 나감 (render/awaken-form.js · awaken/forms.js) */ if (hero.ch.tip) { hero.g.updateMatrixWorld(true); const v = hero.ch.tip.getWorldPosition(new THREE.Vector3()); if (v.y > .8) return v; } const p = hero.g.position, f = hero.g.rotation.y; return new THREE.Vector3(p.x + Math.sin(f) * .6, p.y + (hero.cls === 'mage' ? 2.2 : 1.5), p.z + Math.cos(f) * .6); }
 function attack(t) {
   const h = hero, from = heroTip(); if (h.awForm?.on && ['warrior', 'mage', 'archer'].includes(h.cls)) { /* 각성 변신 중: 소리는 변신 동작에 맞춰 냄 (render/awaken-form.js) */ } else if (h.cls === 'archer') Snd.play('bolt', { pos: from }); else if (h.cls === 'mage') Snd.play('magic', { pos: from, rate: .8 }); else { Snd.play('sword', { pos: from }); Snd.whoosh(from, .22, 700, 2200, .25); }
   if (h.cls === 'archer') { if (h.adv) advArrow(t, from, stat.basicDmg(t,'ranged',true)); else shoot('arrow', from, t, stat.dmg() / (G.atkPace || 1), { color: 0xb0ffb8 }); }

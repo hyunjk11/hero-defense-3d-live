@@ -1234,6 +1234,18 @@ export const SPEC = {
         g => {
           Object.assign(W, lightBow(g, P, P.sub, 0xb5791f, 0.18));
           W.bow = g;
+          c.root.userData.shotFrom = () => g.localToWorld(V(0.18, 0, 0)); // 실제 화살도 시위에서 나가게 (heroes/hero.js heroTip)
+          // 시위에 메긴 빛 화살: 겨누는 동안만 보이고, 쏘는 순간 사라지며 같은 자리에서 빛 화살이 날아간다
+          W.nock = new THREE.Group();
+          const shaft = new THREE.Mesh(GEO.cyl(0.018, 0.018, 0.95, 6), glowMat(0xffffff, 0.95)),
+            tip = new THREE.Mesh(bladeGeo(0.09, 0.22, 0.03, 0.5), glowMat(P.main, 0.95));
+          shaft.rotation.z = Math.PI / 2;
+          shaft.position.x = 0.18 - 0.475;
+          tip.rotation.z = Math.PI / 2;
+          tip.position.x = 0.18 - 0.95;
+          W.nock.add(shaft, tip);
+          W.nock.visible = false;
+          g.add(W.nock);
         },
         { pos: [0, 0, 0.05], dir: [0, 0.3, 1], up: a.restDir('LeftForeArm', 'LeftHand') },
       );
@@ -1260,6 +1272,7 @@ export const SPEC = {
       W.glow.material.opacity = 0.4 + 0.2 * Math.sin(c.time * 4) + (st ? 0.35 : 0);
       // 쏘는 동안 활 든 팔을 목표 쪽으로 들어 올리고, 활은 늘 세로로 세워 목표를 향하게 (손에 붙인 그대로면 활대가 창처럼 앞으로 누움)
       W.aimW = (W.aimW || 0) + ((st ? 1 : 0) - (W.aimW || 0)) * Math.min(1, dt * 12);
+      if (!st) W.nock.visible = false;
       a.aim('Left', c.ahead(3, 1.3, -0.25), W.aimW * 0.85);
       a.bones.LeftHand.updateMatrixWorld(true);
       const o = c.at(),
@@ -1279,6 +1292,7 @@ export const SPEC = {
         act = A.play('Shot', { speed, fade: 0.12 }),
         pk = A.peak('Shot', 'RightHand', 0.18, 0.32),
         hit = Math.min(SHOT_AT, pk / speed);
+      c.W.nock.visible = true;
       if (act) act.time = Math.max(0, pk - hit * speed); // 시위를 놓는 순간이 실제 화살이 나가는 때(공격 시작 0.15초 뒤)와 맞게 동작을 중간부터 재생
       return {
         dur: hit + 0.45,
@@ -1287,8 +1301,9 @@ export const SPEC = {
           [
             hit,
             () => {
-              const from = c.bone(0, 'LeftHand'),
-                to = c.ahead(13, 1);
+              c.W.nock.visible = false;
+              const from = c.W.bow.localToWorld(V(0.18, 0, 0)), // 시위 한가운데
+                to = c.ahead(13, from.y - c.at().y);
               fx.bolt(from, to, P.main, {
                 w: 0.07,
                 len: 2,
