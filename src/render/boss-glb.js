@@ -17,12 +17,15 @@ const smooth = (a, b, x) => {
 };
 
 // 모델 좌표를 -1~1 (가로·깊이) / 0~1 (높이) 로 맞춘 값으로 부위를 정한다: bones = [{ name, parent, pivot:[x,y,z], w:(x,y,z)=>0~1 }]
-function prepare(scene, def) {
-  const geos = [];
+// 부위 무게 계산은 꼭짓점 수만 번이라, 느린 폰에서 화면이 멈추지 않게 몇 밀리초씩 끊어서 한다 (2026-12-20)
+async function prepare(scene, def) {
+  const geos = [],
+    meshes = [],
+    rest = () => new Promise(r => setTimeout(r, 0));
   let map = null;
   scene.updateMatrixWorld(true);
-  scene.traverse(o => {
-    if (!o.isMesh) return;
+  scene.traverse(o => o.isMesh && meshes.push(o));
+  for (const o of meshes) {
     // 압축된 모델은 좌표가 정수로 들어 있어, 실수로 풀어 놓고 나서 옮긴다
     const g = new THREE.BufferGeometry();
     for (const [k, size] of [
@@ -34,13 +37,15 @@ function prepare(scene, def) {
         f = new Float32Array(a.count * size);
       for (let i = 0; i < a.count; i++) for (let c = 0; c < size; c++) f[i * size + c] = a.getComponent(i, c);
       g.setAttribute(k, new THREE.BufferAttribute(f, size));
+      await rest();
     }
     g.setIndex(o.geometry.index);
     g.applyMatrix4(o.matrixWorld);
     geos.push(g);
     map ||= o.material.map;
-  });
+  }
   const geo = geos.length > 1 ? mergeGeometries(geos) : geos[0];
+  await rest();
   if (def.turn) geo.rotateY(def.turn);
   geo.computeBoundingBox();
   const box = geo.boundingBox,
@@ -56,7 +61,12 @@ function prepare(scene, def) {
     names = ['root', ...def.bones.map(b => b.name)],
     index = new Uint16Array(n * 4),
     weight = new Float32Array(n * 4);
+  let t0 = performance.now();
   for (let i = 0; i < n; i++) {
+    if (!(i & 1023) && performance.now() - t0 > 5) {
+      await new Promise(r => setTimeout(r, 0));
+      t0 = performance.now();
+    }
     const x = P.getX(i) / hx,
       y = P.getY(i),
       z = P.getZ(i) / hz;
@@ -92,8 +102,9 @@ export function loadBossGlb(key, def) {
   }
   loader
     .loadAsync('models/boss_' + key + '.glb')
-    .then(g => {
-      entry.data = prepare(g.scene, def);
+    .then(g => prepare(g.scene, def))
+    .then(d => {
+      entry.data = d;
     })
     .catch(() => {});
   return null;
@@ -828,6 +839,293 @@ Object.assign(BOSS_DEFS, {
     },
   },
 });
+// ---- 장 보스 고유 연출 (2026-12-20). 전용 모델로 바꾸며 빠졌던 보스별 연출을 되살린다 ----
+const rnd = (a, b) => a + Math.random() * (b - a);
+const glowMat = (color, opacity) =>
+  new THREE.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+// 보스 몸에 붙여 두는 빛 고리·파편 (좌표: 키가 1). 처음 쓸 때 한 번 만든다
+function aura(b, key, make) {
+  b.aura ||= {};
+  if (!b.aura[key]) b.root.add((b.aura[key] = make()));
+  return b.aura[key];
+}
+// 몸 안 여기저기 (세계 좌표) — 폭발·파편이 터질 자리
+function bodySpot(c, spread = 0.6, y0 = 0.2, y1 = 0.9) {
+  return [c.q.x + rnd(-0.5, 0.5) * c.K * spread, c.K * rnd(y0, y1) + c.hover, c.q.z + rnd(-0.5, 0.5) * c.K * spread];
+}
+// 처치 연출 도중 한 번씩만 터지는 단계 (ks: 시점 목록)
+function stages(b, f, ks, fn) {
+  b.stage ||= 0;
+  while (b.stage < ks.length && f >= ks[b.stage]) fn(b.stage++);
+}
+Object.assign(BOSS_DEFS.heartwood, {
+  // 5장 역병의 거목: 늪의 갈색 바닥에 묻히지 않게 몸에 병든 초록빛이 돈다. 시전 때 두 팔을 벌려 가슴을 열고 포자를 쏟는다.
+  // 터진 뒤(각성)에는 몸을 떨며 수액이 흐른다. 죽으면 떨다가 앞으로 쓰러지며 껍질과 잎이 흩어진다
+  glow: 0x7c8a4a,
+  tick(c) {
+    const { b, B, e, t, f, q, K, rage, a } = c,
+      fx = sin(e.g.rotation.y),
+      fz = Math.cos(e.g.rotation.y);
+    B.armL.rotation.z -= f * 0.55;
+    B.armR.rotation.z += f * 0.55;
+    B.crown.rotation.z += sin(b.ph) * a * 0.1 + sin(t * 26) * f * 0.04;
+    b.root.rotation.x -= f * 0.12;
+    if (rage) b.root.rotation.z += sin(t * 23) * 0.012;
+    if (f > 0 && Math.random() < c.dt * 40)
+      emit(P, q.x + fx * K * 0.25, K * rnd(0.45, 0.65), q.z + fz * K * 0.25, 2, 0xd8ff5a, 3.5, 0.8, 1, 0.8);
+    if (Math.random() < c.dt * (3 + rage * 9)) {
+      const [x, y, z] = bodySpot(c, 0.5, 0.25, 0.8);
+      emit(P, x, y, z, 1, rage ? 0xff8a2a : 0xb8e84a, 0.8, 1.1, rage ? -4 : 1.2, 0.5);
+    }
+  },
+  die(c, f) {
+    const { b, B, t, q, K } = c,
+      shake = Math.max(0, 1 - f * 3),
+      fall = Math.max(0, (f - 0.3) / 0.7),
+      k = fall * fall;
+    b.root.rotation.z = sin(t * 34) * 0.05 * shake;
+    b.root.rotation.y = 0;
+    b.root.rotation.x = k * 1.38;
+    b.root.position.y = -k * K * 0.04;
+    b.root.scale.set(K, K, K);
+    B.armL.rotation.set(-shake * 0.9 + k * 0.5, 0, -shake * 0.5);
+    B.armR.rotation.set(-shake * 0.9 + k * 0.5, 0, shake * 0.5);
+    B.crown.rotation.x = k * 0.5;
+    B.crown.rotation.z = sin(t * 30) * 0.12 * shake;
+    B.legL.rotation.x = B.legR.rotation.x = -k * 0.4;
+    if (f < 0.95 && Math.random() < 0.7) {
+      const [x, y, z] = bodySpot(c, 0.6, 0.2, 1 - k * 0.7);
+      emit(P, x, y, z, 2, Math.random() < 0.5 ? 0x6a4a2a : 0x8fbf3a, 4, 0.8, -9, 0.6);
+    }
+    stages(b, f, [0.02, 0.93], i => {
+      if (!i) return emit(P, q.x, K * 0.6, q.z, 24, 0xd8ff5a, 6, 0.9, -3, 1.2);
+      ringFx(q, 4.6, 0xd8ff5a, 0.7);
+      emit(P, q.x, 0.4, q.z, 50, 0x6a4a2a, 9, 1, -12, 2.4);
+      emit(P, q.x, 0.6, q.z, 40, 0x8fbf3a, 7, 1.2, -4, 2.6);
+    });
+  },
+});
+Object.assign(BOSS_DEFS.thunderlord, {
+  // 7장 폭풍의 심판자: 몸 둘레에 번개 고리 둘이 엇갈려 돈다. 시전 때 고리가 커지며 빨리 돌고 불꽃이 튄다.
+  // 죽으면 고리가 깨져 흩어지고, 날개를 접은 채 구름에서 떨어진다
+  tick(c) {
+    const { b, t, f, strike, q, K, rage } = c,
+      spin = (b.spin = (b.spin || 0) + c.dt * (1.4 + f * 9 + rage * 2));
+    for (let i = 0; i < 2; i++) {
+      const r = aura(
+        b,
+        'ring' + i,
+        () =>
+          new THREE.Mesh(new THREE.TorusGeometry(i ? 0.42 : 0.52, 0.014, 6, 48), glowMat(i ? 0x7ac8ff : 0xfff07a, 0.7)),
+      );
+      r.position.y = 0.58;
+      r.rotation.set(Math.PI / 2 + (i ? -0.5 : 0.35) + sin(t * 0.9 + i) * 0.12, spin * (i ? -1.3 : 1), 0);
+      r.scale.setScalar(1 + f * 0.4 + strike * 0.25 + sin(t * 3 + i * 2) * 0.03);
+      r.material.opacity = 0.55 + f * 0.4 + rage * 0.2;
+      r.material.color.setHex(rage ? (i ? 0xffffff : 0xffd24a) : i ? 0x7ac8ff : 0xfff07a);
+    }
+    if (Math.random() < c.dt * (4 + f * 40 + rage * 10)) {
+      const an = Math.random() * 6.283,
+        R = K * 0.52 * (1 + f * 0.4);
+      emit(P, q.x + Math.cos(an) * R, K * 0.6 + c.hover, q.z + sin(an) * R, 1, 0xfff07a, 2.5, 0.35, 0, 0.3);
+    }
+  },
+  die(c, f) {
+    const { b, B, t, q, K } = c,
+      fall = Math.max(0, (f - 0.25) / 0.75),
+      k = fall * fall;
+    b.root.rotation.z = sin(t * 40) * 0.04 * (1 - f) + k * 0.5;
+    b.root.rotation.y = 0;
+    b.root.rotation.x = -k * 1.1;
+    b.root.position.y = c.hover * (1 - k) + (1 - k) * Math.sin(Math.min(1, f * 4) * Math.PI) * K * 0.08;
+    b.root.scale.set(K, K, K);
+    B.wingL.rotation.z = f * 0.9;
+    B.wingR.rotation.z = -f * 0.9;
+    B.armL.rotation.x = B.armR.rotation.x = -f * 1.1;
+    B.head.rotation.x = -f * 0.5;
+    for (let i = 0; i < 2; i++) {
+      const r = b.aura?.['ring' + i];
+      if (!r) continue;
+      r.scale.setScalar(1 + f * (2.2 + i));
+      r.rotation.x += 0.09 * (i ? -1 : 1);
+      r.material.opacity = Math.max(0, 0.9 - f * 1.6);
+      r.visible = f < 0.6;
+    }
+    if (f < 0.9 && Math.random() < 0.6) {
+      const [x, y, z] = bodySpot(c, 0.9, 0.1, 1);
+      emit(P, x, y, z, 2, Math.random() < 0.5 ? 0xfff07a : 0x7ac8ff, 6, 0.3, 0, 0.3);
+    }
+    stages(b, f, [0.02, 0.3, 0.92], i => {
+      if (i === 2) {
+        ringFx(q, 4.8, 0x7ac8ff, 0.7);
+        return emit(P, q.x, 0.5, q.z, 60, 0xfff07a, 10, 0.8, -6, 2);
+      }
+      ringFx(q, 2.6 + i * 1.2, 0xfff07a, 0.4);
+      emit(P, q.x, K * 0.6, q.z, 26, 0xffffff, 9, 0.4, 0, 1.2);
+    });
+  },
+});
+Object.assign(BOSS_DEFS.overseer, {
+  // 8장 강철 총감독: 걸을 때 굴뚝에서 연기를 뿜고, 시전 때 가슴 화로가 달아올라 불티를 쏟는다. 각성하면 몸에서 불꽃이 샌다.
+  // 죽으면 몸 여기저기가 차례로 터지고, 팔과 머리가 늘어진 채 무릎을 꿇고 앞으로 고꾸라진다
+  tick(c) {
+    const { b, e, t, f, strike, q, K, rage, a } = c,
+      fx = sin(e.g.rotation.y),
+      fz = Math.cos(e.g.rotation.y);
+    if (Math.random() < c.dt * (2 + a * 7 + rage * 8 + f * 10))
+      emit(P, q.x - fx * K * 0.12, K * 1.02, q.z - fz * K * 0.12, 1, rage ? 0x6a5048 : 0x8a8a92, 0.9, 1.3, 2.4, 0.4);
+    if (f > 0 && Math.random() < c.dt * 36)
+      emit(P, q.x + fx * K * 0.28, K * rnd(0.5, 0.62), q.z + fz * K * 0.28, 2, 0xffc04a, 4, 0.45, -2, 0.5);
+    if (strike > 0.6 && !b.vent) {
+      emit(P, q.x + fz * K * 0.4, K * 0.5, q.z - fx * K * 0.4, 10, 0xe8e8f0, 5, 0.5, 1, 0.6);
+      emit(P, q.x - fz * K * 0.4, K * 0.5, q.z + fx * K * 0.4, 10, 0xe8e8f0, 5, 0.5, 1, 0.6);
+    }
+    b.vent = strike > 0.6;
+    if (rage) {
+      b.root.rotation.z += sin(t * 31) * 0.008;
+      if (Math.random() < c.dt * 12) {
+        const [x, y, z] = bodySpot(c, 0.6, 0.3, 0.9);
+        emit(P, x, y, z, 2, 0xff5a2a, 4, 0.3, -6, 0.3);
+      }
+    }
+  },
+  die(c, f) {
+    const { b, B, t, q, K } = c,
+      k = Math.min(1, f / 0.55),
+      fall = Math.max(0, (f - 0.55) / 0.45),
+      d = fall * fall;
+    b.root.rotation.z = sin(t * 45) * 0.03 * (1 - f);
+    b.root.rotation.y = 0;
+    b.root.rotation.x = k * 0.22 + d * 1.1;
+    b.root.position.y = -k * K * 0.17;
+    b.root.scale.set(K, K, K);
+    B.legL.rotation.x = B.legR.rotation.x = -k * 1.05;
+    B.armL.rotation.set(k * 0.5, 0, -k * 0.25);
+    B.armR.rotation.set(k * 0.5, 0, k * 0.25);
+    B.head.rotation.x = k * 0.7;
+    if (f < 0.95 && Math.random() < 0.5) emit(P, q.x, K * (1 - d * 0.7), q.z, 1, 0x4a4a52, 1, 1.4, 2.6, 0.8);
+    stages(b, f, [0.02, 0.18, 0.34, 0.5, 0.9], i => {
+      if (i === 4) {
+        ringFx(q, 5, 0xff5a2a, 0.7);
+        emit(P, q.x, 0.5, q.z, 50, 0xffc04a, 10, 0.8, -8, 2.2);
+        return emit(P, q.x, 0.5, q.z, 36, 0x2a3a6a, 8, 1.1, -14, 2);
+      }
+      const [x, y, z] = bodySpot(c, 0.7, 0.3, 0.9);
+      emit(P, x, y, z, 22, 0xffc04a, 7, 0.5, -4, 0.5);
+      emit(P, x, y, z, 12, i % 2 ? 0x2a3a6a : 0xe8b030, 6, 1, -14, 0.5);
+      ringFx({ x, z }, 1.6, 0xff5a2a, 0.3);
+    });
+  },
+});
+Object.assign(BOSS_DEFS.riftking, {
+  // 9장 네메시스: 몸이 가늘어 보이던 것을 넓히고, 균열 파편 여섯이 몸 둘레를 돈다. 시전 때 파편이 몸으로 모여들며 빨리 돈다.
+  // 움직이면 망토가 뒤로 쓸린다. 죽으면 뒤틀리며 한 점으로 빨려 들어가 터진다
+  wide: 1.28,
+  tick(c) {
+    const { b, B, t, f, q, K, rage, a } = c,
+      spin = (b.spin = (b.spin || 0) + c.dt * (0.9 + f * 7 + rage * 1.6)),
+      R = 0.78 - f * 0.4;
+    for (let i = 0; i < 6; i++) {
+      const s = aura(b, 'sh' + i, () => {
+          const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), glowMat(0x3affe0, 0.9));
+          m.scale.set(1, 2.2, 1);
+          return m;
+        }),
+        an = spin * (i % 2 ? -0.8 : 1) + (i * Math.PI) / 3;
+      s.position.set(Math.cos(an) * R, 0.5 + sin(t * 1.5 + i * 1.7) * 0.1 + (i % 2) * 0.16, sin(an) * R);
+      s.rotation.set(t * 2 + i, t * 1.3, 0.4);
+      s.material.color.setHex(rage ? 0xd08aff : 0x3affe0);
+      s.material.opacity = 0.75 + f * 0.25;
+    }
+    B.cloak.rotation.x = -a * 0.3 + sin(t * 3.4) * (0.04 + a * 0.05);
+    if (f > 0 && Math.random() < c.dt * 30) {
+      const an = Math.random() * 6.283;
+      emit(P, q.x + Math.cos(an) * K * 0.8, K * rnd(0.3, 0.8), q.z + sin(an) * K * 0.8, 1, 0xb06aff, 1.2, 0.5, 0, 0.2);
+    }
+  },
+  die(c, f) {
+    const { b, B, t, q, K } = c,
+      k = f * f,
+      sc = Math.max(0.02, 1 - k * 0.98);
+    b.root.rotation.set(0, k * 12, sin(t * 30) * 0.06 * (1 - f));
+    b.root.position.y = c.hover + k * K * 0.35;
+    b.root.scale.set(K * 1.28 * sc, K * (1 + f * 0.25) * sc, K * 1.28 * sc);
+    B.armL.rotation.set(-f * 1.2, 0, -f * 0.6);
+    B.armR.rotation.set(-f * 1.2, 0, f * 0.6);
+    B.head.rotation.x = -f * 0.6;
+    B.cloak.rotation.x = sin(t * 20) * 0.2 * (1 - f);
+    for (let i = 0; i < 6; i++) {
+      const s = b.aura?.['sh' + i];
+      if (!s) continue;
+      const an = t * 5 + (i * Math.PI) / 3,
+        R = 0.8 + Math.sin(Math.min(1, f * 2) * Math.PI) * 0.7;
+      s.position.set(Math.cos(an) * R, 0.5, sin(an) * R);
+      s.visible = f < 0.85;
+    }
+    if (f < 0.9 && Math.random() < 0.8) {
+      const an = Math.random() * 6.283,
+        R = K * (1.6 - k);
+      emit(P, q.x + Math.cos(an) * R, K * rnd(0.2, 0.9), q.z + sin(an) * R, 1, 0x3affe0, 0.6, 0.4, 0, 0.2);
+    }
+    stages(b, f, [0.02, 0.9], i => {
+      if (!i) return ringFx(q, 3, 0xb06aff, 0.5);
+      ringFx(q, 5.2, 0x3affe0, 0.7);
+      emit(P, q.x, K * 0.6, q.z, 60, 0x3affe0, 11, 0.8, -2, 0.6);
+      emit(P, q.x, K * 0.6, q.z, 40, 0xb06aff, 8, 1, -2, 0.6);
+    });
+  },
+});
+Object.assign(BOSS_DEFS.dragon, {
+  // 10장 붉은 용: 시전 때 날개를 활짝 펴고 고개를 젖히며 입에서 불티가 샌다. 타격 때 목을 내뻗는다. 각성하면 몸에서 불씨가 날린다.
+  // 죽으면 몸을 일으켜 울부짖다가 날개가 꺾이며 옆으로 쓰러지고 불길이 터진다
+  tick(c) {
+    const { B, e, f, strike, q, K, rage } = c,
+      fx = sin(e.g.rotation.y),
+      fz = Math.cos(e.g.rotation.y);
+    B.wingL.rotation.z -= f * 0.4;
+    B.wingR.rotation.z += f * 0.4;
+    B.head.rotation.x += strike * 0.25;
+    if ((f > 0 || strike > 0) && Math.random() < c.dt * 40)
+      emit(P, q.x + fx * K * 0.42, K * 0.72, q.z + fz * K * 0.42, 2, f > 0 ? 0xffc23a : 0xff5a1a, 4, 0.4, 2, 0.3);
+    if (rage && Math.random() < c.dt * 14) {
+      const [x, y, z] = bodySpot(c, 0.8, 0.2, 0.9);
+      emit(P, x, y, z, 1, 0xff7a2a, 1.2, 0.9, 3, 0.3);
+    }
+  },
+  die(c, f) {
+    const { b, B, t, q, K } = c,
+      rear = Math.sin(Math.min(1, f / 0.4) * Math.PI),
+      fall = Math.max(0, (f - 0.4) / 0.6),
+      k = fall * fall;
+    b.root.rotation.set(-rear * 0.3, 0, k * 1.25 + sin(t * 40) * 0.03 * (1 - f));
+    b.root.position.y = rear * K * 0.05 - k * K * 0.05;
+    b.root.scale.set(K, K * (1 - k * 0.12), K);
+    B.wingL.rotation.z = -rear * 0.5 + k * 1.0;
+    B.wingR.rotation.z = rear * 0.5 + k * 0.5;
+    B.head.rotation.x = -rear * 0.6 + k * 0.7;
+    B.head.rotation.y = sin(t * 18) * 0.2 * rear;
+    B.tail.rotation.y = sin(t * 12) * 0.4 * (1 - f);
+    for (const n of ['legFL', 'legFR', 'legHL', 'legHR']) B[n].rotation.x = k * 0.5;
+    if (f < 0.4 && Math.random() < 0.8) emit(P, q.x, K * 0.85, q.z, 2, 0xffc23a, 6, 0.5, 3, 0.4);
+    if (f < 0.95 && Math.random() < 0.5) {
+      const [x, y, z] = bodySpot(c, 0.9, 0.1, 0.8);
+      emit(P, x, y, z, 2, 0xff5a1a, 4, 0.7, -2, 0.4);
+    }
+    stages(b, f, [0.02, 0.88], i => {
+      if (!i) return ringFx(q, 3.4, 0xffc23a, 0.5);
+      ringFx(q, 5.6, 0xff5a1a, 0.8);
+      emit(P, q.x, 0.5, q.z, 70, 0xff5a1a, 11, 0.9, -6, 2.4);
+      emit(P, q.x, 0.5, q.z, 40, 0xffc23a, 8, 1.1, -3, 2);
+    });
+  },
+});
 const tmp = new THREE.Vector3();
 export function bossTick(m, e, dt, g, inner, mats, tag) {
   const E = e.E,
@@ -851,7 +1149,7 @@ export function bossTick(m, e, dt, g, inner, mats, tag) {
     b.v = 0;
     mats.push(b.mat);
     inner.visible = false;
-    if (def.tick && e.hb) e.hb.y = Math.max(e.hb.y, b.K + ((def.hover || 0) + (def.fly || 0)) * b.K + 0.35);
+    if (def.tick && def.k && e.hb) e.hb.y = Math.max(e.hb.y, b.K + ((def.hover || 0) + (def.fly || 0)) * b.K + 0.35);
     g.add(b.root);
     const at = e.g.position;
     ringFx(at, 3.8, def.c1, 0.7);
