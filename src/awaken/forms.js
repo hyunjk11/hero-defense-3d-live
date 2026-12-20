@@ -719,6 +719,7 @@ export const SPEC = {
     height: 4.4,
     center: 2.2,
     actors: [{ model: 'mech_paladin_sd', h: 4.4 }],
+    skill: ['Shout', 1.3, 0.35, 0.85], // 성역: 검을 치켜들고 두 팔을 벌려 외침
     gear(c) {
       const a = c.A[0],
         P = c.P,
@@ -1620,6 +1621,25 @@ export async function buildForm(id, fx) {
     });
     return act;
   }
+  // 스킬 몸짓: 평소 모습에 따로 동작이 없는 스킬을 쓸 때 (render/awaken-form.js mirrorSkill) — [클립, 빠르기, 시작 초, 길이 초]
+  function skill() {
+    const s = D.skill,
+      a = A[0];
+    if (transform || !s || !a.has(s[0])) return;
+    run.stop(); // 평타 동작 중이면 끊고 스킬 몸짓을 먼저
+    for (const x of A) x.setLegs(false);
+    const act = a.play(s[0], { fade: 0.12, speed: s[1] });
+    if (act) act.time = s[2];
+    walking = false;
+    run.start({
+      dur: s[3],
+      done: () => {
+        if (moving && a.has('Walk')) a.play('Walk', { loop: true, fade: 0.25 });
+        else a.idle(0.3);
+        walking = moving;
+      },
+    });
+  }
   function assemble() {
     run.stop();
     walking = false;
@@ -1743,6 +1763,7 @@ export async function buildForm(id, fx) {
     hooks,
     update,
     play,
+    skill,
     move,
     assemble,
     dbg: { A },

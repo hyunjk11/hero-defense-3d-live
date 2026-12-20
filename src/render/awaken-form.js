@@ -24,7 +24,16 @@ export const AWAKEN_FORM = Object.freeze({
   thorn: 'rail',
 });
 // 게임 영웅 키(약 2.8)에 맞춘 크기 · 로봇은 조금 크게 남김
-const SCALE = { seraph: 0.7, buster: 0.7, catgun: 1.1, catshield: 1.1, beastdragon: 1.1, beasttiger: 1.1, twin: 1.375, rail: 1.25 };
+const SCALE = {
+  seraph: 0.7,
+  buster: 0.7,
+  catgun: 1.1,
+  catshield: 1.1,
+  beastdragon: 1.1,
+  beasttiger: 1.1,
+  twin: 1.375,
+  rail: 1.25,
+};
 // 게임은 ACES 톤매핑 + 블룸이라 샘플 무대보다 밝게 뜸 → 빛 효과 색과 모델 자체 발광을 낮춤
 const FX_DIM = 0.35,
   MODEL_EMISSIVE = 0.34; // 발광: 샘플 값의 34%
@@ -139,11 +148,15 @@ export function awakenFormCast(hero) {
   if (!st || st.failed) return;
   if (!st.on && st.cd > 0.2) return; // 0.2초 = E 쿨과 프레임 차이 여유 · 변신 쿨타임이 남음 → E 공격만 나감
   if (st.id === 'beastdragon')
-    st.rush = { root: scene.children.findLast(o => o.userData.awakening === 'dragon' && o.name.startsWith('advance-e:')) };
+    st.rush = {
+      root: scene.children.findLast(o => o.userData.awakening === 'dragon' && o.name.startsWith('advance-e:')),
+    };
   if (st.on) {
+    st.cast = true; // 변신 중 E: 평소 모습의 E 몸동작을 변신한 몸에 옮김 (mirrorSkill)
     if (G.t - (st.lastSp ?? -99) >= 9) {
       st.queue = 'special';
       st.queueAt = G.t;
+      st.queueFree = true; // 직접 쓴 필살은 가까운 적이 없어도 보는 방향으로 나감
     }
     return;
   } // 필살 연출은 9초에 한 번까지 (E 쿨이 짧으면 필살만 이어짐) // 변신 중 다시 쓰면 필살 연출만 (쿨 감소가 크면 E 쿨 < 변신 시간이 될 수 있어, 시간을 되돌리면 영영 안 풀림)
@@ -183,20 +196,23 @@ function nearFoe(st, reach) {
 }
 function act(st, name) {
   const e = nearFoe(st, formReach(st));
-  if (!e) return null;
+  if (!e && !(name === 'special' && st.queueFree)) return null;
   const p = st.hero.g.position;
-  st.aimYaw = Math.atan2(e.g.position.x - p.x, e.g.position.z - p.z);
+  st.aimYaw = e ? Math.atan2(e.g.position.x - p.x, e.g.position.z - p.z) : st.hero.g.rotation.y;
   const r = st.f.root;
   r.rotation.y = st.aimYaw;
   r.updateMatrixWorld(true);
   if (st.f.beast) {
     st.f.st = st;
-    st.f.hooks.target = foePoint(e);
+    st.f.hooks.target = e ? foePoint(e) : null;
   }
   st.fx.yaw = st.aimYaw; // 동작이 시작 때 앞쪽 위치를 잡으므로 먼저 돌림
   const a = st.f.play(name);
   if (!a) st.aimYaw = null;
-  else if (name === 'special') st.lastSp = G.t;
+  else {
+    st.actName = name;
+    if (name === 'special') st.lastSp = G.t;
+  }
   return a;
 }
 function begin(st) {
@@ -211,6 +227,10 @@ function begin(st) {
   st.left = AWAKEN_FORM_SECONDS;
   st.queue = 'special';
   st.queueAt = G.t + 2.5;
+  st.queueFree = null;
+  st.mir = null;
+  st.cast = false;
+  st.prevSk = h.skillCd || 0;
   st.prevCd = h.cd || 0;
   st.last = h.g.position.clone();
   scene.add(st.f.root);
@@ -382,7 +402,7 @@ export function updateAwakenForms(dt) {
       const swung = (h.cd || 0) > st.prevCd + 0.05; // 새 기본 공격이 시작됨
       if (swung && busy) st.pend = G.t; // 동작 중에 온 공격은 끝나자마자 이어서 (1초 안)
       if (st.queue && !busy) {
-        if (act(st, st.queue) || G.t > st.queueAt + 2.5) st.queue = null;
+        if (act(st, st.queue) || G.t > st.queueAt + 2.5) st.queue = st.queueFree = null;
         st.pend = 0;
       } // 사거리 안 적이 없으면 잠깐 기다렸다가 취소
       else if (!busy && (swung || (st.pend && G.t - st.pend < 1))) {
@@ -410,10 +430,112 @@ export function updateAwakenForms(dt) {
       st.f.move(st.mvT > 0);
       if (st.f.beast) beastFrame(st);
       st.f.update(dt, G.slowT > 0 ? dt / (G.slowF || 0.4) : dt);
+      mirrorSkill(st, dt);
     }
     st.fx?.update(dt);
     if (st.fx?.shakeAmt > 0) G.shake = Math.max(G.shake || 0, st.fx.shakeAmt * 0.3);
   }
+}
+// ---------- 스킬 몸동작 옮기기 ----------
+// 변신한 몸은 제 동작으로 평타와 필살만 했다. Q·E 를 쓰면 (숨겨 둔) 평소 모습이 하는 스킬 동작을
+// 뼈 이름이 같은 변신 몸에 그대로 옮겨, 변신 전과 같은 박자로 같은 몸동작이 나오게 한다 (연출만).
+const _mq = new THREE.Quaternion(),
+  _mv = new THREE.Vector3();
+// 뼈 이름 → { bone, q: 쉬는 자세의 회전, len: 골반 높이 }
+function restPose(root) {
+  let best = null;
+  root.traverse(o => {
+    if (
+      o.isSkinnedMesh &&
+      o.skeleton.bones.some(b => b.name === 'Hips') &&
+      (!best || o.skeleton.bones.length > best.skeleton.bones.length)
+    )
+      best = o;
+  });
+  if (!best) return null;
+  const sk = best.skeleton,
+    idx = new Map(sk.bones.map((b, i) => [b, i])),
+    out = {},
+    m = new THREE.Matrix4(),
+    s = new THREE.Vector3();
+  sk.bones.forEach((b, i) => {
+    m.copy(sk.boneInverses[i]).invert();
+    const pi = idx.get(b.parent);
+    if (pi != null) m.premultiply(sk.boneInverses[pi]);
+    const q = new THREE.Quaternion(),
+      p = new THREE.Vector3();
+    m.decompose(p, q, s);
+    out[b.name] ||= { bone: b, q, qi: q.clone().invert() };
+  });
+  return out;
+}
+// 변신 중 스킬을 쓰는 순간: 발밑에 그 변신 색의 기운이 한 번 퍼짐
+function castGlow(st) {
+  const p = st.hero.g.position.clone().setY(st.fx.y0 + 0.08),
+    col = st.f.color;
+  st.fx.ring(p, col, { r1: 3.4, dur: 0.4, w: 0.4 });
+  st.fx.ring(p, 0xffffff, { r1: 2, dur: 0.28, w: 0.25 });
+}
+function mirrorSkill(st, dt) {
+  const h = st.hero,
+    ch = h.ch,
+    sk = h.skillCd || 0;
+  if (sk > (st.prevSk || 0) + 0.05) st.cast = true; // Q 를 씀
+  st.prevSk = sk;
+  if (st.cast) {
+    st.cast = false;
+    st.mir = { a: null, was: ch.cur, wait: 0.2, t: 0, w: 0, hip: null };
+  }
+  const M = st.mir;
+  if (!M) return;
+  if (!M.a) {
+    const a = ch.cur,
+      nm = a?.getClip().name || '';
+    if (a && (a !== M.was || (a.loop === THREE.LoopOnce && a.time < 0.3))) {
+      // 평소 모습에 따로 몸동작이 없는 스킬(대기 동작만 나옴)은 변신한 몸의 제 동작으로
+      if (/^(Idle|Walk|Run)/.test(nm)) {
+        if (!(st.actName === 'special' && st.f.busy())) st.f.skill?.();
+        castGlow(st);
+        st.mir = null;
+        return;
+      }
+      M.a = a;
+      castGlow(st);
+    } else if ((M.wait -= dt) < 0) st.mir = null;
+    if (!M.a) return;
+  }
+  M.t += dt;
+  const ownSpecial = st.actName === 'special' && st.f.busy(); // 변신 몸의 필살 동작이 먼저
+  const once = M.a.loop === THREE.LoopOnce;
+  const on = !ownSpecial && ch.cur === M.a && (!once || M.a.time < M.a.getClip().duration - 0.03) && M.t < 4;
+  M.w += ((on ? 1 : 0) - M.w) * Math.min(1, dt * (on ? 18 : 7));
+  if (!on && M.w < 0.02) {
+    st.mir = null;
+    return;
+  }
+  const B = (ch.restPose ||= restPose(ch.root)),
+    F = (st.restPose ||= restPose(st.f.root));
+  if (!B || !F) {
+    st.mir = null;
+    return;
+  }
+  for (const n in F) {
+    const f = F[n],
+      b = B[n];
+    if (!b) continue;
+    // 쉬는 자세에서 얼마나 돌았는지를 옮김 (몸집·뼈 길이가 달라도 같은 몸짓)
+    _mq.copy(b.bone.quaternion).multiply(b.qi).multiply(f.q);
+    f.bone.quaternion.slerp(_mq, M.w);
+  }
+  const fh = F.Hips,
+    bh = B.Hips;
+  if (fh && bh) {
+    M.hip ||= bh.bone.position.clone(); // 동작을 시작할 때의 골반 자리 = 서 있는 높이
+    const k = fh.bone.position.length() / (M.hip.length() || 1);
+    fh.bone.position.addScaledVector(_mv.copy(bh.bone.position).sub(M.hip), k * M.w);
+  }
+  if (ch.aim) st.f.root.rotation.y += ch.root.rotation.y * M.w; // 활쏘기 동작은 몸을 옆으로 세움
+  st.f.root.updateMatrixWorld(true);
 }
 // 변신 중 기본 공격 소리: 동작 시작에 휘두름 한 번, 타격 순간에 묵직한 피격음 한 번 (실제 공격마다 나던 소리는 꺼 둠)
 const SWING = { warrior: ['sword', 0.7], mage: ['magic', 0.7], archer: ['bolt', 0.8], fighter: ['sword', 1.4] };
