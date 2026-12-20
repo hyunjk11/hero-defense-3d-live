@@ -177,6 +177,7 @@ function quadLegs(y0, y1, f0, f1, h0, h1, h2, h3, py, pf, ph) {
 export const BOSS_DEFS = {
   heartwood: {
     file: 'heartwood',
+    k: 1.04,
     fam: 'swamp',
     c1: 0xd8ff5a,
     c2: 0xff8a2a,
@@ -216,6 +217,7 @@ export const BOSS_DEFS = {
   },
   thunderlord: {
     file: 'thunderlord',
+    k: 1.06,
     fam: 'storm',
     hover: 0.05,
     c1: 0xfff07a,
@@ -261,6 +263,7 @@ export const BOSS_DEFS = {
   },
   overseer: {
     file: 'overseer',
+    k: 1.02,
     fam: 'machine',
     c1: 0xff5a2a,
     c2: 0xffc04a,
@@ -304,6 +307,7 @@ export const BOSS_DEFS = {
   },
   riftking: {
     file: 'riftking',
+    k: 0.98,
     fam: 'abyss',
     hover: 0.12,
     c1: 0x3affe0,
@@ -336,6 +340,7 @@ export const BOSS_DEFS = {
   },
   dragon: {
     file: 'dragon',
+    k: 0.83,
     fam: 'citadel',
     c1: 0xff5a1a,
     c2: 0xffc23a,
@@ -374,7 +379,7 @@ Object.assign(BOSS_DEFS, {
   swamp_guardian: {
     file: 'guardbeetle',
     fam: 'swamp',
-    k: 1.25,
+    k: 1.03,
     glow: 0xb0b0b0,
     rage: e => e.cracked,
     rageTint: 0xb07a38,
@@ -440,73 +445,82 @@ Object.assign(BOSS_DEFS, {
   sand_sentinel: {
     file: 'sphinx',
     fam: 'desert',
-    k: 1.45,
+    k: 1.2,
+    hover: 0.1,
+    fly: 0.04,
+    flap: 4.2,
     c1: 0x3ae0d0,
     c2: 0xffd98a,
-    flap: 2.4,
-    // 2026-12-20: 엎드린 석상이 미끄러지던 것을 네 다리로 서서 걷는 모델로 바꿨다. 다리 넷이 대각선으로 짝지어 걷고 날개가 천천히 친다
+    // 2026-12-20: 네 다리로 기듯 걷던 모델을, 날개를 활짝 펴고 떠 있는 모델로 다시 만들었다. 걷지 않고 날갯짓하며 낮게 떠서 난다.
+    // 날개는 어깨를 축으로 위아래로 치고, 그 박자에 몸이 오르내리며 앞발과 꼬리가 따라 흔들린다
     bones: [
-      ...quadLegs(0.4, 0.28, 0.3, 0.45, 0.1, -0.05, -0.75, -0.6, 0.42, 0.7, -0.3),
-      { name: 'tail', role: 'tail', pivot: [0, 0.4, -0.65], w: (x, y, z, s) => s(-0.62, -0.82, z) },
+      {
+        name: 'tail',
+        role: 'tail',
+        pivot: [0, 0.36, -0.15],
+        w: (x, y, z, s) => s(0.34, 0.22, y) * s(0.32, 0.18, ax(x)),
+      },
+      {
+        name: 'paws',
+        pivot: [0, 0.56, 0.1],
+        w: (x, y, z, s) => s(0.52, 0.44, y) * s(0.02, 0.14, z) * s(0.3, 0.2, ax(x)),
+      },
       {
         name: 'wingL',
-        pivot: [-0.3, 0.6, 0.25],
-        w: (x, y, z, s) => s(0.28, 0.42, -x) * s(0.45, 0.55, y),
+        role: 'wing',
+        sg: -1,
+        amp: 1.25,
+        pivot: [-0.13, 0.68, -0.02],
+        w: (x, y, z, s) => s(0.13, 0.3, -x) * s(0.4, 0.47, y),
       },
       {
         name: 'wingR',
-        pivot: [0.3, 0.6, 0.25],
-        w: (x, y, z, s) => s(0.28, 0.42, x) * s(0.45, 0.55, y),
+        role: 'wing',
+        sg: 1,
+        amp: 1.25,
+        pivot: [0.13, 0.68, -0.02],
+        w: (x, y, z, s) => s(0.13, 0.3, x) * s(0.4, 0.47, y),
       },
       {
         name: 'head',
-        pivot: [0, 0.55, 0.5],
-        w: (x, y, z, s) => s(0.5, 0.58, y) * s(0.42, 0.32, ax(x)) * s(0.15, 0.35, z),
+        role: 'head',
+        pivot: [0, 0.78, 0.05],
+        w: (x, y, z, s) => s(0.74, 0.8, y) * s(0.3, 0.2, ax(x)),
       },
     ],
     tick(c) {
-      const { b, B, t, f, strike, q, K, a } = c,
+      const { b, B, f, strike, q, K, a } = c,
         beat = sin(b.wph);
-      // 시전: 앞발을 들듯 상체를 세우고 날개를 치켜든다 · 타격: 머리를 내리찍는다
-      b.root.rotation.x += -f * 0.14 + strike * 0.08;
-      B.head.rotation.x = sin(t * 1.1) * 0.04 - f * 0.3 + strike * 0.5;
-      B.head.rotation.y = f ? 0 : sin(t * 0.6) * 0.18;
-      for (const sg of [-1, 1]) {
-        const r = B[sg < 0 ? 'wingL' : 'wingR'].rotation;
-        r.z = sg * (beat * (0.1 + a * 0.12) - f * 0.3 + strike * 0.35);
-        r.y = sg * (beat * 0.06 - f * 0.25);
-      }
+      // 날개를 내리칠 때 몸이 떠오르고, 나아갈 때는 몸을 앞으로 숙인다 · 시전: 몸을 세우고 날개를 치켜듦
+      b.root.position.y -= beat * K * (0.02 + a * 0.02);
+      b.root.rotation.x += a * 0.14 - f * 0.2 + strike * 0.1;
+      B.paws.rotation.x = beat * 0.1 + a * 0.25 - f * 0.4 + strike * 0.6;
+      B.tail.rotation.x += -a * 0.35 + beat * 0.08;
       if (f > 0 && Math.random() < c.dt * 30)
         emit(P, q.x + (Math.random() - 0.5), K * 0.95, q.z + (Math.random() - 0.5), 1, 0x3ae0d0, 2, 0.5, 3, 0.9);
+      if (a > 0.5 && Math.random() < c.dt * 6) emit(P, q.x, 0.2, q.z, 1, 0xe9d2a0, 2.2, 0.5, 1, 0.7);
     },
+    // 처치: 날개가 꺾이며 떨어져, 땅에 닿아 모래로 무너진다
     die(c, f) {
-      const { b, B, q, K } = c;
-      b.root.rotation.z = sin(f * 40) * 0.03 * (1 - f);
-      b.root.position.y = -f * K * 0.12;
-      b.root.scale.set(K * (1 + f * 0.25), K * (1 - f * 0.78), K * (1 + f * 0.25));
-      B.head.rotation.x = f * 1.1;
-      B.wingL.rotation.z = f * 0.9;
-      B.wingR.rotation.z = -f * 0.9;
-      if (f < 1 && Math.random() < 0.7)
-        emit(
-          P,
-          q.x + (Math.random() - 0.5) * K,
-          K * (1 - f) * 0.7,
-          q.z + (Math.random() - 0.5) * K,
-          2,
-          0xe8c888,
-          2.5,
-          0.7,
-          -7,
-          1,
-        );
+      const { b, B, q, K, hover } = c,
+        fall = Math.min(1, f / 0.45),
+        g = Math.max(0, (f - 0.45) / 0.55);
+      b.root.position.y = hover * (1 - fall * fall) - g * K * 0.1;
+      b.root.rotation.z = sin(f * 40) * 0.04 * (1 - f) + fall * 0.12;
+      b.root.rotation.x = fall * 0.25;
+      b.root.scale.set(K * (1 + g * 0.22), K * (1 - g * 0.72), K * (1 + g * 0.22));
+      B.head.rotation.x = f * 0.9;
+      B.wingL.rotation.z = fall * 1.0;
+      B.wingR.rotation.z = -fall * 1.0;
+      B.paws.rotation.x = fall * 0.6;
+      if (Math.random() < 0.5)
+        emit(P, q.x + (Math.random() - 0.5) * K * 0.8, K * 0.3 * (1 - g), q.z, 2, 0xe9d2a0, 3, 0.7, -2, 1);
     },
   },
-  // 7장 뇌운 해파리: 갓이 오므렸다 펴지며 헤엄, 시전 때 갓이 부풀다가 터지듯 오므림, 죽으면 바람이 빠져 땅에 늘어짐
   storm_sentinel: {
     file: 'stormjelly',
     fam: 'storm',
-    k: 1.25,
+    k: 1.06,
     hover: 0.2,
     glow: 0xe0e0f0,
     c1: 0x5ae0ff,

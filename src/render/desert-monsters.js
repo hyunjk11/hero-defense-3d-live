@@ -417,7 +417,7 @@ export function makeDesertEnemy(E) {
   };
   // 보스 전용 모델이 오면 코드로 조립한 몸을 숨기고 그 모델로 바꾼다
   if (BOSS[E.form]) loadBossGlb(E.form, BOSS[E.form]);
-  const K = E.h * 1.2; // 전용 모델의 키 (판정 크기는 그대로)
+  const K = E.h * 0.98; // 전용 모델의 키 (판정 크기는 그대로)
   const useBoss = () => {
     const data = loadBossGlb(E.form, BOSS[E.form]);
     if (!data) return;
