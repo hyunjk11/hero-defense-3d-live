@@ -992,6 +992,7 @@ export const SPEC = {
       const a = c.A[0],
         P = c.P,
         W = c.W;
+      c.root.userData.shotFrom = () => c.bone(0, 'RightHand'); // 실제 구슬도 시전하는 손에서 (heroes/hero.js heroTip)
       W.orbit = [];
       a.add(
         'Spine02',
@@ -1127,6 +1128,7 @@ export const SPEC = {
       const a = c.A[0],
         P = c.P,
         W = c.W;
+      c.root.userData.shotFrom = () => c.bone(0, 'RightHand'); // 실제 구슬도 시전하는 손에서 (heroes/hero.js heroTip)
       W.suns = [];
       a.add(
         'Spine02',
