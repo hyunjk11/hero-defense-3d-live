@@ -163,18 +163,22 @@ function strikeAt(ch, name, lead, { speed = 1.3, min = .4 } = {}) {
 // 머리가 목표를 바라봄 (Meshy 영웅): ch.lookYaw = 바라볼 방향(월드 Y각, 라디안) · null 이면 동작 그대로.
 // 동작이 끝난 뒤 Head 뼈만 월드 Y축으로 돌림. 가슴 기준 좌우 LOOK_MAX 까지만, 목표가 등 뒤(가슴 기준 125° 밖)면 풀고, 누웠거나 숙인 자세(머리 앞축이 위/아래)도 풀어 줌.
 // 왜: 활쏘기(몸을 옆으로 세움)·지팡이 시전·왼손 잽은 원본 동작에서 얼굴이 표적의 45~90° 옆을 봄
-const LOOK_MAX = 1.3, LOOK_OFF = /Death|Cheer|IdleLookAround|Flourish|Spin$/, _lq = new THREE.Quaternion(), _lp = new THREE.Quaternion(), _lf = new THREE.Vector3(), _ly = new THREE.Vector3(0, 1, 0), _lx = new THREE.Vector3(1, 0, 0), _lr = new THREE.Quaternion();
+const LOOK_MAX = 1.3, LOOK_AIM = 1.75, LOOK_OFF = /Death|Cheer|IdleLookAround|Flourish|Spin$/, _lq = new THREE.Quaternion(), _lp = new THREE.Quaternion(), _lf = new THREE.Vector3(), _ly = new THREE.Vector3(0, 1, 0), _lx = new THREE.Vector3(1, 0, 0), _la = new THREE.Vector3(), _lr = new THREE.Quaternion();
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 function headLook(ch) {
   const head = ch.root.getObjectByName('Head'), chest = ch.root.getObjectByName('Spine02') || ch.root.getObjectByName('Spine01'); if (!head || !chest || !head.parent) return;
   const yaw = b => { _lf.set(0, 0, 1).applyQuaternion(b.getWorldQuaternion(_lq)); return Math.hypot(_lf.x, _lf.z) > .6 ? Math.atan2(_lf.x, _lf.z) : null; };
-  const up = ch.mixer.update.bind(ch.mixer); let a = 0, nod = 0; ch.lookYaw = null; ch.nod = 0; // nod = 고개 숙임(라디안, 꾸벅 졸기)
+  const up = ch.mixer.update.bind(ch.mixer); let a = 0, nod = 0, pit = 0; ch.g.updateWorldMatrix(true, true); const pit0 = Math.asin(Math.max(-1, Math.min(1, _lf.set(0, 0, 1).applyQuaternion(head.getWorldQuaternion(_lq)).y))); ch.lookYaw = null; ch.nod = 0; // nod = 고개 숙임(라디안, 꾸벅 졸기)
   ch.mixer.update = dt => { const r = up(dt); let need = 0;
     if (ch.lookYaw != null || Math.abs(a) > .01) { ch.g.updateWorldMatrix(true, true); // 뼈 월드 행렬 (영웅 한두 명뿐이라 비용 작음)
       const nm = ch.cur ? ch.cur.getClip().name : '', hy = yaw(head), cy = yaw(chest);
-      if (ch.lookYaw != null && hy != null && cy != null && !LOOK_OFF.test(nm) && Math.abs(wrapA(ch.lookYaw - cy)) < 2.2) { const rel = Math.max(-LOOK_MAX, Math.min(LOOK_MAX, wrapA(ch.lookYaw - cy))); need = wrapA(cy + rel - hy); }
+      if (ch.lookYaw != null && hy != null && cy != null && !LOOK_OFF.test(nm) && Math.abs(wrapA(ch.lookYaw - cy)) < 2.2) { const lm = ch.aim && /^Shoot/.test(nm) ? LOOK_AIM : LOOK_MAX, rel = Math.max(-lm, Math.min(lm, wrapA(ch.lookYaw - cy))); need = wrapA(cy + rel - hy); }
       a += (need - a) * Math.min(1, dt * 12); if (Math.abs(a) < .002) a = 0;
       if (a) { head.getWorldQuaternion(_lq); head.parent.getWorldQuaternion(_lp).invert(); head.quaternion.copy(_lp).multiply(_lr.setFromAxisAngle(_ly, a)).multiply(_lq); head.updateWorldMatrix(false, true); } }
+    /* 궁수 사격: 원본 동작은 겨누는 내내 고개를 숙여 땅을 봄 → 목표를 보는 동안 머리의 위아래 기울기를 지워 정면(목표)을 똑바로 보게 함 (연출만) */
+    let pn = 0, shooting = false; if (ch.aim && ch.lookYaw != null && /^Shoot/.test(ch.cur ? ch.cur.getClip().name : '')) { _lf.set(0, 0, 1).applyQuaternion(head.getWorldQuaternion(_lq)); pn = Math.asin(Math.max(-1, Math.min(1, _lf.y))) - pit0; shooting = true; }
+    pit = shooting ? pn : pit + (pn - pit) * Math.min(1, dt * 14);
+    if (Math.abs(pit) > .003) { _lf.set(0, 0, 1).applyQuaternion(head.getWorldQuaternion(_lq)); _la.set(_lf.z, 0, -_lf.x); if (_la.lengthSq() > .04) { head.parent.getWorldQuaternion(_lp).invert(); head.quaternion.copy(_lp).multiply(_lr.setFromAxisAngle(_la.normalize(), pit)).multiply(_lq); head.updateWorldMatrix(false, true); } }
     const nt = ch.nod || 0; if (nt || Math.abs(nod) > .003) { nod += (nt - nod) * Math.min(1, dt * 16); head.quaternion.multiply(_lr.setFromAxisAngle(_lx, nod)); chest.quaternion.multiply(_lr.setFromAxisAngle(_lx, nod * .25)); }
     return r; };
 }

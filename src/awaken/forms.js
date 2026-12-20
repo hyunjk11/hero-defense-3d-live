@@ -485,7 +485,8 @@ const SHOT_AT = 0.15,
   _bz = new THREE.Vector3(),
   _bm = new THREE.Matrix4(),
   _bq = new THREE.Quaternion(),
-  _bp = new THREE.Quaternion();
+  _bp = new THREE.Quaternion(),
+  _hq = new THREE.Quaternion();
 
 // 활 든 팔을 쏘는 동안 목표 쪽으로 들어 올리고, 활은 늘 세로로 세워 목표를 향하게 한다
 // (손에 붙인 그대로면 활대가 창처럼 앞으로 눕는다). 활 등(손잡이)이 목표 쪽, 시위(+X)가 몸 쪽.
@@ -504,6 +505,18 @@ function aimBow(c, dt, st) {
     x = _bx.copy(f).negate().addScaledVector(z, f.dot(z)).normalize();
   _bq.setFromRotationMatrix(_bm.makeBasis(x, _by.crossVectors(z, x), z));
   W.bow.quaternion.copy(W.bow.parent.getWorldQuaternion(_bp).invert().multiply(_bq));
+  // 쏘는 동안(과 쏜 직후) 머리는 목표를 똑바로 본다 — 원본 사격 동작은 고개를 깊이 숙였다 든다
+  W.headW = st ? 1 : Math.max(0, (W.headW || 0) - dt * 1.5);
+  const head = a.bones.Head;
+  if (W.headW > 0 && head) {
+    head.updateWorldMatrix(true, false);
+    head.getWorldQuaternion(_bq);
+    _bz.set(0, 0, 1).applyQuaternion(_bq);
+    _bx.copy(f).multiplyScalar(0.968).setY(-0.25).normalize(); // -0.25 = 이 모델들이 가만히 서서 정면을 볼 때의 머리뼈 기울기
+    _bp.setFromUnitVectors(_bz, _bx);
+    _hq.identity().slerp(_bp, W.headW).multiply(_bq);
+    head.quaternion.copy(head.parent.getWorldQuaternion(_bp).invert().multiply(_hq));
+  }
 }
 const stringOf = c => c.W.bow.localToWorld(V(0.18, 0, 0)); // 시위 한가운데
 
