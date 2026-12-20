@@ -469,6 +469,75 @@ function restPose(root) {
   });
   return out;
 }
+// 각성 모습마다 스킬 몸짓의 크기와 맛: amp = 상체 몸짓을 평소보다 얼마나 크게 (다리는 그대로 · 발이 미끄러지지 않게),
+// peak = 동작의 몇 % 지점이 '내지르는 순간'인지, hit = 그 순간의 연출 (fx = awaken/common.js, p = 발밑, c = 변신 색)
+const UPPER = /^(Spine|Neck|Head|.*Shoulder|.*Arm|.*ForeArm|.*Hand)/;
+const SKILL_STYLE = {
+  // 로봇: 묵직하게 — 몸을 크게 젖혔다 내리찍고, 땅이 울림
+  seraph: {
+    amp: 1.3,
+    peak: 0.45,
+    hit: (fx, p, c) => (
+      fx.ring(p, c, { r1: 6, dur: 0.6, w: 0.7 }),
+      fx.pillar(p, c, { r: 1.2, h: 9, dur: 0.6 }),
+      fx.shake(0.5)
+    ),
+  },
+  buster: {
+    amp: 1.35,
+    peak: 0.4,
+    hit: (fx, p, c) => (
+      fx.ring(p, c, { r1: 6.5, dur: 0.5, w: 0.9 }),
+      fx.sparks(p, 0xff5030, { n: 50, speed: 9, up: 6 }),
+      fx.shake(0.7)
+    ),
+  },
+  // 마녀: 크게 팔을 펼치고 머리 위로 기운을 모음
+  frost: {
+    amp: 1.25,
+    peak: 0.55,
+    hit: (fx, p, c) => (
+      fx.ring(p, c, { r1: 5, dur: 0.8, w: 0.4 }),
+      fx.ring(p, 0xffffff, { r1: 3, dur: 0.6, w: 0.25, y: 0.3 }),
+      fx.sparks(p.clone().setY(p.y + 2.4), c, { n: 40, speed: 4, up: 1, grav: 2, dur: 1.1 })
+    ),
+  },
+  flame: {
+    amp: 1.3,
+    peak: 0.5,
+    hit: (fx, p, c) => (
+      fx.ring(p, c, { r1: 5.5, dur: 0.6, w: 0.6 }),
+      fx.pillar(p, c, { r: 1, h: 6, dur: 0.5 }),
+      fx.sparks(p, 0xffc040, { n: 50, speed: 6, up: 8 })
+    ),
+  },
+  // 궁수: 조준이 흔들리면 안 되므로 몸짓은 조금만, 시위를 놓는 순간 바람이 터짐
+  hawk: {
+    amp: 1.1,
+    peak: 0.5,
+    hit: (fx, p, c) => (fx.ring(p, c, { r1: 4.5, dur: 0.45, w: 0.35, y: 1.3 }), fx.shake(0.25)),
+  },
+  wind: {
+    amp: 1.1,
+    peak: 0.5,
+    hit: (fx, p, c) => (
+      fx.ring(p, c, { r1: 5, dur: 0.5, w: 0.3 }),
+      fx.ring(p, 0xffffff, { r1: 3.5, dur: 0.4, w: 0.2, y: 1.2 })
+    ),
+  },
+  // 서윤: 이미 큰 짐승 연출이 붙어 있어 몸짓만 키움
+  beasttiger: { amp: 1.3, peak: 0.6, hit: (fx, p, c) => fx.shake(0.4) },
+  beastdragon: { amp: 1.25, peak: 0.45, hit: (fx, p, c) => fx.ring(p, c, { r1: 5, dur: 0.5, w: 0.4 }) },
+  // 로즈: 총이 목표를 벗어나지 않게 조금만, 꽃잎이 흩날림
+  twin: {
+    amp: 1.15,
+    peak: 0.4,
+    hit: (fx, p, c) => fx.sparks(p.clone().setY(p.y + 1.2), c, { n: 36, speed: 5, up: 3, grav: 3, dur: 1 }),
+  },
+  rail: { amp: 1.1, peak: 0.4, hit: (fx, p, c) => (fx.ring(p, c, { r1: 4, dur: 0.4, w: 0.3, y: 1.2 }), fx.shake(0.3)) },
+};
+const _ma = new THREE.Quaternion(),
+  _id = new THREE.Quaternion();
 // 변신 중 스킬을 쓰는 순간: 발밑에 그 변신 색의 기운이 한 번 퍼짐
 function castGlow(st) {
   const p = st.hero.g.position.clone().setY(st.fx.y0 + 0.08),
@@ -505,6 +574,11 @@ function mirrorSkill(st, dt) {
     if (!M.a) return;
   }
   M.t += dt;
+  const S = SKILL_STYLE[st.id];
+  if (S && !M.hit && M.a.loop === THREE.LoopOnce && M.a.time >= M.a.getClip().duration * S.peak) {
+    M.hit = true;
+    S.hit(st.fx, st.hero.g.position.clone().setY(st.fx.y0 + 0.08), st.f.color);
+  }
   const ownSpecial = st.actName === 'special' && st.f.busy(); // 변신 몸의 필살 동작이 먼저
   const once = M.a.loop === THREE.LoopOnce;
   const on = !ownSpecial && ch.cur === M.a && (!once || M.a.time < M.a.getClip().duration - 0.03) && M.t < 4;
@@ -524,7 +598,9 @@ function mirrorSkill(st, dt) {
       b = B[n];
     if (!b) continue;
     // 쉬는 자세에서 얼마나 돌았는지를 옮김 (몸집·뼈 길이가 달라도 같은 몸짓)
-    _mq.copy(b.bone.quaternion).multiply(b.qi).multiply(f.q);
+    _ma.copy(b.bone.quaternion).multiply(b.qi);
+    if (S && UPPER.test(n)) _ma.copy(_id.identity().slerp(_ma, S.amp)); // 상체 몸짓을 각성 모습에 맞게 키움
+    _mq.copy(_ma).multiply(f.q);
     f.bone.quaternion.slerp(_mq, M.w);
   }
   const fh = F.Hips,
