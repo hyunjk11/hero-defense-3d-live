@@ -154,6 +154,28 @@ export async function buildRose(variant, fx) {
     }
     hide(g);
   });
+  // 보일 듯 말 듯한 빛 날개 (실바 각성과 같은 방식 · 검은 장미 색). 등 뒤에서 위·바깥으로 펴져 팔과 총을 가리지 않는다
+  const veil = [];
+  add(
+    'Spine02',
+    [0, 0.05, -0.18],
+    [0, 0, 0],
+    1.2,
+    g => {
+      for (const s of [-1, 1]) {
+        const w = grp(g, [s * 0.1, 0.1, -0.04]);
+        w.scale.setScalar(1.7);
+        for (let i = 0; i < 5; i++) {
+          const m = new THREE.Mesh(bladeGeo(0.13, 0.85 - i * 0.1, 0.012, 0.55), glowMat(i % 2 ? P.main : P.sub, 0.4));
+          m.rotation.set(-0.25, s * 0.3, s * -(0.75 + i * 0.3));
+          w.add(m);
+          veil.push({ m, w, s, i });
+        }
+      }
+    },
+    [0, 0, 1],
+    [0, 1, 0],
+  );
   // 허리 홀로그램 고리
   const hipRing = add('Hips', [0, -0.22, -0.02], [0, 0, 0], 0.8, g => {
     const r = part(g, GEO.tor(0.46, 0.012, 4, 64), mSub, { r: [Math.PI / 2, 0, 0], ol: 0 });
@@ -773,6 +795,10 @@ export async function buildRose(variant, fx) {
     for (const w of wingGroups) {
       w.g.rotation.z = w.s * -spread;
       w.g.scale.setScalar(0.0001);
+    }
+    for (const v of veil) {
+      v.w.rotation.z = v.s * -(state?.name === 'special' ? 0.3 : 0.07 * Math.sin(time * 2.2));
+      v.m.material.opacity = (0.4 + 0.1 * Math.sin(time * 3 + v.i) + (state ? 0.12 : 0)) * lit;
     }
     const R = duel ? 0.95 : 0.85;
     drones.forEach((d, i) => {
