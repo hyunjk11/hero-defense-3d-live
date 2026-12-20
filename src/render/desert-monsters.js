@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { G } from '../core/state.js';
 import { grad, mk, shareGeo, toon } from './toon.js';
-import { loadBossGlb, makeBossBody } from './boss-glb.js';
+import { bossTick, loadBossGlb, makeBossBody } from './boss-glb.js';
 
 // 보스 전용 모델의 가상 뼈대. 좌표는 가로·깊이 -1~1, 높이 0~1 (앞이 +z). 뒤에 적은 부위가 앞 부위를 덮는다.
 const side = (x, s) => s(0.45, 0.34, Math.abs(x));
@@ -476,6 +476,7 @@ export function makeDesertEnemy(E) {
     m.raged = !!rage;
   };
   m.anim = (e, dt) => {
+    if (bossTick(m, e, dt, g, inner, mats, 'desert')) return;
     if (BOSS[E.form] && !m.boss) useBoss();
     const last = (m.last ||= e.g.position.clone()),
       speed = dt ? Math.min(8, e.g.position.distanceTo(last) / dt) : 0;
