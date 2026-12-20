@@ -178,4 +178,6 @@ body.mobileApp:not(.practiceSandbox) #bossDebuffs{justify-content:flex-start;gap
 body.mobileApp:not(.practiceSandbox) .bossDebuff{font-size:10px;padding:0 4px}
 body.mobileApp:not(.practiceSandbox),body.mobileApp:not(.practiceSandbox):has(#bossHud:not(.hidden)){--boss-space:0px}
 body.mobileApp:not(.practiceSandbox) #bossHud.bossJolt{animation:bossJoltLeft .45s ease-out}
+/* 2026-12-20: 세로 폰에서는 카메라 단추 줄(둘째 줄)이 보스 이름을 덮는다. 보스 이름·체력 줄을 그 아래로 내린다 */
+@media(max-width:755px){body.mobileApp.mobileBattle:not(.practiceSandbox):not(.dungeonRun) #bossHud{top:calc(max(6px,env(safe-area-inset-top)) + 102px)}}
 @keyframes bossJoltLeft{0%{transform:translate(0,0);filter:brightness(2.2)}20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-2px,1px)}100%{transform:translate(0,0);filter:none}}
