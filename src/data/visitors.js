@@ -139,16 +139,20 @@ export const SILVIA = {
     curse: { n: '저주', detail: '공격력 −20%', dmg: 0.8 },
     silence: { n: '침묵', detail: '스킬 쿨타임 +50%', cd: 1.5 },
     bind: { n: '속박', detail: '이동 속도 −30%', move: 0.7 },
+    blind: { n: '눈가림', detail: '사거리 −25%', range: 0.75 },
+    rust: { n: '녹슨 탑', detail: '가까운 타워 3기 공격 속도 −30%', towers: 3, rate: 0.7 },
   },
   boon: {
     haste: { n: '가속', detail: '이동 속도 +30%', spd: 1.3 },
     shield: { n: '보호막', detail: '체력 25% 보호막', pct: 0.25, time: 10 },
     rage: { n: '격노', detail: '공격력 +40%', dps: 1.4 },
+    regen: { n: '재생', detail: '초당 체력 2% 회복', heal: 0.02 },
+    link: { n: '결속', detail: '받는 피해 −20%', take: 0.8 },
   },
   from: 3,
   odds: { normal: 0.6, hard: 0.8 },
   gap: 8,
-  desc: '입구 근처 마법진에 떠서 주문을 욉니다. 영웅에게는 저주·침묵·속박을, 몬스터에게는 가속·보호막·격노를 겁니다. 주문을 외는 2초 동안 때리면 끊깁니다. 쓰러뜨릴 때까지 물러나지 않고(혼자 남으면 성 쪽으로 다가옵니다), 쓰러뜨리면 걸린 효과가 모두 풀려요.',
+  desc: '입구 근처 마법진에 떠서 주문을 욉니다. 영웅에게는 저주·침묵·속박·눈가림·녹슨 탑을, 몬스터에게는 가속·보호막·격노·재생·결속을 겁니다. 주문을 외는 2초 동안 때리면 끊깁니다. 쓰러뜨릴 때까지 물러나지 않고(혼자 남으면 성 쪽으로 다가옵니다), 쓰러뜨리면 걸린 효과가 모두 풀려요.',
 };
 // 장에 맞는 손님 목록. ch 없음(도전 모드) = 전부 · groundOnly = 하늘의 적을 못 때리는 영웅
 export function visitorPool(ch, groundOnly = false) {

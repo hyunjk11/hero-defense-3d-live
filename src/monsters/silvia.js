@@ -8,10 +8,10 @@ import { banner } from '../ui/hud.js';
 import { Snd } from '../audio/audio.js';
 
 const STILL = 1e-4,
-  NONE = { dmg: 1, cd: 1, move: 1 },
+  NONE = { dmg: 1, cd: 1, move: 1, range: 1 },
   HEX_COL = 0xb06aff,
   BOON_COL = 0x4ae08a,
-  SHOW = { haste: 0xfff07a, shield: 0x7ac8ff, rage: 0xff5a4a };
+  SHOW = { haste: 0xfff07a, shield: 0x7ac8ff, rage: 0xff5a4a, regen: 0x6aff8a, link: 0x9af0b8 };
 let S = null; // { e, hex, boon, cast, id }
 const other = e => e !== S.e && !e.dead && e.dying === undefined && !e.E.boss;
 const pickOther = (o, cur) => {
@@ -28,8 +28,44 @@ function unboon(e) {
     e.silShield = 0;
   }
 }
+// 녹슨 탑: 실비아에게 가까운 타워 몇 기의 공격 속도를 낮춘다. 타워 수치가 새로 계산되면(강화 등) 다시 건다
+function unrust() {
+  for (const r of S?.rust || []) if (r.tw.S && r.tw.S === r.done) r.tw.S.rate /= SILVIA.hex.rust.rate;
+  if (S) S.rust = null;
+}
+function rust(dt) {
+  const R = SILVIA.hex.rust,
+    p = S.e.g.position;
+  S.rust ||= [...G.towers]
+    .filter(tw => tw.S?.rate > 0 && tw.m?.g)
+    .sort((a, b) => a.m.g.position.distanceToSquared(p) - b.m.g.position.distanceToSquared(p))
+    .slice(0, R.towers)
+    .map(tw => ({ tw, done: null }));
+  for (const r of S.rust) {
+    if (!r.tw.S || !G.towers.includes(r.tw)) continue;
+    if (r.tw.S !== r.done) {
+      r.tw.S.rate *= R.rate;
+      r.done = r.tw.S;
+    }
+    const q = r.tw.m.g.position;
+    if (Math.random() < dt * 5)
+      emit(
+        P,
+        q.x + (Math.random() - 0.5),
+        1 + Math.random() * 2,
+        q.z + (Math.random() - 0.5),
+        1,
+        HEX_COL,
+        0.8,
+        0.7,
+        -1,
+        0.5,
+      );
+  }
+}
 export function silviaClear() {
   if (!S) return;
+  unrust();
   for (const e of G.enemies || []) unboon(e);
   S = null;
 }
@@ -45,7 +81,7 @@ G.silviaNote = () =>
         cast: S.cast?.kind || null,
       }
     : null;
-function applyBoon() {
+function applyBoon(dt) {
   const B = SILVIA.boon[S.boon];
   if (!B) return;
   for (const e of G.enemies) {
@@ -56,6 +92,11 @@ function applyBoon() {
     } else if (S.boon === 'rage' && !e.silE0) {
       e.silE0 = e.E;
       e.E = { ...e.E, dps: e.E.dps * B.dps };
+    } else if (S.boon === 'link' && !e.silE0) {
+      e.silE0 = e.E;
+      e.E = { ...e.E, takenMul: (e.E.takenMul || 1) * B.take };
+    } else if (S.boon === 'regen' && e.hp < e.max) {
+      e.hp = Math.min(e.max, e.hp + e.max * B.heal * dt);
     } else if (S.boon === 'shield' && e.silShield !== S.id && !(e.shield > 0)) {
       e.silShield = S.id;
       e.shield = e.shieldMax = e.max * B.pct;
@@ -78,14 +119,19 @@ function finish(e) {
   S.cast = null;
   e.vis.cast = 0;
   if (c.side === 'hex') {
+    unrust();
     S.hex = c.kind;
     const H = SILVIA.hex[c.kind];
-    banner(`🔮 실비아의 ${H.n}! 영웅 ${H.detail}`, '#d9a8ff', 2600);
+    banner(`🔮 실비아의 ${H.n}! ${c.kind === 'rust' ? '' : '영웅 '}${H.detail}`, '#d9a8ff', 2600);
     for (const h of G.heroes?.length ? G.heroes : [G.hero]) {
       if (!h?.g || h.dead > 0) continue;
       const q = h.g.position;
       ringFx(q, 1.6, HEX_COL, 0.6);
       emit(P, q.x, q.y + 1.6, q.z, 16, HEX_COL, 3, 0.7, -2, 0.6);
+    }
+    if (c.kind === 'rust') {
+      rust(0);
+      for (const r of S.rust) ringFx(r.tw.m.g.position, 1.8, HEX_COL, 0.7);
     }
   } else {
     for (const o of G.enemies) unboon(o);
@@ -126,7 +172,8 @@ export function silvia(e, dt, ctx) {
     d = Math.atan2(Math.sin(d), Math.cos(d));
     e.g.rotation.y += d * Math.min(1, dt * 3);
   }
-  if (S.boon) applyBoon();
+  if (S.boon) applyBoon(dt);
+  if (S.hex === 'rust') rust(dt);
   const c = S.cast;
   if (c) {
     if (c.hp - e.hp >= e.max * T.breakAt) {

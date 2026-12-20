@@ -41,8 +41,8 @@ test('실비아는 손님 뽑기에 섞이지 않고, 저주와 축복이 셋씩
   assert.ok(!visitorPool(undefined).includes(SILVIA_KEY));
   assert.match('v_' + SILVIA_KEY, /^[a-z][a-z0-9_]{0,23}$/);
   assert.ok(!SILVIA.boss && !SILVIA.fly && SILVIA.proc === 'visitor' && SILVIA.dps === 0);
-  assert.deepEqual(Object.keys(SILVIA.hex), ['curse', 'silence', 'bind']);
-  assert.deepEqual(Object.keys(SILVIA.boon), ['haste', 'shield', 'rage']);
+  assert.deepEqual(Object.keys(SILVIA.hex), ['curse', 'silence', 'bind', 'blind', 'rust']);
+  assert.deepEqual(Object.keys(SILVIA.boon), ['haste', 'shield', 'rage', 'regen', 'link']);
   assert.equal(SILVIA.hex.curse.dmg, 0.8);
   assert.equal(SILVIA.hex.silence.cd, 1.5);
   assert.ok(SILVIA.hex.bind.move < 1 && SILVIA.boon.haste.spd > 1 && SILVIA.boon.rage.dps > 1);

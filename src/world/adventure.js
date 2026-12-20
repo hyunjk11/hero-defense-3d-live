@@ -111,7 +111,7 @@ function syncMods() {
     hex = silviaHex();
   m.hDmg = k.hDmg * b * A.pw.dmg() * hex.dmg;
   m.hRate = k.hRate * A.pw.rate();
-  m.hRange = k.hRange;
+  m.hRange = k.hRange * hex.range;
   m.hCd = k.hCd * hex.cd;
   m.hMove = hex.move;
   if (m.tDmg !== k.tDmg || m.tRate !== k.tRate) {
