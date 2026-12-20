@@ -447,8 +447,8 @@ export function makeDesertEnemy(E) {
     b.root.position.y = Math.abs(Math.sin(m.phase * 2)) * a * K * 0.025 + Math.sin(t * 2.2) * 0.04;
     b.root.rotation.z = Math.sin(m.phase) * a * 0.07;
     b.root.rotation.y = Math.sin(m.phase) * a * 0.08;
-    B.legsL.rotation.x = Math.sin(m.phase * 2) * a * 0.4;
-    B.legsR.rotation.x = -Math.sin(m.phase * 2) * a * 0.4;
+    B.legsL.rotation.x = Math.sin(m.phase * 2) * a * 0.5;
+    B.legsR.rotation.x = -Math.sin(m.phase * 2) * a * 0.5;
     B.legsL.rotation.z = -Math.max(0, Math.cos(m.phase * 2)) * a * 0.14;
     B.legsR.rotation.z = Math.max(0, -Math.cos(m.phase * 2)) * a * 0.14;
     b.root.rotation.x = (e.flash > 0 ? -0.07 : 0) - f * 0.1 + strike * 0.16;
@@ -607,7 +607,7 @@ export function makeDesertEnemy(E) {
     } else if (E.form === 'vulture') {
       if (head) head.rotation.y = Math.sin(G.t * 1.3) * 0.5;
     } else if (E.form === 'scorpion' && m.boss) {
-      animBoss(e, dt, f, strike, a);
+      animBoss(e, dt, f, strike, Math.min(1, m.speed / 0.7));
     } else if (E.form === 'scorpion') {
       const rage = e.desertAwakened ? 1 : 0,
         snap = Math.max(0, Math.sin(G.t * (2.4 + rage * 4))) ** 6;
